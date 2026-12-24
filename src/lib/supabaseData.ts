@@ -1,0 +1,682 @@
+import type {
+  AppNotification,
+  Circle,
+  CircleMember,
+  ConsentReceipt,
+  Conversation,
+  DeviceSession,
+  Layer,
+  Message,
+  NovaState,
+  NotificationType,
+  Post,
+  PostComment,
+  PrivacySettings,
+  Story,
+  Thread,
+  ThreadReply,
+} from '../types';
+import { GRADIENTS } from './brand';
+import { supabase } from './supabase';
+import { pseudonymForThread, timeAgo } from './utils';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Row = Record<string, any>;
+
+const FALLBACK_GRADIENT = GRADIENTS.violet;
+
+const ms = (value: unknown): number => {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value) {
+    const parsed = new Date(value).getTime();
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return Date.now();
+};
+
+/* -------------------------------------------------------------------------- */
+/* Enum / label mappings between the UI (Hinglish) and Supabase (English)      */
+/* -------------------------------------------------------------------------- */
+
+export const PRIVACY_COLUMNS: Record<keyof PrivacySettings, string> = {
+  showInKhoj: 'show_in_discover',
+  readReceipts: 'read_receipts',
+  onlineStatus: 'online_status',
+  storyReceipts: 'story_receipts',
+  personalizedRecs: 'personalized_recs',
+  contactSync: 'contact_sync',
+  notificationPreview: 'notification_preview',
+  dmPolicy: 'dm_policy',
+  commentPolicy: 'comment_policy',
+};
+
+const DM_POLICY_TO_DB: Record<string, string> = { sab: 'everyone', sathi: 'followers', koi_nahi: 'nobody' };
+const COMMENT_POLICY_TO_DB: Record<string, string> = { sab: 'everyone', sathi: 'followers', band: 'nobody' };
+
+export function privacyColumnValue<K extends keyof PrivacySettings>(key: K, value: PrivacySettings[K]) {
+  if (key === 'dmPolicy') return DM_POLICY_TO_DB[String(value)] ?? 'followers';
+  if (key === 'commentPolicy') return COMMENT_POLICY_TO_DB[String(value)] ?? 'followers';
+  return Boolean(value);
+}
+
+export const PURPOSE_TO_LABEL: Record<string, string> = {
+  campus_verified: 'Campus Verified',
+  personalized_recommendations: 'Personalized recommendations',
+  product_analytics: 'Product analytics',
+  contact_sync: 'Contact sync',
+};
+
+export const LABEL_TO_PURPOSE: Record<string, string> = {
+  'Campus Verified': 'campus_verified',
+  'Personalized recommendations': 'personalized_recommendations',
+  'Product analytics': 'product_analytics',
+  'Contact sync': 'contact_sync',
+};
+
+export function consentPurposeToDb(label: string) {
+  return LABEL_TO_PURPOSE[label] ?? label;
+}
+
+const NOTIFICATION_TYPES: Record<string, NotificationType> = {
+  like: 'dil',
+  comment: 'boli',
+  follow: 'sathi',
+  story: 'kissa',
+  discussion: 'charcha',
+  privacy: 'nijta',
+};
+
+/* -------------------------------------------------------------------------- */
+/* Row mappers                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export function mapLayerRow(row: Row, userId: string): Layer {
+  const privacy = row.privacy === 'public' ? 'khula' : 'niji';
+  const discoverable = Boolean(row.discoverable);
+  return {
+    id: String(row.id),
+    name: String(row.name ?? 'NOVA User'),
+    handle: String(row.handle ?? '@nova.user'),
+    bio: String(row.bio ?? ''),
+    emoji: String(row.emoji ?? '✨'),
+    initials: String(row.initials || (row.name ?? 'N').slice(0, 1).toUpperCase()),
+    avatarGradient: String(row.avatar_gradient || FALLBACK_GRADIENT),
+    coverGradient: String(row.cover_gradient || FALLBACK_GRADIENT),
+    followers: Number(row.followers_count ?? 0),
+    following: Number(row.following_count ?? 0),
+    postsCount: Number(row.posts_count ?? 0),
+    privacy,
+    joinPolicy: row.join_policy === 'open' ? 'khula' : row.join_policy === 'invite' ? 'invite' : 'approval',
+    discoverable,
+    interests: Array.isArray(row.interests) ? [...row.interests] : [],
+    verifiedCampus: Boolean(row.verified_campus),
+    isOwn: row.user_id === userId,
+    isDefault: Boolean(row.is_default),
+    tagline: row.tagline ?? (privacy === 'niji' ? 'Private Profile' : discoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile'),
+  };
+}
+
+export function mapPostRow(
+  row: Row,
+  ownLayerId: string,
+  liked: boolean,
+  saved: boolean,
+  comments: PostComment[],
+): Post {
+  return {
+    id: String(row.id),
+    layerId: String(row.layer_id),
+    caption: String(row.caption ?? ''),
+    image: row.image_url ?? undefined,
+    video: row.video_url ?? undefined,
+    imageAlt: row.image_alt ?? undefined,
+    gradient: row.gradient ?? undefined,
+    createdAt: ms(row.created_at),
+    audience: row.audience === 'circle' ? 'circle' : 'sathi',
+    circleId: row.circle_id ?? undefined,
+    interests: Array.isArray(row.interests) ? [...row.interests] : [],
+    likes: Number(row.likes_count ?? 0),
+    likedByMe: liked,
+    comments,
+    saved,
+    location: row.location ?? undefined,
+    isOwn: row.layer_id === ownLayerId,
+  };
+}
+
+export function mapStoryRow(row: Row, ownLayerId: string, seen: boolean): Story {
+  return {
+    id: String(row.id),
+    layerId: String(row.layer_id),
+    image: row.image_url ?? undefined,
+    video: row.video_url ?? undefined,
+    gradient: row.gradient ?? undefined,
+    caption: String(row.caption ?? ''),
+    seen: row.layer_id === ownLayerId || seen,
+    createdAt: ms(row.created_at),
+    expiresAt: ms(row.expires_at),
+    audience: row.audience === 'circle' ? 'circle' : 'sathi',
+    circleId: row.circle_id ?? undefined,
+  };
+}
+
+function mapPrivacyRow(row: Row | null): PrivacySettings {
+  if (!row) {
+    return {
+      showInKhoj: true,
+      readReceipts: false,
+      onlineStatus: false,
+      storyReceipts: false,
+      personalizedRecs: false,
+      contactSync: false,
+      notificationPreview: false,
+      dmPolicy: 'sathi',
+      commentPolicy: 'sathi',
+    };
+  }
+  const dmPolicy = (value: unknown): PrivacySettings['dmPolicy'] =>
+    value === 'everyone' ? 'sab' : value === 'nobody' ? 'koi_nahi' : 'sathi';
+  const commentPolicy = (value: unknown): PrivacySettings['commentPolicy'] =>
+    value === 'everyone' ? 'sab' : value === 'nobody' ? 'band' : 'sathi';
+  return {
+    showInKhoj: Boolean(row.show_in_discover),
+    readReceipts: Boolean(row.read_receipts),
+    onlineStatus: Boolean(row.online_status),
+    storyReceipts: Boolean(row.story_receipts),
+    personalizedRecs: Boolean(row.personalized_recs),
+    contactSync: Boolean(row.contact_sync),
+    notificationPreview: Boolean(row.notification_preview),
+    dmPolicy: dmPolicy(row.dm_policy),
+    commentPolicy: commentPolicy(row.comment_policy),
+  };
+}
+
+function mapConsentRow(row: Row): ConsentReceipt {
+  const purpose = PURPOSE_TO_LABEL[row.purpose] ?? String(row.purpose ?? 'Consent');
+  return {
+    id: String(row.id),
+    purpose,
+    detail: String(row.detail ?? ''),
+    granted: Boolean(row.granted),
+    updatedAt: ms(row.updated_at),
+  };
+}
+
+function mapSessionRow(row: Row): DeviceSession {
+  const current = Boolean(row.current);
+  return {
+    id: String(row.id),
+    device: String(row.device ?? 'Device'),
+    browser: String(row.browser ?? ''),
+    location: String(row.location ?? ''),
+    lastActive: current ? 'Abhi yahan' : timeAgo(ms(row.last_active_at)),
+    current,
+  };
+}
+
+function mapNotificationRow(row: Row): AppNotification {
+  return {
+    id: String(row.id),
+    type: NOTIFICATION_TYPES[row.type] ?? 'nijta',
+    title: String(row.title ?? 'NOVA update'),
+    body: String(row.body ?? ''),
+    createdAt: ms(row.created_at),
+    read: Boolean(row.read),
+    layerId: row.actor_layer_id ?? undefined,
+    postId: row.post_id ?? undefined,
+  };
+}
+
+export function detectBrowser() {
+  if (typeof navigator === 'undefined') return 'Browser';
+  const agent = navigator.userAgent;
+  if (/Edg\//.test(agent)) return 'Edge';
+  if (/OPR\//.test(agent)) return 'Opera';
+  if (/Chrome\//.test(agent) && !/Chromium/.test(agent)) return 'Chrome';
+  if (/Firefox\//.test(agent)) return 'Firefox';
+  if (/Safari\//.test(agent)) return 'Safari';
+  return 'Browser';
+}
+
+function detectDevice() {
+  if (typeof navigator === 'undefined') return 'Yeh Device';
+  return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
+}
+
+/* -------------------------------------------------------------------------- */
+/* Hydration: Supabase rows -> NovaState                                      */
+/* -------------------------------------------------------------------------- */
+
+interface UnwrapResult<T> {
+  data: T | null;
+  error: { message: string } | null;
+}
+
+function unwrap<T>(label: string, result: UnwrapResult<T>): T {
+  if (result.error) throw new Error(`${label}: ${result.error.message}`);
+  return (result.data ?? []) as T;
+}
+
+export interface HydrateResult {
+  state: NovaState | null;
+  error?: string;
+  needsOnboarding?: boolean;
+  userId?: string;
+}
+
+export async function hydrateNovaState(): Promise<HydrateResult> {
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    const user = userData?.user;
+    if (userError || !user) return { state: null, error: 'Login zaroori hai.' };
+    const userId = user.id;
+
+    const accountResult = await supabase.rpc('my_account');
+    if (accountResult.error) throw new Error(`my_account: ${accountResult.error.message}`);
+    const accountRows = (accountResult.data ?? []) as unknown as Row[];
+    const acct = Array.isArray(accountRows) ? accountRows[0] : (accountRows as unknown as Row | undefined);
+    if (!acct) return { state: null, needsOnboarding: true, userId };
+    if (!acct.onboarded) return { state: null, needsOnboarding: true, userId };
+
+    // Phase A: the signed-in user's own Profile is needed to scope the rest.
+    const [layersRes, followsRes, blocksRes, mutesRes] = await Promise.all([
+      supabase.from('layers').select('*'),
+      supabase.from('layer_follows').select('*'),
+      supabase.from('layer_blocks').select('*'),
+      supabase.from('layer_mutes').select('*'),
+    ]);
+
+    const layerRows = unwrap<Row[]>('layers', layersRes);
+    const followRows = unwrap<Row[]>('layer_follows', followsRes);
+    const blockRows = unwrap<Row[]>('layer_blocks', blocksRes);
+    const muteRows = unwrap<Row[]>('layer_mutes', mutesRes);
+
+    const ownRow = layerRows.find((row) => row.user_id === userId);
+    if (!ownRow) return { state: null, needsOnboarding: true, userId };
+    const ownLayerId = String(ownRow.id);
+
+    // Phase B: everything else the signed-in user is allowed to see (RLS).
+    const [
+      postsRes,
+      likesRes,
+      savesRes,
+      commentsRes,
+      storiesRes,
+      viewsRes,
+      circlesRes,
+      circleMembersRes,
+      conversationsRes,
+      convMembersRes,
+      messagesRes,
+      threadsRes,
+      repliesRes,
+      threadVotesRes,
+      replyVotesRes,
+      threadAuthorsRes,
+      replyAuthorsRes,
+      notificationsRes,
+      privacyRes,
+      consentsRes,
+      sessionsRes,
+    ] = await Promise.all([
+      supabase.from('posts').select('*').order('created_at', { ascending: false }),
+      supabase.from('post_likes').select('post_id').eq('layer_id', ownLayerId),
+      supabase.from('post_saves').select('post_id').eq('layer_id', ownLayerId),
+      supabase.from('post_comments').select('*').order('created_at', { ascending: true }),
+      supabase.from('stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
+      supabase.from('story_views').select('story_id').eq('viewer_layer_id', ownLayerId),
+      supabase.from('circles').select('*').order('created_at', { ascending: false }),
+      supabase.from('circle_members').select('*'),
+      supabase.from('conversations').select('*').order('updated_at', { ascending: false }),
+      supabase.from('conversation_members').select('*'),
+      supabase.from('messages').select('*').order('created_at', { ascending: true }),
+      supabase.from('threads').select('*').order('created_at', { ascending: false }),
+      supabase.from('thread_replies').select('*').order('created_at', { ascending: true }),
+      supabase.from('thread_votes').select('thread_id').eq('layer_id', ownLayerId),
+      supabase.from('thread_reply_votes').select('reply_id').eq('layer_id', ownLayerId),
+      supabase.from('thread_authors').select('thread_id').eq('layer_id', ownLayerId),
+      supabase.from('thread_reply_authors').select('reply_id').eq('layer_id', ownLayerId),
+      supabase.from('notifications').select('*').order('created_at', { ascending: false }),
+      supabase.from('privacy_settings').select('*').eq('user_id', userId).maybeSingle(),
+      supabase.from('consents').select('*').eq('user_id', userId),
+      supabase.from('device_sessions').select('*').eq('user_id', userId).order('last_active_at', { ascending: false }),
+    ]);
+
+    const postRows = unwrap<Row[]>('posts', postsRes);
+    const likeRows = unwrap<Row[]>('post_likes', likesRes);
+    const saveRows = unwrap<Row[]>('post_saves', savesRes);
+    const commentRows = unwrap<Row[]>('post_comments', commentsRes);
+    const storyRows = unwrap<Row[]>('stories', storiesRes);
+    const viewRows = unwrap<Row[]>('story_views', viewsRes);
+    const circleRows = unwrap<Row[]>('circles', circlesRes);
+    const circleMemberRows = unwrap<Row[]>('circle_members', circleMembersRes);
+    const conversationRows = unwrap<Row[]>('conversations', conversationsRes);
+    const convMemberRows = unwrap<Row[]>('conversation_members', convMembersRes);
+    const messageRows = unwrap<Row[]>('messages', messagesRes);
+    const threadRows = unwrap<Row[]>('threads', threadsRes);
+    const replyRows = unwrap<Row[]>('thread_replies', repliesRes);
+    const threadVoteRows = unwrap<Row[]>('thread_votes', threadVotesRes);
+    const replyVoteRows = unwrap<Row[]>('thread_reply_votes', replyVotesRes);
+    const threadAuthorRows = unwrap<Row[]>('thread_authors', threadAuthorsRes);
+    const replyAuthorRows = unwrap<Row[]>('thread_reply_authors', replyAuthorsRes);
+    const notificationRows = unwrap<Row[]>('notifications', notificationsRes);
+    const consentRows = unwrap<Row[]>('consents', consentsRes);
+    let sessionRows = unwrap<Row[]>('device_sessions', sessionsRes);
+
+    /* ------------------------------ Account ------------------------------ */
+
+    const privacy = mapPrivacyRow(privacyRes.error ? null : (privacyRes.data as Row | null));
+
+    /* ------------------------------ Layers ------------------------------- */
+
+    const layers = layerRows
+      .map((row) => mapLayerRow(row, userId))
+      .sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || b.followers - a.followers || a.name.localeCompare(b.name));
+    const layerMap = new Map(layers.map((layer) => [layer.id, layer]));
+
+    const followingLayerIds = followRows
+      .filter((row) => row.follower_layer_id === ownLayerId && row.status === 'accepted')
+      .map((row) => String(row.followed_layer_id));
+    const blockedLayerIds = blockRows.filter((row) => row.blocker_layer_id === ownLayerId).map((row) => String(row.blocked_layer_id));
+    const mutedLayerIds = muteRows.filter((row) => row.muter_layer_id === ownLayerId).map((row) => String(row.muted_layer_id));
+
+    /* ------------------------------- Posts ------------------------------- */
+
+    const likedPostIds = new Set(likeRows.map((row) => String(row.post_id)));
+    const savedPostIds = new Set(saveRows.map((row) => String(row.post_id)));
+    const commentsByPost = new Map<string, PostComment[]>();
+    for (const row of commentRows) {
+      const postId = String(row.post_id);
+      const list = commentsByPost.get(postId) ?? [];
+      list.push({ id: String(row.id), layerId: String(row.layer_id), text: String(row.text ?? ''), createdAt: ms(row.created_at) });
+      commentsByPost.set(postId, list);
+    }
+    const posts = postRows.map((row) =>
+      mapPostRow(row, ownLayerId, likedPostIds.has(String(row.id)), savedPostIds.has(String(row.id)), commentsByPost.get(String(row.id)) ?? []),
+    );
+
+    /* ------------------------------ Stories ------------------------------ */
+
+    const viewedStoryIds = new Set(viewRows.map((row) => String(row.story_id)));
+    const stories = storyRows.map((row) => mapStoryRow(row, ownLayerId, viewedStoryIds.has(String(row.id))));
+
+    /* ------------------------------ Circles ------------------------------ */
+
+    const circleMembersByCircle = new Map<string, Row[]>();
+    for (const row of circleMemberRows) {
+      const list = circleMembersByCircle.get(String(row.circle_id)) ?? [];
+      list.push(row);
+      circleMembersByCircle.set(String(row.circle_id), list);
+    }
+    const circles: Circle[] = circleRows.map((row) => {
+      const memberRows = circleMembersByCircle.get(String(row.id)) ?? [];
+      const members: CircleMember[] = [];
+      for (const member of memberRows) {
+        const layer = layerMap.get(String(member.layer_id));
+        if (!layer) continue;
+        members.push({
+          id: layer.id,
+          name: layer.name,
+          handle: layer.handle,
+          initials: layer.initials,
+          avatarGradient: layer.avatarGradient,
+          role: member.role === 'owner' ? 'owner' : 'member',
+          isOwn: layer.isOwn,
+          online: false,
+        });
+      }
+      members.sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner') || Number(Boolean(b.isOwn)) - Number(Boolean(a.isOwn)));
+      return {
+        id: String(row.id),
+        name: String(row.name ?? 'Circle'),
+        description: String(row.description ?? ''),
+        emoji: String(row.emoji ?? '💜'),
+        gradient: String(row.gradient || FALLBACK_GRADIENT),
+        members,
+        createdAt: ms(row.created_at),
+      };
+    });
+
+    /* --------------------------- Conversations --------------------------- */
+
+    const membersByConv = new Map<string, Row[]>();
+    for (const row of convMemberRows) {
+      const list = membersByConv.get(String(row.conversation_id)) ?? [];
+      list.push(row);
+      membersByConv.set(String(row.conversation_id), list);
+    }
+    const messagesByConv = new Map<string, Row[]>();
+    for (const row of messageRows) {
+      const list = messagesByConv.get(String(row.conversation_id)) ?? [];
+      list.push(row);
+      messagesByConv.set(String(row.conversation_id), list);
+    }
+
+    const conversations: Conversation[] = [];
+    for (const row of conversationRows) {
+      const members = membersByConv.get(String(row.id)) ?? [];
+      const mine = members.find((member) => member.layer_id === ownLayerId);
+      if (!mine) continue;
+      if (mine.request_status === 'declined') continue;
+      const others = members.filter((member) => member.layer_id !== ownLayerId);
+      const isDm = row.kind === 'dm';
+      const other = isDm ? others[0] : undefined;
+      const otherLayer = other ? layerMap.get(String(other.layer_id)) : undefined;
+      const myLastRead = mine.last_read_at ? ms(mine.last_read_at) : 0;
+      const otherLastRead = others.reduce((latest, member) => Math.max(latest, member.last_read_at ? ms(member.last_read_at) : 0), 0);
+
+      const messages: Message[] = (messagesByConv.get(String(row.id)) ?? []).map((message) => {
+        const isMine = message.sender_layer_id === ownLayerId;
+        const createdAt = ms(message.created_at);
+        const sender = layerMap.get(String(message.sender_layer_id));
+        return {
+          id: String(message.id),
+          sender: isMine ? 'me' : 'them',
+          senderLayerId: String(message.sender_layer_id),
+          senderName: sender?.name,
+          text: String(message.text ?? ''),
+          createdAt,
+          status: isMine ? (privacy.readReceipts && otherLastRead >= createdAt ? 'dekha' : 'pahuncha') : undefined,
+        };
+      });
+      const unread = messages.filter((message) => message.sender !== 'me' && message.createdAt > myLastRead).length;
+      const lastMessage = messages[messages.length - 1];
+
+      conversations.push({
+        id: String(row.id),
+        kind: row.kind === 'dm' ? 'dm' : row.kind === 'group' ? 'group' : 'circle',
+        title: isDm ? (otherLayer?.name ?? String(row.title || 'Chat')) : String(row.title || 'Circle Chat'),
+        avatarGradient: isDm ? (otherLayer?.avatarGradient ?? String(row.avatar_gradient || FALLBACK_GRADIENT)) : String(row.avatar_gradient || FALLBACK_GRADIENT),
+        emoji: row.emoji ?? undefined,
+        layerId: isDm && other ? String(other.layer_id) : undefined,
+        circleId: row.circle_id ?? undefined,
+        request: mine.request_status === 'pending',
+        messages,
+        unread,
+        online: false,
+        lastActive: lastMessage ? timeAgo(lastMessage.createdAt) : undefined,
+      });
+    }
+
+    /* ------------------------------ Threads ------------------------------ */
+
+    const votedThreadIds = new Set(threadVoteRows.map((row) => String(row.thread_id)));
+    const votedReplyIds = new Set(replyVoteRows.map((row) => String(row.reply_id)));
+    const myThreadIds = new Set(threadAuthorRows.map((row) => String(row.thread_id)));
+    const myReplyIds = new Set(replyAuthorRows.map((row) => String(row.reply_id)));
+    const repliesByThread = new Map<string, Row[]>();
+    for (const row of replyRows) {
+      const list = repliesByThread.get(String(row.thread_id)) ?? [];
+      list.push(row);
+      repliesByThread.set(String(row.thread_id), list);
+    }
+    const threads: Thread[] = threadRows.map((row) => {
+      const threadId = String(row.id);
+      const isOwn = myThreadIds.has(threadId);
+      const replies: ThreadReply[] = (repliesByThread.get(threadId) ?? []).map((reply) => ({
+        id: String(reply.id),
+        alias: String(reply.author_alias ?? 'Anonymous'),
+        aliasColor: String(reply.alias_color ?? '#A78BFA'),
+        text: String(reply.body ?? ''),
+        createdAt: ms(reply.created_at),
+        upvotes: Number(reply.upvotes_count ?? 0),
+        upvoted: votedReplyIds.has(String(reply.id)),
+        isAuthor: isOwn && myReplyIds.has(String(reply.id)),
+      }));
+      return {
+        id: threadId,
+        alias: String(row.author_alias ?? 'Anonymous'),
+        aliasColor: String(row.alias_color ?? '#A78BFA'),
+        title: String(row.title ?? ''),
+        body: String(row.body ?? ''),
+        createdAt: ms(row.created_at),
+        upvotes: Number(row.upvotes_count ?? 0),
+        upvoted: votedThreadIds.has(threadId),
+        tag: String(row.tag ?? 'General'),
+        replies,
+        isOwn,
+      };
+    });
+
+    /* --------------------------- Notifications --------------------------- */
+
+    const notifications = notificationRows.map(mapNotificationRow);
+
+    /* ------------------------ Consents + sessions ------------------------ */
+
+    const consentOrder = ['Campus Verified', 'Personalized recommendations', 'Product analytics', 'Contact sync'];
+    const consents = consentRows
+      .map(mapConsentRow)
+      .sort((a, b) => {
+        const aIndex = consentOrder.indexOf(a.purpose);
+        const bIndex = consentOrder.indexOf(b.purpose);
+        return (aIndex === -1 ? 99 : aIndex) - (bIndex === -1 ? 99 : bIndex) || a.purpose.localeCompare(b.purpose);
+      });
+
+    if (sessionRows.length === 0) {
+      const created = await supabase
+        .from('device_sessions')
+        .insert({ user_id: userId, device: detectDevice(), browser: detectBrowser(), location: 'India', current: true })
+        .select('*')
+        .single();
+      if (!created.error && created.data) sessionRows = [created.data as Row];
+    }
+    const sessions = sessionRows.map(mapSessionRow);
+
+    /* ------------------------------ Assemble ----------------------------- */
+
+    const state: NovaState = {
+      version: 2,
+      onboarded: true,
+      account: {
+        name: String(acct.name ?? user.user_metadata?.name ?? 'NOVA User'),
+        email: String(acct.email || user.email || ''),
+        college: String(acct.college ?? ''),
+        campusVerified: Boolean(acct.campus_verified),
+        joinedAt: ms(acct.created_at),
+      },
+      layers,
+      activeLayerId: acct.active_layer_id ?? ownLayerId,
+      followingLayerIds,
+      blockedLayerIds,
+      mutedLayerIds,
+      posts,
+      stories,
+      circles,
+      conversations,
+      threads,
+      notifications,
+      privacy,
+      consents,
+      sessions,
+    };
+
+    return { state, userId };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Supabase se data load nahi hua.';
+    return { state: null, error: friendlyLoadError(message) };
+  }
+}
+
+function friendlyLoadError(message: string) {
+  if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(message)) {
+    return 'Supabase se connect nahi ho paya. Internet check karo aur dobara try karo.';
+  }
+  if (/permission denied for table|not found|PGRST205/i.test(message)) {
+    return 'Supabase tables ready nahi hain. Migrations apply karo (supabase/migrations) aur dobara try karo.';
+  }
+  return message;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Error text helpers                                                          */
+/* -------------------------------------------------------------------------- */
+
+export function friendlyDbError(error: unknown, fallback: string) {
+  const err = error as { message?: string; code?: string } | null;
+  if (!err) return fallback;
+  const message = err.message ?? '';
+  if (!message) return fallback;
+  if (err.code === '23505' || /duplicate key|unique constraint/i.test(message)) {
+    return 'Ye handle ya cheez pehle se le li gayi hai. Kuch aur try karo.';
+  }
+  if (err.code === '23514' || err.code === '23502') return fallback;
+  if (/row-level security|permission denied|violates row-level|JWT|not authenticated/i.test(message)) {
+    return fallback;
+  }
+  // Our RPCs raise short Hinglish exception messages meant for the user.
+  if (/[A-Za-z]/.test(message) && message.length <= 180 && !/^(ERROR|PGRST|PostgREST|Failed|TypeError)/i.test(message)) {
+    return message;
+  }
+  return fallback;
+}
+
+export function friendlyAuthError(message: string | undefined) {
+  const text = message ?? '';
+  if (/invalid login credentials/i.test(text)) return 'Email ya password galat hai. Dobara check karo.';
+  if (/email not confirmed/i.test(text)) return 'Pehle apna email verify karo, phir login karo.';
+  if (/user already registered|already been registered/i.test(text)) return 'Ye email pehle se registered hai — “Login” karo.';
+  if (/password should be at least|password.*6/i.test(text)) return 'Password kam se kam 6 characters ka rakho.';
+  if (/unable to validate email|invalid email/i.test(text)) return 'Sahi email address likho — jaise aarav@college.edu.';
+  if (/rate limit|too many/i.test(text)) return 'Bahut zyada try ho gaye. Thodi der baad try karo.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return 'Supabase se connect nahi ho paya. Internet check karo.';
+  return text || 'Kuch galat ho gaya. Dobara try karo.';
+}
+
+/* -------------------------------------------------------------------------- */
+/* Conversation fallback (used right after start_chat if refresh lags)         */
+/* -------------------------------------------------------------------------- */
+
+export function mapThreadReplyRow(row: Row, isOwnThread: boolean): ThreadReply {
+  return {
+    id: String(row.id),
+    alias: String(row.author_alias ?? 'Anonymous'),
+    aliasColor: String(row.alias_color ?? '#A78BFA'),
+    text: String(row.body ?? ''),
+    createdAt: ms(row.created_at),
+    upvotes: Number(row.upvotes_count ?? 0),
+    upvoted: false,
+    isAuthor: isOwnThread,
+  };
+}
+
+export function mapThreadRow(row: Row, ownThread: boolean): Thread {
+  return {
+    id: String(row.id),
+    alias: String(row.author_alias ?? 'Anonymous'),
+    aliasColor: String(row.alias_color ?? '#A78BFA'),
+    title: String(row.title ?? ''),
+    body: String(row.body ?? ''),
+    createdAt: ms(row.created_at),
+    upvotes: Number(row.upvotes_count ?? 0),
+    upvoted: false,
+    tag: String(row.tag ?? 'General'),
+    replies: [],
+    isOwn: ownThread,
+  };
+}
+
+/** Local alias for a reply in demo mode (kept for parity with AppContext). */
+export function replyPseudonym(threadId: string, threadAlias: string) {
+  return pseudonymForThread(threadId, threadAlias);
+}

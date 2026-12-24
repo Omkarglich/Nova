@@ -1,0 +1,221 @@
+export type LayerPrivacy = 'niji' | 'khula';
+export type JoinPolicy = 'khula' | 'approval' | 'invite';
+export type AudienceType = 'sathi' | 'circle';
+
+export interface Layer {
+  id: string;
+  name: string;
+  handle: string;
+  bio: string;
+  emoji: string;
+  initials: string;
+  avatarGradient: string;
+  coverGradient: string;
+  followers: number;
+  following: number;
+  postsCount: number;
+  privacy: LayerPrivacy;
+  joinPolicy: JoinPolicy;
+  discoverable: boolean;
+  interests: string[];
+  verifiedCampus?: boolean;
+  isOwn: boolean;
+  isDefault?: boolean;
+  tagline?: string;
+}
+
+export interface PostComment {
+  id: string;
+  layerId: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface Post {
+  id: string;
+  layerId: string;
+  caption: string;
+  image?: string;
+  video?: string;
+  imageAlt?: string;
+  gradient?: string;
+  createdAt: number;
+  audience: AudienceType;
+  circleId?: string;
+  interests: string[];
+  likes: number;
+  likedByMe: boolean;
+  comments: PostComment[];
+  saved: boolean;
+  location?: string;
+  isOwn?: boolean;
+}
+
+export interface Story {
+  id: string;
+  layerId: string;
+  image?: string;
+  video?: string;
+  gradient?: string;
+  caption: string;
+  seen: boolean;
+  createdAt: number;
+  expiresAt: number;
+  audience: 'sathi' | 'circle';
+  circleId?: string;
+}
+
+export interface CircleMember {
+  id: string;
+  name: string;
+  handle: string;
+  initials: string;
+  avatarGradient: string;
+  role: 'owner' | 'member';
+  isOwn?: boolean;
+  online?: boolean;
+}
+
+export interface Circle {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  gradient: string;
+  members: CircleMember[];
+  createdAt: number;
+}
+
+export interface Message {
+  id: string;
+  sender: 'me' | 'them';
+  senderLayerId?: string;
+  senderName?: string;
+  text: string;
+  createdAt: number;
+  status?: 'gaya' | 'pahuncha' | 'dekha';
+}
+
+export interface Conversation {
+  id: string;
+  kind: 'dm' | 'group' | 'circle';
+  title: string;
+  avatarGradient: string;
+  emoji?: string;
+  layerId?: string;
+  circleId?: string;
+  request: boolean;
+  messages: Message[];
+  unread: number;
+  online?: boolean;
+  lastActive?: string;
+}
+
+export interface ThreadReply {
+  id: string;
+  alias: string;
+  aliasColor: string;
+  text: string;
+  createdAt: number;
+  upvotes: number;
+  upvoted: boolean;
+  isAuthor?: boolean;
+}
+
+export interface Thread {
+  id: string;
+  alias: string;
+  aliasColor: string;
+  title: string;
+  body: string;
+  createdAt: number;
+  upvotes: number;
+  upvoted: boolean;
+  tag: string;
+  replies: ThreadReply[];
+  isOwn?: boolean;
+}
+
+export type NotificationType = 'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  createdAt: number;
+  read: boolean;
+  layerId?: string;
+  postId?: string;
+}
+
+export interface PrivacySettings {
+  showInKhoj: boolean;
+  readReceipts: boolean;
+  onlineStatus: boolean;
+  storyReceipts: boolean;
+  personalizedRecs: boolean;
+  contactSync: boolean;
+  notificationPreview: boolean;
+  dmPolicy: 'sab' | 'sathi' | 'koi_nahi';
+  commentPolicy: 'sab' | 'sathi' | 'band';
+}
+
+export interface ConsentReceipt {
+  id: string;
+  purpose: string;
+  detail: string;
+  granted: boolean;
+  updatedAt: number;
+}
+
+export interface DeviceSession {
+  id: string;
+  device: string;
+  browser: string;
+  location: string;
+  lastActive: string;
+  current: boolean;
+}
+
+export interface Account {
+  name: string;
+  email: string;
+  college: string;
+  campusVerified: boolean;
+  joinedAt: number;
+}
+
+export interface NovaState {
+  version: number;
+  onboarded: boolean;
+  account: Account;
+  layers: Layer[];
+  activeLayerId: string;
+  followingLayerIds: string[];
+  blockedLayerIds: string[];
+  mutedLayerIds: string[];
+  posts: Post[];
+  stories: Story[];
+  circles: Circle[];
+  conversations: Conversation[];
+  threads: Thread[];
+  notifications: AppNotification[];
+  privacy: PrivacySettings;
+  consents: ConsentReceipt[];
+  sessions: DeviceSession[];
+}
+
+export interface OnboardingInput {
+  name: string;
+  email: string;
+  college: string;
+  handle: string;
+  bio: string;
+  privacy: LayerPrivacy;
+  interests: string[];
+  /** Profile display name (optional; defaults to first name). */
+  layerName?: string;
+  /** Required for real Supabase signup; ignored in local demo mode. */
+  password?: string;
+}

@@ -1,0 +1,1991 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import type {
+  AppNotification,
+  AudienceType,
+  Circle,
+  Conversation,
+  Layer,
+  NovaState,
+  OnboardingInput,
+  Post,
+  PrivacySettings,
+  Story,
+  Thread,
+} from '../types';
+import { createSeedState } from '../data/seed';
+import { GRADIENTS, PSEUDONYM_POOL } from '../lib/brand';
+import { initialsOf, normalizeHandle, pseudonymForThread, uid } from '../lib/utils';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  consentPurposeToDb,
+  friendlyAuthError,
+  friendlyDbError,
+  hydrateNovaState,
+  mapPostRow,
+  mapStoryRow,
+  mapThreadReplyRow,
+  mapThreadRow,
+  PRIVACY_COLUMNS,
+  privacyColumnValue,
+} from '../lib/supabaseData';
+
+const STORAGE_KEY = 'nova-store-v1';
+
+export type BackendMode = 'demo' | 'supabase';
+
+interface PersistedStore {
+  state: NovaState | null;
+  signedIn: boolean;
+  mode?: BackendMode;
+}
+
+export interface ToastMessage {
+  id: number;
+  message: string;
+  tone: 'default' | 'success' | 'info';
+}
+
+export interface CreatePostInput {
+  layerId: string;
+  caption: string;
+  image?: string;
+  video?: string;
+  imageAlt?: string;
+  gradient?: string;
+  audience: AudienceType;
+  circleId?: string;
+  interests: string[];
+  location?: string;
+}
+
+export type LayerPatch = Partial<
+  Pick<Layer, 'name' | 'handle' | 'bio' | 'emoji' | 'privacy' | 'joinPolicy' | 'discoverable' | 'interests'>
+>;
+
+export interface CreateStoryInput {
+  layerId: string;
+  caption: string;
+  image?: string;
+  video?: string;
+  gradient?: string;
+  audience: 'sathi' | 'circle';
+  circleId?: string;
+}
+
+export type ActionResult = { ok: boolean; error?: string };
+
+export interface AppContextValue {
+  state: NovaState | null;
+  signedIn: boolean;
+  backend: BackendMode;
+  activeLayer: Layer | null;
+  toast: ToastMessage | null;
+  showToast: (message: string, tone?: ToastMessage['tone']) => void;
+  dismissToast: () => void;
+  startDemo: () => void;
+  resumeSession: () => void | Promise<void>;
+  login: (email: string, password: string) => Promise<ActionResult>;
+  logout: () => void | Promise<void>;
+  deleteAccount: () => void | Promise<void>;
+  completeOnboarding: (input: OnboardingInput) => Promise<ActionResult>;
+  updateLayer: (layerId: string, patch: LayerPatch) => Promise<ActionResult>;
+  followLayer: (layerId: string) => void | Promise<void>;
+  blockLayer: (layerId: string) => void;
+  unblockLayer: (layerId: string) => void;
+  muteLayer: (layerId: string) => void;
+  toggleLike: (postId: string) => void;
+  addComment: (postId: string, text: string) => Promise<boolean>;
+  toggleSave: (postId: string) => void;
+  createPost: (input: CreatePostInput) => Promise<string | undefined>;
+  createStory: (input: CreateStoryInput) => Promise<void>;
+  markStorySeen: (storyId: string) => void;
+  markAllStoriesSeen: () => void;
+  sendMessage: (conversationId: string, text: string) => void;
+  markConversationRead: (conversationId: string) => void;
+  acceptRequest: (conversationId: string) => void;
+  declineRequest: (conversationId: string) => void;
+  startConversationWithLayer: (layerId: string) => Promise<string | undefined>;
+  createThread: (input: { title: string; body: string; tag: string }) => Promise<string | undefined>;
+  addReply: (threadId: string, text: string) => void;
+  toggleThreadUpvote: (threadId: string) => void;
+  toggleReplyUpvote: (threadId: string, replyId: string) => void;
+  createCircle: (input: { name: string; description: string; emoji: string; gradient: string; memberIds: string[] }) => Promise<string | undefined>;
+  addCircleMembers: (circleId: string, layerIds: string[]) => void | Promise<void>;
+  updatePrivacy: <K extends keyof PrivacySettings>(key: K, value: PrivacySettings[K]) => void;
+  toggleConsent: (consentId: string) => void;
+  revokeSession: (sessionId: string) => void;
+  markNotificationRead: (notificationId: string) => void;
+  markAllNotificationsRead: () => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+function loadPersisted(): PersistedStore {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { state: null, signedIn: false };
+    const parsed = JSON.parse(raw) as PersistedStore;
+    if (!parsed.state || parsed.state.version !== 2) return { state: null, signedIn: false };
+    return {
+      state: parsed.state,
+      signedIn: Boolean(parsed.signedIn),
+      mode: parsed.mode === 'supabase' ? 'supabase' : 'demo',
+    };
+  } catch {
+    return { state: null, signedIn: false };
+  }
+}
+
+function hashString(value: string) {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
+  }
+  return hash;
+}
+
+function createFreshState(input: OnboardingInput): NovaState {
+  const base = createSeedState();
+  const now = Date.now();
+  const handle = normalizeHandle(input.handle) || '@mera.profile';
+  const displayName = input.layerName?.trim() || input.name.trim().split(/\s+/)[0] || 'NOVA User';
+  const newLayer: Layer = {
+    id: 'layer-me',
+    name: displayName,
+    handle,
+    bio: input.bio.trim() || 'Mera NOVA Profile, nayi kahani. ✨',
+    emoji: '✨',
+    initials: initialsOf(displayName),
+    avatarGradient: GRADIENTS.violet,
+    coverGradient: 'from-violet-600/70 via-fuchsia-600/40 to-sky-500/30',
+    followers: 0,
+    following: 0,
+    postsCount: 0,
+    privacy: input.privacy,
+    joinPolicy: input.privacy === 'niji' ? 'approval' : 'khula',
+    discoverable: input.privacy === 'khula',
+    interests: [...input.interests],
+    verifiedCampus: false,
+    isOwn: true,
+    isDefault: true,
+    tagline: input.privacy === 'niji' ? 'Private Profile' : 'Public Profile · Discover mein dikhta hai',
+  };
+
+  const layers = [newLayer, ...base.layers.filter((layer) => !layer.isOwn)];
+  const firstName = input.name.trim().split(/\s+/)[0] || 'Dost';
+  const welcomeConversation: Conversation = {
+    id: 'dm-nova-guide',
+    kind: 'dm',
+    title: 'NOVA Guide',
+    emoji: '✨',
+    avatarGradient: GRADIENTS.violet,
+    request: false,
+    unread: 1,
+    messages: [
+      {
+        id: 'm-nova-1',
+        sender: 'them',
+        text: `Namaste ${firstName}! Main NOVA hoon. Aapka Profile ready hai. Home mein Posts dekho, Discover mein apni Interests ke hisaab se logon ko follow karo, aur Privacy Center mein apni privacy kabhi bhi badlo. Koi confusion ho toh 3-dot menu se “Feature Guide” kholo. ✨`,
+        createdAt: now,
+      },
+    ],
+  };
+
+  return {
+    version: 2,
+    onboarded: true,
+    account: {
+      name: input.name.trim() || 'NOVA User',
+      email: input.email.trim() || 'hello@nova.app',
+      college: input.college,
+      campusVerified: false,
+      joinedAt: now,
+    },
+    layers,
+    activeLayerId: newLayer.id,
+    followingLayerIds: [],
+    blockedLayerIds: [],
+    mutedLayerIds: [],
+    posts: base.posts
+      .filter((post) => !post.isOwn)
+      .map((post) => ({ ...post, likedByMe: false, saved: false, comments: post.comments.map((comment) => ({ ...comment })) })),
+    stories: base.stories
+      .filter((story) => !base.layers.find((layer) => layer.id === story.layerId)?.isOwn)
+      .map((story) => ({ ...story, seen: false })),
+    circles: [],
+    conversations: [welcomeConversation],
+    threads: base.threads.map((thread) => ({ ...thread, replies: thread.replies.map((reply) => ({ ...reply })) })),
+    notifications: [
+      {
+        id: 'n-welcome',
+        type: 'nijta',
+        title: `Swagat hai, ${firstName}! 🎉`,
+        body: 'Aapka Profile aur Privacy Center ready hai. “Feature Guide” se NOVA ki bhasha 2 minute mein samjho.',
+        createdAt: now,
+        read: false,
+      },
+    ],
+    privacy: { ...base.privacy, showInKhoj: true },
+    consents: base.consents.map((consent) => ({
+      ...consent,
+      granted: consent.id === 'con-1' ? false : consent.granted,
+      updatedAt: now,
+    })),
+    sessions: [
+      { id: 'dev-current', device: 'Yeh Device', browser: 'Browser', location: 'India', lastActive: 'Abhi yahan', current: true },
+    ],
+  };
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const initial = useMemo(loadPersisted, []);
+  const [state, setState] = useState<NovaState | null>(initial.state);
+  const [signedIn, setSignedIn] = useState(initial.signedIn);
+  const [mode, setMode] = useState<BackendMode>(
+    initial.mode ?? (initial.state ? 'demo' : isSupabaseConfigured ? 'supabase' : 'demo'),
+  );
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const modeRef = useRef(mode);
+  const stateRef = useRef(state);
+  modeRef.current = mode;
+  stateRef.current = state;
+
+  const useRemote = () => modeRef.current === 'supabase' && isSupabaseConfigured;
+
+  useEffect(() => {
+    try {
+      if (state) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, signedIn, mode } satisfies PersistedStore));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch {
+      // Storage can fail when large data URLs fill the quota. The in-memory session keeps working.
+    }
+  }, [state, signedIn, mode]);
+
+  useEffect(
+    () => () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const showToast = useCallback((message: string, tone: ToastMessage['tone'] = 'default') => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), message, tone });
+    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  const activeLayer = useMemo(() => {
+    if (!state) return null;
+    return state.layers.find((layer) => layer.isOwn) ?? null;
+  }, [state]);
+
+  const refreshFromSupabase = useCallback(async () => {
+    const result = await hydrateNovaState();
+    if (result.state) {
+      // Keep the ref in sync immediately so follow-up actions (e.g. story reply
+      // sending a message right after start_chat) see the freshly loaded state.
+      stateRef.current = result.state;
+      setMode('supabase');
+      setState(result.state);
+      setSignedIn(true);
+    }
+    return result;
+  }, []);
+
+  // On first load: if a Supabase auth session exists, refresh the cached state from the database.
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (data.session) {
+          const result = await hydrateNovaState();
+          if (cancelled) return;
+          if (result.state) {
+            setMode('supabase');
+            setState(result.state);
+            setSignedIn(true);
+          } else if (result.needsOnboarding && modeRef.current === 'supabase') {
+            setState(null);
+            setSignedIn(false);
+          }
+          // Network errors: keep the cached remote state so offline reload still works.
+        } else if (modeRef.current === 'supabase' && stateRef.current) {
+          // Auth session expired or was revoked: drop cached remote data.
+          setState(null);
+          setSignedIn(false);
+        }
+      } catch {
+        // Keep cached state when the network is unavailable.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const startDemo = useCallback(() => {
+    const keep = stateRef.current && stateRef.current.onboarded && modeRef.current === 'demo';
+    setMode('demo');
+    if (!keep) setState(createSeedState());
+    setSignedIn(true);
+    showToast('Demo khul gaya — sab kuch aapke browser mein safe hai.', 'info');
+  }, [showToast]);
+
+  const resumeSession = useCallback(async () => {
+    if (modeRef.current === 'supabase' && isSupabaseConfigured) {
+      const result = await refreshFromSupabase();
+      if (result.state) {
+        showToast('Wapas swagat! Aapka Home ready hai.', 'success');
+      } else {
+        showToast(result.error ?? 'Session expire ho gaya — phir se login karo.', 'info');
+      }
+      return;
+    }
+    setSignedIn(true);
+    showToast('Wapas swagat! Aapka Home ready hai.', 'success');
+  }, [refreshFromSupabase, showToast]);
+
+  const login = useCallback(
+    async (emailInput: string, password: string): Promise<ActionResult> => {
+      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
+      const email = emailInput.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Sahi email address likho.' };
+      if (!password) return { ok: false, error: 'Password likho.' };
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { ok: false, error: friendlyAuthError(error.message) };
+      const result = await refreshFromSupabase();
+      if (result.state) {
+        const firstName = result.state.account.name.split(' ')[0];
+        showToast(`Wapas swagat, ${firstName}! ✨`, 'success');
+        return { ok: true };
+      }
+      if (result.needsOnboarding) {
+        return { ok: false, error: 'Ye account abhi complete nahi hua. “Shuru Karo” se apna Profile complete karo.' };
+      }
+      return { ok: false, error: result.error ?? 'Account load nahi hua. Dobara try karo.' };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const logout = useCallback(async () => {
+    if (useRemote()) {
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Even if sign-out request fails, clear local session below.
+      }
+      setState(null);
+      setSignedIn(false);
+      showToast('Bahar aa gaye. Phir milte hain! 👋', 'info');
+      return;
+    }
+    setSignedIn(false);
+    showToast('Bahar aa gaye. Phir milte hain! 👋', 'info');
+  }, [showToast]);
+
+  const deleteAccount = useCallback(async () => {
+    if (useRemote()) {
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) {
+        showToast(friendlyDbError(error, 'Account delete nahi hua. Dobara try karo.'), 'info');
+        return;
+      }
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Auth user is already removed by the RPC; ignore sign-out errors.
+      }
+      setState(null);
+      setSignedIn(false);
+      showToast('Aapka Account aur saara data delete ho gaya.', 'info');
+      return;
+    }
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setState(null);
+    setSignedIn(false);
+    showToast('Aapka Account aur demo data delete ho gaya.', 'info');
+  }, [showToast]);
+
+  const completeOnboarding = useCallback(
+    async (input: OnboardingInput): Promise<ActionResult> => {
+      if (modeRef.current === 'demo' && stateRef.current?.onboarded && !useRemote()) {
+        // A demo account is stored; a fresh signup from the landing page should still use Supabase when available.
+        if (!isSupabaseConfigured) {
+          setState(createFreshState(input));
+          setSignedIn(true);
+          showToast('Swagat hai NOVA par! Aapka Profile ready hai ✨', 'success');
+          return { ok: true };
+        }
+      }
+
+      if (!isSupabaseConfigured) {
+        setMode('demo');
+        setState(createFreshState(input));
+        setSignedIn(true);
+        showToast('Swagat hai NOVA par! Aapka Profile ready hai ✨', 'success');
+        return { ok: true };
+      }
+
+      const email = input.email.trim();
+      const password = input.password ?? '';
+      try {
+        let { data: sessionData } = await supabase.auth.getSession();
+        if (!sessionData.session) {
+          if (password.length < 6) {
+            return { ok: false, error: 'Password kam se kam 6 characters ka rakho.' };
+          }
+          const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: { data: { name: input.name.trim() } },
+          });
+          if (error) return { ok: false, error: friendlyAuthError(error.message) };
+          sessionData = { session: data.session };
+          if (!data.session) {
+            const alreadyRegistered = Array.isArray(data.user?.identities) && data.user.identities.length === 0;
+            if (alreadyRegistered) {
+              const retry = await supabase.auth.signInWithPassword({ email, password });
+              if (retry.error || !retry.data.session) {
+                return { ok: false, error: 'Ye email pehle se registered hai. Sahi password daalo ya “Login” karo.' };
+              }
+            } else {
+              return {
+                ok: false,
+                error: 'Signup ho gaya par login session nahi mila. Email verify karke Login karo (ya Supabase mein email confirmation off karo).',
+              };
+            }
+          }
+        }
+
+        const { data: layerRow, error } = await supabase.rpc('complete_onboarding', {
+          p_name: input.name.trim(),
+          p_college: input.college,
+          p_layer_name: (input.layerName?.trim() || input.name.trim()).slice(0, 60),
+          p_handle: normalizeHandle(input.handle) || '@mera.profile',
+          p_bio: input.bio.trim(),
+          p_privacy: input.privacy === 'khula' ? 'public' : 'private',
+          p_interests: input.interests,
+          p_email: email || null,
+        });
+        if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding complete nahi hua. Dobara try karo.') };
+        void layerRow;
+
+        const result = await refreshFromSupabase();
+        if (!result.state) return { ok: false, error: result.error ?? 'Profile load nahi hua. Dobara try karo.' };
+        showToast('Swagat hai NOVA par! Aapka Profile ready hai ✨', 'success');
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: error instanceof Error ? error.message : 'Kuch galat ho gaya. Dobara try karo.' };
+      }
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const updateLayer = useCallback(
+    async (layerId: string, patch: LayerPatch): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const current = previous.layers.find((layer) => layer.id === layerId && layer.isOwn);
+      if (!current) return { ok: false, error: 'Sirf apna Profile edit kar sakte ho.' };
+      const nextHandle = patch.handle !== undefined ? normalizeHandle(patch.handle) : current.handle;
+      if (nextHandle.length < 3) return { ok: false, error: 'Handle kam se kam 3 characters ka ho.' };
+      if (previous.layers.some((layer) => layer.id !== layerId && layer.handle.toLowerCase() === nextHandle.toLowerCase())) {
+        return { ok: false, error: 'Ye handle pehle se kisi ke paas hai.' };
+      }
+      const nextName = patch.name !== undefined ? patch.name.trim() : current.name;
+      if (!nextName) return { ok: false, error: 'Profile name khali nahi ho sakta.' };
+      const nextPrivacy = patch.privacy ?? current.privacy;
+      const nextDiscoverable = nextPrivacy === 'niji' ? false : (patch.discoverable ?? current.discoverable);
+      const nextJoinPolicy = nextPrivacy === 'niji' ? 'approval' : (patch.joinPolicy ?? current.joinPolicy);
+      const nextTagline = nextPrivacy === 'niji' ? 'Private Profile' : nextDiscoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile';
+      const nextInitials = initialsOf(nextName);
+
+      if (useRemote()) {
+        const updates: Record<string, unknown> = {};
+        if (patch.name !== undefined) updates.name = nextName;
+        if (patch.handle !== undefined) updates.handle = nextHandle;
+        if (patch.bio !== undefined) updates.bio = patch.bio.trim();
+        if (patch.emoji !== undefined) updates.emoji = patch.emoji;
+        if (patch.interests !== undefined) updates.interests = patch.interests;
+        if (patch.privacy !== undefined || patch.discoverable !== undefined || patch.joinPolicy !== undefined) {
+          updates.privacy = nextPrivacy === 'khula' ? 'public' : 'private';
+          updates.join_policy = nextJoinPolicy === 'khula' ? 'open' : nextJoinPolicy;
+          updates.discoverable = nextDiscoverable;
+          updates.tagline = nextTagline;
+        }
+        if (patch.name !== undefined) updates.initials = nextInitials;
+        if (Object.keys(updates).length === 0) return { ok: true };
+
+        const { error } = await supabase.from('layers').update(updates).eq('id', layerId);
+        if (error) {
+          if (error.code === '23505') return { ok: false, error: 'Ye handle pehle se kisi ke paas hai.' };
+          return { ok: false, error: friendlyDbError(error, 'Profile update nahi hua. Dobara try karo.') };
+        }
+      }
+
+      setState((latest) => {
+        if (!latest) return latest;
+        return {
+          ...latest,
+          layers: latest.layers.map((layer) => {
+            if (layer.id !== layerId) return layer;
+            return {
+              ...layer,
+              ...patch,
+              name: nextName,
+              handle: nextHandle,
+              bio: patch.bio !== undefined ? patch.bio.trim() : layer.bio,
+              privacy: nextPrivacy,
+              discoverable: nextDiscoverable,
+              joinPolicy: nextJoinPolicy,
+              initials: nextInitials,
+              tagline: nextTagline,
+            };
+          }),
+        };
+      });
+      showToast('Profile update ho gaya.', 'success');
+      return { ok: true };
+    },
+    [showToast],
+  );
+
+  const followLayer = useCallback(
+    async (layerId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const target = previous.layers.find((layer) => layer.id === layerId);
+      if (!target || target.isOwn) return;
+      if (previous.blockedLayerIds.includes(layerId)) {
+        showToast('Pehle is user ko Block se hatao.', 'info');
+        return;
+      }
+      const isFollowing = previous.followingLayerIds.includes(layerId);
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        if (isFollowing) {
+          const { error } = await supabase.rpc('unfollow_layer', { p_layer_id: layerId, p_follower_layer_id: own.id });
+          if (error) {
+            showToast(friendlyDbError(error, 'Unfollow nahi ho paya.'), 'info');
+            return;
+          }
+          setState((latest) =>
+            latest
+              ? {
+                  ...latest,
+                  followingLayerIds: latest.followingLayerIds.filter((id) => id !== layerId),
+                  layers: latest.layers.map((layer) =>
+                    layer.id === layerId ? { ...layer, followers: Math.max(0, layer.followers - 1) } : layer,
+                  ),
+                }
+              : latest,
+          );
+          showToast(`${target.name} ko Unfollow kar diya.`, 'info');
+          return;
+        }
+        const { data, error } = await supabase.rpc('follow_layer', { p_layer_id: layerId, p_follower_layer_id: own.id });
+        if (error) {
+          showToast(friendlyDbError(error, 'Follow nahi ho paya.'), 'info');
+          return;
+        }
+        if (data === 'accepted') {
+          setState((latest) =>
+            latest
+              ? {
+                  ...latest,
+                  followingLayerIds: Array.from(new Set([...latest.followingLayerIds, layerId])),
+                  layers: latest.layers.map((layer) => (layer.id === layerId ? { ...layer, followers: layer.followers + 1 } : layer)),
+                }
+              : latest,
+          );
+          showToast(`Ab aap ${target.name} ko follow karte ho. 🤝`, 'success');
+        } else {
+          showToast(`${target.name} ko follow request bhej di — approval ka wait karo.`, 'info');
+        }
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const targetLayer = prev.layers.find((layer) => layer.id === layerId);
+        if (!targetLayer || targetLayer.isOwn) return prev;
+        if (prev.blockedLayerIds.includes(layerId)) {
+          showToast('Pehle is user ko Block se hatao.', 'info');
+          return prev;
+        }
+        const following = prev.followingLayerIds.includes(layerId);
+        const followingLayerIds = following
+          ? prev.followingLayerIds.filter((id) => id !== layerId)
+          : [...prev.followingLayerIds, layerId];
+        const layers = prev.layers.map((layer) =>
+          layer.id === layerId ? { ...layer, followers: Math.max(0, layer.followers + (following ? -1 : 1)) } : layer,
+        );
+        showToast(following ? `${targetLayer.name} ko Unfollow kar diya.` : `Ab aap ${targetLayer.name} ko follow karte ho. 🤝`, following ? 'info' : 'success');
+        return { ...prev, followingLayerIds, layers };
+      });
+    },
+    [showToast],
+  );
+
+  const blockLayer = useCallback(
+    (layerId: string) => {
+      const previous = stateRef.current;
+      if (!previous || previous.blockedLayerIds.includes(layerId)) return;
+      const target = previous.layers.find((layer) => layer.id === layerId);
+      if (!target || target.isOwn) return;
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const { error } = await supabase
+            .from('layer_blocks')
+            .insert({ blocker_layer_id: own.id, blocked_layer_id: layerId });
+          if (error && error.code !== '23505') {
+            showToast(friendlyDbError(error, 'Block nahi ho paya.'), 'info');
+            return;
+          }
+          setState((latest) => {
+            if (!latest || latest.blockedLayerIds.includes(layerId)) return latest;
+            return {
+              ...latest,
+              blockedLayerIds: [...latest.blockedLayerIds, layerId],
+              mutedLayerIds: latest.mutedLayerIds.filter((id) => id !== layerId),
+              followingLayerIds: latest.followingLayerIds.filter((id) => id !== layerId),
+            };
+          });
+          showToast(`${target.name} ko Block kar diya. Unka content aur Chats ab nahi dikhenge.`, 'info');
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev || prev.blockedLayerIds.includes(layerId)) return prev;
+        const targetLayer = prev.layers.find((layer) => layer.id === layerId);
+        if (!targetLayer || targetLayer.isOwn) return prev;
+        showToast(`${targetLayer.name} ko Block kar diya. Unka content aur Chats ab nahi dikhenge.`, 'info');
+        return {
+          ...prev,
+          blockedLayerIds: [...prev.blockedLayerIds, layerId],
+          mutedLayerIds: prev.mutedLayerIds.filter((id) => id !== layerId),
+          followingLayerIds: prev.followingLayerIds.filter((id) => id !== layerId),
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const unblockLayer = useCallback(
+    (layerId: string) => {
+      const previous = stateRef.current;
+      if (!previous || !previous.blockedLayerIds.includes(layerId)) return;
+      const target = previous.layers.find((layer) => layer.id === layerId);
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const { error } = await supabase
+            .from('layer_blocks')
+            .delete()
+            .eq('blocker_layer_id', own.id)
+            .eq('blocked_layer_id', layerId);
+          if (error) {
+            showToast(friendlyDbError(error, 'Unblock nahi ho paya.'), 'info');
+            return;
+          }
+          setState((latest) =>
+            latest ? { ...latest, blockedLayerIds: latest.blockedLayerIds.filter((id) => id !== layerId) } : latest,
+          );
+          showToast(`${target?.name ?? 'User'} ko Block se hata diya. Ab unka content dobara dikh sakta hai.`, 'info');
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev || !prev.blockedLayerIds.includes(layerId)) return prev;
+        const targetLayer = prev.layers.find((layer) => layer.id === layerId);
+        showToast(`${targetLayer?.name ?? 'User'} ko Block se hata diya. Ab unka content dobara dikh sakta hai.`, 'info');
+        return { ...prev, blockedLayerIds: prev.blockedLayerIds.filter((id) => id !== layerId) };
+      });
+    },
+    [showToast],
+  );
+
+  const muteLayer = useCallback(
+    (layerId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const target = previous.layers.find((layer) => layer.id === layerId);
+      if (!target || target.isOwn) return;
+      const isMuted = previous.mutedLayerIds.includes(layerId);
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const query = isMuted
+            ? supabase.from('layer_mutes').delete().eq('muter_layer_id', own.id).eq('muted_layer_id', layerId)
+            : supabase.from('layer_mutes').insert({ muter_layer_id: own.id, muted_layer_id: layerId });
+          const { error } = await query;
+          if (error && error.code !== '23505') {
+            showToast(friendlyDbError(error, 'Mute update nahi hua.'), 'info');
+            return;
+          }
+          setState((latest) =>
+            latest
+              ? {
+                  ...latest,
+                  mutedLayerIds: isMuted
+                    ? latest.mutedLayerIds.filter((id) => id !== layerId)
+                    : Array.from(new Set([...latest.mutedLayerIds, layerId])),
+                }
+              : latest,
+          );
+          showToast(
+            isMuted ? `${target.name} ka Mute ab hat gaya.` : `${target.name} ko Mute kara diya — unhe pata nahi chalega.`,
+            'info',
+          );
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const targetLayer = prev.layers.find((layer) => layer.id === layerId);
+        if (!targetLayer || targetLayer.isOwn) return prev;
+        const muted = prev.mutedLayerIds.includes(layerId);
+        showToast(muted ? `${targetLayer.name} ka Mute ab hat gaya.` : `${targetLayer.name} ko Mute kara diya — unhe pata nahi chalega.`, 'info');
+        return {
+          ...prev,
+          mutedLayerIds: muted ? prev.mutedLayerIds.filter((id) => id !== layerId) : [...prev.mutedLayerIds, layerId],
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const toggleLike = useCallback(
+    (postId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const { data, error } = await supabase.rpc('toggle_post_like', { p_post_id: postId, p_layer_id: own.id });
+          if (error) {
+            showToast(friendlyDbError(error, 'Like update nahi hua.'), 'info');
+            return;
+          }
+          const liked = Boolean(data);
+          setState((latest) => {
+            if (!latest) return latest;
+            return {
+              ...latest,
+              posts: latest.posts.map((post) => {
+                if (post.id !== postId || post.likedByMe === liked) return post;
+                return { ...post, likedByMe: liked, likes: Math.max(0, post.likes + (liked ? 1 : -1)) };
+              }),
+            };
+          });
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          posts: prev.posts.map((post) =>
+            post.id === postId
+              ? { ...post, likedByMe: !post.likedByMe, likes: Math.max(0, post.likes + (post.likedByMe ? -1 : 1)) }
+              : post,
+          ),
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const addComment = useCallback(
+    async (postId: string, text: string): Promise<boolean> => {
+      const clean = text.trim();
+      if (!clean) return false;
+      const previous = stateRef.current;
+      if (!previous) return false;
+      const own = previous.layers.find((layer) => layer.isOwn);
+      if (!own) return false;
+
+      if (useRemote()) {
+        const { data, error } = await supabase
+          .from('post_comments')
+          .insert({ post_id: postId, layer_id: own.id, text: clean })
+          .select('*')
+          .single();
+        if (error || !data) {
+          showToast(
+            friendlyDbError(error, 'Is Post par abhi Comment allowed nahi hai (owner ki Comment policy).'),
+            'info',
+          );
+          return false;
+        }
+        const comment = { id: String(data.id), layerId: String(data.layer_id), text: String(data.text), createdAt: new Date(data.created_at).getTime() };
+        setState((latest) => {
+          if (!latest) return latest;
+          if (!latest.posts.some((post) => post.id === postId)) return latest;
+          return {
+            ...latest,
+            posts: latest.posts.map((post) =>
+              post.id === postId ? { ...post, comments: [...post.comments, comment] } : post,
+            ),
+          };
+        });
+        return true;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const actor = prev.layers.find((layer) => layer.isOwn);
+        if (!actor) return prev;
+        const post = prev.posts.find((item) => item.id === postId);
+        if (!post) return prev;
+        const comment = { id: uid('boli'), layerId: actor.id, text: clean, createdAt: Date.now() };
+        const notification: AppNotification | null =
+          post.isOwn || post.layerId === actor.id
+            ? null
+            : {
+                id: uid('n'),
+                type: 'boli',
+                title: `${actor.name} ne aapke Post par Comment kiya`,
+                body: `“${clean}”`,
+                createdAt: Date.now(),
+                read: false,
+                layerId: actor.id,
+                postId: post.id,
+              };
+        return {
+          ...prev,
+          posts: prev.posts.map((item) => (item.id === postId ? { ...item, comments: [...item.comments, comment] } : item)),
+          notifications: notification ? [notification, ...prev.notifications] : prev.notifications,
+        };
+      });
+      return true;
+    },
+    [showToast],
+  );
+
+  const toggleSave = useCallback(
+    (postId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const { data, error } = await supabase.rpc('toggle_post_save', { p_post_id: postId, p_layer_id: own.id });
+          if (error) {
+            showToast(friendlyDbError(error, 'Save update nahi hua.'), 'info');
+            return;
+          }
+          const saved = Boolean(data);
+          setState((latest) =>
+            latest
+              ? { ...latest, posts: latest.posts.map((post) => (post.id === postId ? { ...post, saved } : post)) }
+              : latest,
+          );
+          showToast(saved ? 'Post Saved mein add ho gaya. 🔖' : 'Saved se hata diya.', 'info');
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const target = prev.posts.find((post) => post.id === postId);
+        if (target) showToast(target.saved ? 'Saved se hata diya.' : 'Post Saved mein add ho gaya. 🔖', 'info');
+        return {
+          ...prev,
+          posts: prev.posts.map((post) => (post.id === postId ? { ...post, saved: !post.saved } : post)),
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const createPost = useCallback(
+    async (input: CreatePostInput): Promise<string | undefined> => {
+      const caption = input.caption.trim();
+      if (!caption && !input.image && !input.video) {
+        showToast('Kuch likho ya ek Tasveer/Video add karo.', 'info');
+        return undefined;
+      }
+      const previous = stateRef.current;
+      if (!previous) return undefined;
+      const ownLayer = previous.layers.find((item) => item.isOwn);
+      if (!ownLayer) {
+        showToast('Pehle apna Profile banao.', 'info');
+        return undefined;
+      }
+      if (input.audience === 'circle' && !previous.circles.some((circle) => circle.id === input.circleId)) {
+        showToast('Pehle ek Circles banao ya chuno.', 'info');
+        return undefined;
+      }
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('create_post', {
+          p_layer_id: ownLayer.id,
+          p_caption: caption,
+          p_audience: input.audience === 'circle' ? 'circle' : 'followers',
+          p_circle_id: input.audience === 'circle' ? (input.circleId ?? null) : null,
+          p_interests: input.interests,
+          p_image_url: input.image ?? null,
+          p_video_url: input.video ?? null,
+          p_image_alt: (input.imageAlt || caption || 'NOVA Post').slice(0, 300),
+          p_gradient: input.image || input.video ? null : (input.gradient ?? GRADIENTS.violet),
+          p_location: input.location?.trim() || null,
+        });
+        if (error || !data) {
+          showToast(friendlyDbError(error, 'Post publish nahi hua. Dobara try karo.'), 'info');
+          return undefined;
+        }
+        const newPost = mapPostRow(data, ownLayer.id, false, false, []);
+        setState((latest) => {
+          if (!latest) return latest;
+          return {
+            ...latest,
+            posts: [newPost, ...latest.posts.filter((post) => post.id !== newPost.id)],
+            layers: latest.layers.map((item) => (item.id === ownLayer.id ? { ...item, postsCount: item.postsCount + 1 } : item)),
+          };
+        });
+        showToast('Aapka Post publish ho gaya ✨', 'success');
+        return newPost.id;
+      }
+
+      const id = `post-${uid('kissa')}`;
+      setState((prev) => {
+        if (!prev) return prev;
+        const layer = prev.layers.find((item) => item.isOwn);
+        if (!layer) return prev;
+        if (input.audience === 'circle' && !prev.circles.some((circle) => circle.id === input.circleId)) return prev;
+        const newPost: Post = {
+          id,
+          layerId: layer.id,
+          caption,
+          image: input.image,
+          video: input.video,
+          imageAlt: input.imageAlt || caption || 'NOVA Post',
+          gradient: input.image || input.video ? undefined : (input.gradient ?? GRADIENTS.violet),
+          createdAt: Date.now(),
+          audience: input.audience,
+          circleId: input.audience === 'circle' ? input.circleId : undefined,
+          interests: [...input.interests],
+          likes: 0,
+          likedByMe: false,
+          comments: [],
+          saved: false,
+          location: input.location?.trim() || undefined,
+          isOwn: true,
+        };
+        return {
+          ...prev,
+          posts: [newPost, ...prev.posts],
+          layers: prev.layers.map((item) => (item.id === layer.id ? { ...item, postsCount: item.postsCount + 1 } : item)),
+        };
+      });
+      showToast('Aapka Post publish ho gaya ✨', 'success');
+      return id;
+    },
+    [showToast],
+  );
+
+  const createStory = useCallback(
+    async (input: CreateStoryInput) => {
+      const caption = input.caption.trim();
+      if (!caption && !input.image && !input.video) {
+        showToast('Story ko ek caption ya photo/video chahiye.', 'info');
+        return;
+      }
+      const previous = stateRef.current;
+      if (!previous) return;
+      const ownLayer = previous.layers.find((item) => item.isOwn);
+      if (!ownLayer) return;
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('create_story', {
+          p_layer_id: ownLayer.id,
+          p_caption: caption,
+          p_audience: input.audience === 'circle' ? 'circle' : 'followers',
+          p_circle_id: input.audience === 'circle' ? (input.circleId ?? null) : null,
+          p_image_url: input.image ?? null,
+          p_video_url: input.video ?? null,
+          p_gradient: input.image || input.video ? null : (input.gradient ?? GRADIENTS.violet),
+        });
+        if (error || !data) {
+          showToast(friendlyDbError(error, 'Story publish nahi hui. Dobara try karo.'), 'info');
+          return;
+        }
+        const story = mapStoryRow(data, ownLayer.id, true);
+        setState((latest) =>
+          latest ? { ...latest, stories: [story, ...latest.stories.filter((item) => item.id !== story.id)] } : latest,
+        );
+        showToast('Aapki Story live hai — 24 ghante ke liye ✨', 'success');
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const layer = prev.layers.find((item) => item.isOwn);
+        if (!layer) return prev;
+        const now = Date.now();
+        const story: Story = {
+          id: `story-${uid('pal')}`,
+          layerId: layer.id,
+          caption: caption || 'Aaj ki Story ✨',
+          image: input.image,
+          video: input.video,
+          gradient: input.image || input.video ? undefined : (input.gradient ?? GRADIENTS.violet),
+          seen: true,
+          createdAt: now,
+          expiresAt: now + 24 * 60 * 60_000,
+          audience: input.audience,
+          circleId: input.audience === 'circle' ? input.circleId : undefined,
+        };
+        return { ...prev, stories: [story, ...prev.stories] };
+      });
+      showToast('Aapki Story live hai — 24 ghante ke liye ✨', 'success');
+    },
+    [showToast],
+  );
+
+  const markStorySeen = useCallback((storyId: string) => {
+    const previous = stateRef.current;
+    if (!previous) return;
+    const story = previous.stories.find((item) => item.id === storyId);
+    if (!story) return;
+    const ownLayer = previous.layers.find((layer) => layer.isOwn);
+    if (ownLayer && story.layerId !== ownLayer.id) {
+      if (useRemote()) {
+        void supabase
+          .rpc('mark_story_seen', { p_story_id: storyId, p_viewer_layer_id: ownLayer.id })
+          .then(({ error }: { error: unknown }) => {
+            if (error) {
+              // Story receipts are optional; ignore errors silently.
+            }
+          });
+      }
+    }
+    setState((latest) => {
+      if (!latest) return latest;
+      const current = latest.stories.find((item) => item.id === storyId);
+      if (!current || current.seen) return latest;
+      return { ...latest, stories: latest.stories.map((item) => (item.id === storyId ? { ...item, seen: true } : item)) };
+    });
+  }, []);
+
+  const markAllStoriesSeen = useCallback(() => {
+    const previous = stateRef.current;
+    if (previous && useRemote()) {
+      const ownLayer = previous.layers.find((layer) => layer.isOwn);
+      if (ownLayer) {
+        for (const story of previous.stories) {
+          if (!story.seen && story.layerId !== ownLayer.id) {
+            void supabase.rpc('mark_story_seen', { p_story_id: story.id, p_viewer_layer_id: ownLayer.id });
+          }
+        }
+      }
+    }
+    setState((latest) => {
+      if (!latest) return latest;
+      return { ...latest, stories: latest.stories.map((story) => ({ ...story, seen: true })) };
+    });
+  }, []);
+
+  const sendMessage = useCallback(
+    (conversationId: string, text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const previous = stateRef.current;
+      if (!previous) return;
+      const actor = previous.layers.find((layer) => layer.isOwn);
+      const conversation = previous.conversations.find((item) => item.id === conversationId);
+      if (!actor || !conversation || conversation.request) return;
+
+      if (useRemote()) {
+        void (async () => {
+          const { data, error } = await supabase.rpc('send_message', {
+            p_conversation_id: conversationId,
+            p_layer_id: actor.id,
+            p_text: clean,
+          });
+          if (error || !data) {
+            showToast(
+              friendlyDbError(error, 'Message nahi gaya — Message Request accept hone ka wait karo.'),
+              'info',
+            );
+            return;
+          }
+          setState((latest) => {
+            if (!latest) return latest;
+            return {
+              ...latest,
+              conversations: latest.conversations.map((item) =>
+                item.id === conversationId
+                  ? {
+                      ...item,
+                      unread: 0,
+                      messages: [
+                        ...item.messages.filter((message) => message.id !== String(data.id)),
+                        {
+                          id: String(data.id),
+                          sender: 'me' as const,
+                          senderLayerId: actor.id,
+                          senderName: actor.name,
+                          text: String(data.text ?? clean),
+                          createdAt: new Date(data.created_at).getTime(),
+                          status: 'pahuncha' as const,
+                        },
+                      ],
+                    }
+                  : item,
+              ),
+            };
+          });
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const me = prev.layers.find((layer) => layer.isOwn);
+        const current = prev.conversations.find((item) => item.id === conversationId);
+        if (!me || !current || current.request) return prev;
+        return {
+          ...prev,
+          conversations: prev.conversations.map((item) =>
+            item.id === conversationId
+              ? {
+                  ...item,
+                  unread: 0,
+                  messages: [
+                    ...item.messages,
+                    {
+                      id: uid('m'),
+                      sender: 'me' as const,
+                      senderLayerId: me.id,
+                      senderName: me.name,
+                      text: clean,
+                      createdAt: Date.now(),
+                      status: prev.privacy.readReceipts ? ('dekha' as const) : ('pahuncha' as const),
+                    },
+                  ],
+                }
+              : item,
+          ),
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const markConversationRead = useCallback((conversationId: string) => {
+    const previous = stateRef.current;
+    if (!previous) return;
+    const conversation = previous.conversations.find((item) => item.id === conversationId);
+    if (!conversation || conversation.unread === 0) return;
+    setState((latest) => {
+      if (!latest) return latest;
+      return {
+        ...latest,
+        conversations: latest.conversations.map((item) => (item.id === conversationId ? { ...item, unread: 0 } : item)),
+      };
+    });
+    if (useRemote()) {
+      const own = previous.layers.find((layer) => layer.isOwn);
+      if (own) void supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId, p_layer_id: own.id });
+    }
+  }, []);
+
+  const acceptRequest = useCallback(
+    (conversationId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const conversation = previous.conversations.find((item) => item.id === conversationId);
+      if (!conversation) return;
+      const applyLocal = () => {
+        setState((latest) => {
+          if (!latest) return latest;
+          return {
+            ...latest,
+            conversations: latest.conversations.map((item) =>
+              item.id === conversationId ? { ...item, request: false, unread: 0 } : item,
+            ),
+          };
+        });
+        showToast(`Message Request accept ho gayi — ab aap ${conversation.title} se Chat kar sakte ho.`, 'success');
+      };
+
+      if (useRemote()) {
+        const own = previous.layers.find((layer) => layer.isOwn);
+        if (!own) return;
+        void (async () => {
+          const { error } = await supabase.rpc('respond_message_request', {
+            p_conversation_id: conversationId,
+            p_layer_id: own.id,
+            p_accept: true,
+          });
+          if (error) {
+            showToast(friendlyDbError(error, 'Message Request accept nahi hui.'), 'info');
+            return;
+          }
+          applyLocal();
+        })();
+        return;
+      }
+      applyLocal();
+    },
+    [showToast],
+  );
+
+  const declineRequest = useCallback(
+    (conversationId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const applyLocal = () => {
+        setState((latest) => {
+          if (!latest) return latest;
+          return { ...latest, conversations: latest.conversations.filter((item) => item.id !== conversationId) };
+        });
+        showToast('Message Request decline ho gayi. Unhe aapki taraf se koi message nahi milega.', 'info');
+      };
+
+      if (useRemote()) {
+        const own = previous.layers.find((layer) => layer.isOwn);
+        if (!own) return;
+        void (async () => {
+          const { error } = await supabase.rpc('respond_message_request', {
+            p_conversation_id: conversationId,
+            p_layer_id: own.id,
+            p_accept: false,
+          });
+          if (error) {
+            showToast(friendlyDbError(error, 'Message Request decline nahi hui.'), 'info');
+            return;
+          }
+          applyLocal();
+        })();
+        return;
+      }
+      applyLocal();
+    },
+    [showToast],
+  );
+
+  const startConversationWithLayer = useCallback(
+    async (layerId: string): Promise<string | undefined> => {
+      const previous = stateRef.current;
+      if (!previous) return undefined;
+      const layer = previous.layers.find((item) => item.id === layerId && !item.isOwn);
+      if (!layer) return undefined;
+      const existing = previous.conversations.find((item) => item.kind === 'dm' && item.layerId === layerId && !item.request);
+      if (existing) return existing.id;
+      const own = previous.layers.find((item) => item.isOwn);
+      if (!own) return undefined;
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('start_chat', {
+          p_from_layer_id: own.id,
+          p_to_layer_id: layerId,
+          p_text: null,
+        });
+        if (error) {
+          showToast(friendlyDbError(error, 'Chat shuru nahi ho saki.'), 'info');
+          return undefined;
+        }
+        const row = Array.isArray(data) ? data[0] : data;
+        const conversationId = row?.conversation_id ? String(row.conversation_id) : undefined;
+        if (!conversationId) {
+          showToast('Chat shuru nahi ho saki.', 'info');
+          return undefined;
+        }
+        const result = await refreshFromSupabase();
+        const stateNow = result.state ?? stateRef.current;
+        const found = stateNow?.conversations.find((item) => item.id === conversationId || (item.kind === 'dm' && item.layerId === layerId && !item.request));
+        if (row?.request_status === 'pending') {
+          showToast(`Message Request bhej di — ${layer.name} ke accept karne par chat shuru hogi.`, 'info');
+        }
+        return found?.id ?? conversationId;
+      }
+
+      const id = `dm-${uid('baat')}`;
+      const conversation: Conversation = {
+        id,
+        kind: 'dm',
+        title: layer.name,
+        layerId: layer.id,
+        avatarGradient: layer.avatarGradient,
+        request: false,
+        unread: 0,
+        online: false,
+        lastActive: 'Abhi juda',
+        messages: [],
+      };
+      setState((prev) => (prev ? { ...prev, conversations: [conversation, ...prev.conversations] } : prev));
+      return id;
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const createThread = useCallback(
+    async (input: { title: string; body: string; tag: string }): Promise<string | undefined> => {
+      const title = input.title.trim();
+      const body = input.body.trim();
+      if (!title || !body) {
+        showToast('Sawal ka title aur detail dono likho.', 'info');
+        return undefined;
+      }
+      const previous = stateRef.current;
+      if (!previous) return undefined;
+      const own = previous.layers.find((layer) => layer.isOwn);
+      if (!own) return undefined;
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('create_anonymous_thread', {
+          p_layer_id: own.id,
+          p_title: title,
+          p_body: body,
+          p_tag: input.tag.trim() || 'General',
+        });
+        if (error || !data) {
+          showToast(friendlyDbError(error, 'Anonymous thread post nahi hua. Dobara try karo.'), 'info');
+          return undefined;
+        }
+        const thread = mapThreadRow(data, true);
+        setState((latest) =>
+          latest ? { ...latest, threads: [thread, ...latest.threads.filter((item) => item.id !== thread.id)] } : latest,
+        );
+        showToast('Anonymous discussions shuru ho gayi. Aapka alias sirf is thread ke liye hai.', 'success');
+        return thread.id;
+      }
+
+      const pseudonym = PSEUDONYM_POOL[(previous.threads.length + hashString(title)) % PSEUDONYM_POOL.length];
+      const id = `thread-${uid('gumnaam')}`;
+      setState((prev) => {
+        if (!prev) return prev;
+        const thread: Thread = {
+          id,
+          alias: pseudonym.alias,
+          aliasColor: pseudonym.color,
+          title,
+          body,
+          createdAt: Date.now(),
+          upvotes: 0,
+          upvoted: false,
+          tag: input.tag.trim() || 'General',
+          replies: [],
+          isOwn: true,
+        };
+        return { ...prev, threads: [thread, ...prev.threads] };
+      });
+      showToast('Anonymous discussions shuru ho gayi. Aapka alias sirf is thread ke liye hai.', 'success');
+      return id;
+    },
+    [showToast],
+  );
+
+  const addReply = useCallback(
+    (threadId: string, text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const previous = stateRef.current;
+      if (!previous) return;
+      const thread = previous.threads.find((item) => item.id === threadId);
+      if (!thread) return;
+      const own = previous.layers.find((layer) => layer.isOwn);
+      if (!own) return;
+
+      if (useRemote()) {
+        void (async () => {
+          const { data, error } = await supabase.rpc('create_anonymous_reply', {
+            p_thread_id: threadId,
+            p_layer_id: own.id,
+            p_body: clean,
+          });
+          if (error || !data) {
+            showToast(friendlyDbError(error, 'Anonymous reply post nahi hua. Dobara try karo.'), 'info');
+            return;
+          }
+          const reply = mapThreadReplyRow(data, Boolean(thread.isOwn));
+          setState((latest) => {
+            if (!latest) return latest;
+            return {
+              ...latest,
+              threads: latest.threads.map((item) =>
+                item.id === threadId
+                  ? { ...item, replies: [...item.replies.filter((existing) => existing.id !== reply.id), reply] }
+                  : item,
+              ),
+            };
+          });
+          showToast('Aapka Anonymous reply post ho gaya.', 'success');
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const currentThread = prev.threads.find((item) => item.id === threadId);
+        if (!currentThread) return prev;
+        const pseudonym = currentThread.isOwn
+          ? { alias: currentThread.alias, color: currentThread.aliasColor }
+          : pseudonymForThread(currentThread.id, currentThread.alias);
+        return {
+          ...prev,
+          threads: prev.threads.map((item) =>
+            item.id === threadId
+              ? {
+                  ...item,
+                  replies: [
+                    ...item.replies,
+                    {
+                      id: uid('jawab'),
+                      alias: pseudonym.alias,
+                      aliasColor: pseudonym.color,
+                      text: clean,
+                      createdAt: Date.now(),
+                      upvotes: 0,
+                      upvoted: false,
+                      isAuthor: Boolean(item.isOwn),
+                    },
+                  ],
+                }
+              : item,
+          ),
+        };
+      });
+      showToast('Aapka Anonymous reply post ho gaya.', 'success');
+    },
+    [showToast],
+  );
+
+  const toggleThreadUpvote = useCallback(
+    (threadId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const { data, error } = await supabase.rpc('toggle_thread_vote', { p_thread_id: threadId, p_layer_id: own.id });
+          if (error) {
+            showToast(friendlyDbError(error, 'Vote update nahi hua.'), 'info');
+            return;
+          }
+          const upvoted = Boolean(data);
+          setState((latest) =>
+            latest
+              ? {
+                  ...latest,
+                  threads: latest.threads.map((thread) => {
+                    if (thread.id !== threadId || thread.upvoted === upvoted) return thread;
+                    return { ...thread, upvoted, upvotes: Math.max(0, thread.upvotes + (upvoted ? 1 : -1)) };
+                  }),
+                }
+              : latest,
+          );
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          threads: prev.threads.map((thread) =>
+            thread.id === threadId
+              ? { ...thread, upvoted: !thread.upvoted, upvotes: Math.max(0, thread.upvotes + (thread.upvoted ? -1 : 1)) }
+              : thread,
+          ),
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const toggleReplyUpvote = useCallback(
+    (threadId: string, replyId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const own = previous.layers.find((layer) => layer.isOwn);
+
+      if (useRemote() && own) {
+        void (async () => {
+          const { data, error } = await supabase.rpc('toggle_reply_vote', { p_reply_id: replyId, p_layer_id: own.id });
+          if (error) {
+            showToast(friendlyDbError(error, 'Vote update nahi hua.'), 'info');
+            return;
+          }
+          const upvoted = Boolean(data);
+          setState((latest) =>
+            latest
+              ? {
+                  ...latest,
+                  threads: latest.threads.map((thread) =>
+                    thread.id === threadId
+                      ? {
+                          ...thread,
+                          replies: thread.replies.map((reply) => {
+                            if (reply.id !== replyId || reply.upvoted === upvoted) return reply;
+                            return { ...reply, upvoted, upvotes: Math.max(0, reply.upvotes + (upvoted ? 1 : -1)) };
+                          }),
+                        }
+                      : thread,
+                  ),
+                }
+              : latest,
+          );
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          threads: prev.threads.map((thread) =>
+            thread.id === threadId
+              ? {
+                  ...thread,
+                  replies: thread.replies.map((reply) =>
+                    reply.id === replyId
+                      ? { ...reply, upvoted: !reply.upvoted, upvotes: Math.max(0, reply.upvotes + (reply.upvoted ? -1 : 1)) }
+                      : reply,
+                  ),
+                }
+              : thread,
+          ),
+        };
+      });
+    },
+    [showToast],
+  );
+
+  const createCircle = useCallback(
+    async (input: { name: string; description: string; emoji: string; gradient: string; memberIds: string[] }): Promise<string | undefined> => {
+      const name = input.name.trim();
+      if (!name) {
+        showToast('Circle ka naam likho.', 'info');
+        return undefined;
+      }
+      const previous = stateRef.current;
+      if (!previous) return undefined;
+      const ownerLayer = previous.layers.find((layer) => layer.isOwn && layer.isDefault) ?? previous.layers.find((layer) => layer.isOwn);
+      if (!ownerLayer) {
+        showToast('Circle banane ke liye pehle Profile chahiye.', 'info');
+        return undefined;
+      }
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('create_circle', {
+          p_name: name,
+          p_description: input.description.trim(),
+          p_emoji: input.emoji || '💜',
+          p_gradient: input.gradient || GRADIENTS.violet,
+          p_member_layer_ids: input.memberIds,
+        });
+        if (error || !data) {
+          showToast(friendlyDbError(error, 'Circle nahi ban paya. Dobara try karo.'), 'info');
+          return undefined;
+        }
+        const circleId = String(data.id);
+        const chat = await supabase.rpc('create_circle_chat', { p_circle_id: circleId });
+        if (chat.error) {
+          // Circle exists even if the chat could not be created right now.
+        }
+        const result = await refreshFromSupabase();
+        if (!result.state) {
+          showToast('Circle ban gaya par refresh nahi hua. Page reload karo.', 'info');
+        }
+        showToast(`“${name}” Circles ban gaya. Ab sirf members hi isse dekh sakte hain. 🤫`, 'success');
+        return circleId;
+      }
+
+      const id = `circle-${uid('apna')}`;
+      setState((prev) => {
+        if (!prev) return prev;
+        const currentOwner = prev.layers.find((layer) => layer.isOwn && layer.isDefault) ?? prev.layers.find((layer) => layer.isOwn);
+        if (!currentOwner) return prev;
+        const ownerMember = {
+          id: currentOwner.id,
+          name: currentOwner.name,
+          handle: currentOwner.handle,
+          initials: currentOwner.initials,
+          avatarGradient: currentOwner.avatarGradient,
+          role: 'owner' as const,
+          isOwn: true,
+        };
+        const selectedMembers = prev.layers
+          .filter((layer) => !layer.isOwn && input.memberIds.includes(layer.id))
+          .map((layer) => ({
+            id: layer.id,
+            name: layer.name,
+            handle: layer.handle,
+            initials: layer.initials,
+            avatarGradient: layer.avatarGradient,
+            role: 'member' as const,
+            online: false,
+          }));
+        const circle: Circle = {
+          id,
+          name,
+          description: input.description.trim() || 'Sirf apne logon ke liye ek private Circle.',
+          emoji: input.emoji || '💜',
+          gradient: input.gradient || GRADIENTS.violet,
+          members: [ownerMember, ...selectedMembers],
+          createdAt: Date.now(),
+        };
+        const conversation: Conversation = {
+          id: `circle-baat-${id}`,
+          kind: 'circle',
+          title: name,
+          circleId: id,
+          emoji: circle.emoji,
+          avatarGradient: circle.gradient,
+          request: false,
+          unread: 0,
+          messages: [],
+        };
+        return { ...prev, circles: [circle, ...prev.circles], conversations: [conversation, ...prev.conversations] };
+      });
+      showToast(`“${name}” Circles ban gaya. Ab sirf members hi isse dekh sakte hain. 🤫`, 'success');
+      return id;
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const addCircleMembers = useCallback(
+    async (circleId: string, layerIds: string[]) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+
+      if (useRemote()) {
+        let added = 0;
+        let lastError: unknown = null;
+        for (const layerId of layerIds) {
+          const { error } = await supabase.rpc('add_circle_member', { p_circle_id: circleId, p_layer_id: layerId });
+          if (error) lastError = error;
+          else added += 1;
+        }
+        const result = await refreshFromSupabase();
+        if (added === 0) {
+          showToast(friendlyDbError(lastError, 'Koi member add nahi hua.'), 'info');
+          return;
+        }
+        if (!result.state) {
+          showToast(`${added} log Circle mein add ho gaye. 🤝`, 'success');
+          return;
+        }
+        showToast(`${added} log Circle mein add ho gaye. 🤝`, 'success');
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const circle = prev.circles.find((item) => item.id === circleId);
+        if (!circle) return prev;
+        const existing = new Set(circle.members.map((member) => member.id));
+        const additions = prev.layers
+          .filter((layer) => !layer.isOwn && layerIds.includes(layer.id) && !existing.has(layer.id))
+          .map((layer) => ({
+            id: layer.id,
+            name: layer.name,
+            handle: layer.handle,
+            initials: layer.initials,
+            avatarGradient: layer.avatarGradient,
+            role: 'member' as const,
+            online: false,
+          }));
+        if (additions.length === 0) return prev;
+        showToast(`${additions.length} log Circle mein add ho gaye. 🤝`, 'success');
+        return {
+          ...prev,
+          circles: prev.circles.map((item) =>
+            item.id === circleId ? { ...item, members: [...item.members, ...additions] } : item,
+          ),
+        };
+      });
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const updatePrivacy = useCallback(
+    <K extends keyof PrivacySettings>(key: K, value: PrivacySettings[K]) => {
+      setState((previous) => {
+        if (!previous) return previous;
+        const privacy = { ...previous.privacy, [key]: value };
+        const now = Date.now();
+        let consents = previous.consents;
+        if (key === 'personalizedRecs') {
+          consents = consents.map((consent) =>
+            consent.purpose === 'Personalized recommendations' ? { ...consent, granted: Boolean(value), updatedAt: now } : consent,
+          );
+        }
+        if (key === 'contactSync') {
+          consents = consents.map((consent) =>
+            consent.purpose === 'Contact sync' ? { ...consent, granted: Boolean(value), updatedAt: now } : consent,
+          );
+        }
+        return { ...previous, privacy, consents };
+      });
+
+      if (useRemote()) {
+        void (async () => {
+          const { data: userData } = await supabase.auth.getUser();
+          const userId = userData.user?.id;
+          if (!userId) return;
+          const payload: Record<string, unknown> = { [PRIVACY_COLUMNS[key]]: privacyColumnValue(key, value) };
+          const { error } = await supabase.from('privacy_settings').update(payload).eq('user_id', userId);
+          if (error) {
+            showToast(friendlyDbError(error, 'Privacy setting save nahi hui. Dobara try karo.'), 'info');
+            return;
+          }
+          if (key === 'personalizedRecs') {
+            void supabase.rpc('set_consent', { p_purpose: 'personalized_recommendations', p_granted: Boolean(value) });
+          }
+          if (key === 'contactSync') {
+            void supabase.rpc('set_consent', { p_purpose: 'contact_sync', p_granted: Boolean(value) });
+          }
+        })();
+      }
+    },
+    [showToast],
+  );
+
+  const toggleConsent = useCallback(
+    (consentId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const receipt = previous.consents.find((consent) => consent.id === consentId);
+      if (!receipt) return;
+      const granted = !receipt.granted;
+      const now = Date.now();
+
+      setState((prev) => {
+        if (!prev) return prev;
+        let privacy = prev.privacy;
+        let account = prev.account;
+        let layers = prev.layers;
+        if (receipt.purpose === 'Personalized recommendations') privacy = { ...privacy, personalizedRecs: granted };
+        if (receipt.purpose === 'Contact sync') privacy = { ...privacy, contactSync: granted };
+        if (receipt.purpose === 'Campus Verified') {
+          account = { ...account, campusVerified: granted };
+          layers = layers.map((layer) => (layer.isOwn ? { ...layer, verifiedCampus: granted } : layer));
+        }
+        return {
+          ...prev,
+          privacy,
+          account,
+          layers,
+          consents: prev.consents.map((consent) =>
+            consent.id === consentId ? { ...consent, granted, updatedAt: now } : consent,
+          ),
+        };
+      });
+      showToast(
+        granted ? `Consent di gayi: ${receipt.purpose}` : `Consent wapas li gayi: ${receipt.purpose}`,
+        granted ? 'success' : 'info',
+      );
+
+      if (useRemote()) {
+        void supabase
+          .rpc('set_consent', {
+            p_purpose: consentPurposeToDb(receipt.purpose),
+            p_granted: granted,
+            p_detail: receipt.detail || null,
+          })
+          .then(({ error }: { error: unknown }) => {
+            if (error) showToast(friendlyDbError(error, 'Consent save nahi hui.'), 'info');
+          });
+      }
+    },
+    [showToast],
+  );
+
+  const revokeSession = useCallback(
+    (sessionId: string) => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const target = previous.sessions.find((session) => session.id === sessionId);
+      if (!target || target.current) return;
+
+      if (useRemote()) {
+        void (async () => {
+          const { error } = await supabase.from('device_sessions').delete().eq('id', sessionId);
+          if (error) {
+            showToast(friendlyDbError(error, 'Session nahi hata paya.'), 'info');
+            return;
+          }
+          setState((latest) =>
+            latest ? { ...latest, sessions: latest.sessions.filter((session) => session.id !== sessionId) } : latest,
+          );
+          showToast(`${target.device} ka session hata diya.`, 'success');
+        })();
+        return;
+      }
+
+      setState((prev) => {
+        if (!prev) return prev;
+        const current = prev.sessions.find((session) => session.id === sessionId);
+        if (!current || current.current) return prev;
+        showToast(`${current.device} ka session hata diya.`, 'success');
+        return { ...prev, sessions: prev.sessions.filter((session) => session.id !== sessionId) };
+      });
+    },
+    [showToast],
+  );
+
+  const markNotificationRead = useCallback(
+    (notificationId: string) => {
+      setState((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          notifications: prev.notifications.map((notification) =>
+            notification.id === notificationId ? { ...notification, read: true } : notification,
+          ),
+        };
+      });
+      if (useRemote()) {
+        void supabase.from('notifications').update({ read: true }).eq('id', notificationId);
+      }
+    },
+    [],
+  );
+
+  const markAllNotificationsRead = useCallback(() => {
+    showToast('Saare notifications padh liye. ✨', 'info');
+    setState((prev) => {
+      if (!prev) return prev;
+      return { ...prev, notifications: prev.notifications.map((notification) => ({ ...notification, read: true })) };
+    });
+    if (useRemote()) {
+      void supabase.rpc('mark_all_notifications_read');
+    }
+  }, [showToast]);
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      state,
+      signedIn,
+      backend: mode,
+      activeLayer,
+      toast,
+      showToast,
+      dismissToast,
+      startDemo,
+      resumeSession,
+      login,
+      logout,
+      deleteAccount,
+      completeOnboarding,
+      updateLayer,
+      followLayer,
+      blockLayer,
+      unblockLayer,
+      muteLayer,
+      toggleLike,
+      addComment,
+      toggleSave,
+      createPost,
+      createStory,
+      markStorySeen,
+      markAllStoriesSeen,
+      sendMessage,
+      markConversationRead,
+      acceptRequest,
+      declineRequest,
+      startConversationWithLayer,
+      createThread,
+      addReply,
+      toggleThreadUpvote,
+      toggleReplyUpvote,
+      createCircle,
+      addCircleMembers,
+      updatePrivacy,
+      toggleConsent,
+      revokeSession,
+      markNotificationRead,
+      markAllNotificationsRead,
+    }),
+    [
+      state,
+      signedIn,
+      mode,
+      activeLayer,
+      toast,
+      showToast,
+      dismissToast,
+      startDemo,
+      resumeSession,
+      login,
+      logout,
+      deleteAccount,
+      completeOnboarding,
+      updateLayer,
+      followLayer,
+      blockLayer,
+      unblockLayer,
+      muteLayer,
+      toggleLike,
+      addComment,
+      toggleSave,
+      createPost,
+      createStory,
+      markStorySeen,
+      markAllStoriesSeen,
+      sendMessage,
+      markConversationRead,
+      acceptRequest,
+      declineRequest,
+      startConversationWithLayer,
+      createThread,
+      addReply,
+      toggleThreadUpvote,
+      toggleReplyUpvote,
+      createCircle,
+      addCircleMembers,
+      updatePrivacy,
+      toggleConsent,
+      revokeSession,
+      markNotificationRead,
+      markAllNotificationsRead,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp() {
+  const context = useContext(AppContext);
+  if (!context) throw new Error('useApp must be used inside AppProvider');
+  return context;
+}
