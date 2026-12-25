@@ -8,7 +8,7 @@ The in-app **Feature Guide** (`Feature Guide` button in the sidebar, topbar, lan
 
 | Old Hinglish name | New user-facing name | Where it lives now |
 | --- | --- | --- |
-| Roop | **Profile** (exactly one per Account) | Sidebar "Profile", `/roop`, Profile editor, Post composer |
+| Roop | **Profile** (one per Life Mode) | Sidebar "Profile", `/roop`, Profile editor, Post composer |
 | Khaata | **Account** (private login identity) | Privacy page, Settings, Onboarding |
 | Kissa | **Post** | Feed, Composer, Profile, Notifications |
 | Pal | **Story** | Story bar, Story viewer, Composer |
@@ -46,8 +46,8 @@ Only **internal identifiers** were left untouched so routes, state and persisted
 
 - Route paths: `/roop`, `/roop/:handle`, `/khoj`, `/gumnaam`, `/gumnaam/:id`, `/baat`, `/nijta`, `/sanket`, `/circle`, `/circle/:id`. (The old `/toli` and `/toli/:toliId` routes were removed.)
 - Components/files: `RoopPage.tsx`, `RoopProfilePage.tsx`, `KhojPage.tsx`, `AnonymousPage.tsx`, `AnonymousThreadPage.tsx`, `BaatPage.tsx`, `PrivacyPage.tsx`, `SanketPage.tsx`, `GlossaryModal.tsx` (UI title: "NOVA Feature Guide").
-- Data/model names: the `layers` array now holds exactly one own Profile per Account, and `layerId` foreign keys still point at it; `activeLayer`, `followLayer`, `updateLayer` are kept. `LayerPrivacy = 'niji' | 'khula'`, `JoinPolicy = 'khula' | 'approval' | 'invite'`, `AudienceType = 'sathi' | 'circle'`, notification type ids `'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta'`, Privacy tab ids `'settings' | 'sahmati' | 'suraksha' | 'data'`.
-- localStorage key: `nova-store-v1`; the seed is `version: 2` and older demo data (multi-Layer / Communities) is discarded on load.
+- Data/model names: the `layers` array holds identity records (one own entry per active Life Mode, selected through `lifeModes` + `activeLayerId`), and `layerId` foreign keys still point at the publishing identity; `activeLayer`, `followLayer`, `updateLayer` are kept. `LayerPrivacy = 'niji' | 'khula'`, `JoinPolicy = 'khula' | 'approval' | 'invite'`, `AudienceType = 'sathi' | 'circle'`, notification type ids `'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta'`, Privacy tab ids `'settings' | 'sahmati' | 'suraksha' | 'data'`.
+- localStorage key: `nova-store-v1`; the seed is `version: 3` with `lifeModes`; older demo data is discarded on load.
 - Seed ids such as `layer-aarav`, `thread-1`.
 - The anonymous alias pool (`Neela Pankh`, `Sunehra Tara`, ...) is content, not a feature name, so it stays.
 
@@ -60,7 +60,8 @@ The production schema in `supabase/` follows the same common-name rule. Hinglish
 | UI concept | Table(s) | Enum-like values (English) |
 | --- | --- | --- |
 | Account | `profiles`, `privacy_settings`, `consents`, `consent_events`, `device_sessions` | — |
-| Profile (one per Account) | `layers` (internal name kept; unique `user_id`) | `privacy`: `private` / `public` (UI: Private Profile / Public Profile) |
+| Life Mode | `life_modes` (kind `friends` / `campus` / `creator` / `secret` / `custom`) | `deactivated` boolean |
+| Profile (per Life Mode) | `layers` (internal name kept; one row per mode identity, unique `layer_id` via `life_modes`) | `privacy`: `private` / `public` (UI: Private Profile / Public Profile) |
 | Follow / Follow request | `layer_follows` | `status`: `pending` / `accepted` |
 | Block / Mute | `layer_blocks`, `layer_mutes` | — |
 | Post / Like / Comment / Save | `posts`, `post_likes`, `post_comments`, `post_saves` | `audience`: `followers` / `circle` |
@@ -77,8 +78,8 @@ Removed with Communities: `communities`, `community_members`, `posts.community_i
 
 ### RPC names
 
-`my_account`, `complete_onboarding`, `follow_layer`, `unfollow_layer`, `respond_follow_request`, `set_consent`, `create_post`, `toggle_post_like`, `toggle_post_save`, `create_story`, `mark_story_seen`, `create_circle`, `add_circle_member`, `remove_circle_member`, `create_circle_chat`, `start_chat`, `respond_message_request`, `send_message`, `mark_conversation_read`, `chat_receipts`, `create_anonymous_thread`, `create_anonymous_reply`, `toggle_thread_vote`, `toggle_reply_vote`, `mark_all_notifications_read`, `download_my_data`, `delete_my_account`.
+`my_account`, `complete_onboarding`, `switch_life_mode`, `create_life_mode`, `update_life_mode`, `deactivate_life_mode`, `delete_life_mode`, `cross_post`, `follow_layer`, `unfollow_layer`, `respond_follow_request`, `set_consent`, `create_post`, `toggle_post_like`, `toggle_post_save`, `create_story`, `mark_story_seen`, `create_circle`, `add_circle_member`, `remove_circle_member`, `create_circle_chat`, `start_chat`, `respond_message_request`, `send_message`, `mark_conversation_read`, `chat_receipts`, `create_anonymous_thread`, `create_anonymous_reply`, `toggle_thread_vote`, `toggle_reply_vote`, `mark_all_notifications_read`, `download_my_data`, `delete_my_account`.
 
-`complete_onboarding()` is an upsert: it creates the Account's single Profile or updates it on re-run. `create_layer`, `delete_layer` and `set_active_layer` were removed.
+`complete_onboarding()` creates the Account's Friends mode Profile or updates it on re-run, then seeds the other default modes. Each account can also create up to 8 custom Life Modes.
 
 All writes that need consistency, counters, notifications or privacy checks go through these `security definer` RPCs; direct table access is limited by RLS and column-level grants (see `20261222000003_nova_rls.sql`).

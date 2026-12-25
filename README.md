@@ -6,9 +6,10 @@ production PostgreSQL/Supabase schema under `supabase/`.
 
 NOVA is built around three ideas:
 
-1. **One Account, one Profile** - your Account (private login) has exactly one
-   Profile: name, handle, bio, interests and privacy. Posts, Stories, Comments
-   and Chats all belong to that one Profile, so there is nothing to switch.
+1. **One Account, many Life Modes** - your Account (private login) holds
+   independent identities for Friends, Campus, Creator, Secret and custom
+   modes. Each mode has its own profile, posts, stories, chats and
+   notifications, and nothing leaks between modes unless you explicitly cross-post.
 2. **Privacy is the default** - a private Profile is hidden from Discover,
    Circles are invite-only, and Message Requests, off-by-default receipts and
    Active Status, a Privacy Score and a Consent History keep you in control.
@@ -20,23 +21,25 @@ NOVA is built around three ideas:
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+npm run dev -- --port 3000 --strictPort   # http://localhost:3000
 npm run build    # typecheck + production build
 ```
 
-**Demo mode:** there are no Supabase credentials in this build, so the app runs
-entirely in your browser. All state is stored in `localStorage` under
-`nova-store-v1` and starts from seeded demo data (Profile, Posts, Stories,
-Circles, Chats, anonymous threads, notifications). Use **"Try demo
-account"** on the landing page to jump straight in. To reset, clear the
-`nova-store-v1` key in DevTools (or run `localStorage.removeItem('nova-store-v1')`)
-and reload.
+**Demo mode:** without Supabase credentials the app runs entirely in your
+browser. With `.env.local` present, new signups go through Supabase Auth
+(email + password + email verification), and the signup form also lets you type
+a custom college name when yours is not in the list. All demo state is stored
+in `localStorage` under `nova-store-v1` and starts from seeded demo data
+(Profile, Posts, Stories, Circles, Chats, anonymous threads, notifications).
+To reset, clear the `nova-store-v1` key in DevTools (or run
+`localStorage.removeItem('nova-store-v1')`) and reload.
 
 ## Features
 
 | Area | What you get |
 | --- | --- |
-| Account + Profile | Onboarding, one Profile per Account, public/private Profile, follow requests, Campus Verified badge, Profile editor |
+| Account + Profile | Onboarding with custom college option, one Account with many Life Modes, email verification before Profile creation, public/private Profile, follow requests, Campus Verified badge, Profile editor |
+| Life Modes | Friends, Campus, Creator, Secret and up to 8 custom identities; per-mode profiles, feeds, chats and notifications; explicit cross-posting; Secret-mode anonymous threads; server-side isolation |
 | Home / Feed | Text, image and video Posts, Stories with 24h TTL, Like, Comment, Share, Save, audience picker (Followers / Circle) |
 | Discover | Search, Interests, Trending, suggested Profiles |
 | Circles | Private groups with their own Posts, Stories and group Chat |
@@ -69,16 +72,16 @@ supabase/
 
 ## Backend status (honest note)
 
-- The Supabase SQL in `supabase/` was **authored for this project** and
-  validated on **PGlite (PostgreSQL 19 WASM)** with a Supabase auth stub -
-  179 checks covering onboarding, one Profile per Account, follows, Posts,
-  Circles, Stories, Chat, Message Requests, receipts, standalone Anonymous
-  threads, notifications, Reports, consents, Blocks/Mutes, account deletion and
-  RLS.
-- It has **not been run against a live Supabase/Postgres project** (no
-  credentials or CLI were available here).
-- The frontend currently runs in **localStorage demo mode** and is not wired to
-  Supabase yet. `.env.example` lists the variables to set when you connect it.
+- The Supabase SQL in `supabase/` is validated on **PGlite (PostgreSQL 19 WASM)**
+  with a Supabase auth stub. The React app connects to Supabase when
+  `.env.local` has `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`, and falls
+  back to local demo mode otherwise.
+- **Required migration:** `supabase/migrations/20261224000001_life_modes.sql`
+  (Life Modes + latest `complete_onboarding`) must be applied to the remote
+  project via the Supabase SQL Editor / CLI; editing the file does not apply it.
+- **Email verification setup:** enable *Confirm email* and configure SMTP +
+  Redirect URLs in Supabase Auth for real inbox delivery and strict server-side
+  enforcement. See [`supabase/README.md`](./supabase/README.md#signup-email-verification).
 
 To apply the backend, follow [`supabase/README.md`](./supabase/README.md).
 
