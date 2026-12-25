@@ -2167,6 +2167,32 @@ create policy notifications_select_own on public.notifications
     )
   );
 
+-- Delete/read-receipt checks must not join public.layers directly: clients only
+-- hold column-level SELECT on layers (never user_id), so such a policy would
+-- fail with "permission denied for table layers". owns_layer() is SECURITY
+-- DEFINER and gives the same answer safely.
+drop policy if exists post_comments_delete_allowed on public.post_comments;
+create policy post_comments_delete_allowed on public.post_comments
+  for delete to authenticated
+  using (
+    public.owns_layer(layer_id)
+    or exists (
+      select 1 from public.posts p
+      where p.id = post_comments.post_id and public.owns_layer(p.layer_id)
+    )
+  );
+
+drop policy if exists story_views_select_receipts on public.story_views;
+create policy story_views_select_receipts on public.story_views
+  for select to authenticated
+  using (
+    public.owns_layer(viewer_layer_id)
+    or exists (
+      select 1 from public.stories s
+      where s.id = story_views.story_id and public.owns_layer(s.layer_id)
+    )
+  );
+
 -- 10. EXPOSED VIEW WITHOUT ACCOUNT IDS --------------------------------------
 
 create or replace view public.layers_view
