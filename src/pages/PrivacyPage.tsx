@@ -67,7 +67,7 @@ const VISIBILITY_TOGGLES: ToggleMeta[] = [
     key: 'showInKhoj',
     title: 'Show in Discover',
     hint: 'Public Profile discovery',
-    detail: 'On rakhne par aapka Public Profile Discover aur Interests suggestions mein dikhta hai. Off karo toh sirf profile link se milenge.',
+    detail: 'On rakhne par aapki Public Profile Discover aur Interests suggestions mein dikhti hai. Off karo toh sirf profile link se milenge. Har Life Mode ki apni discovery preference hoti hai — Mode switcher → Manage Life Modes se set karo.',
     icon: <Search className="size-4" />,
     tone: 'bg-sky-400/15 text-sky-300',
     privateWhenOff: true,
@@ -265,7 +265,7 @@ export function PrivacyPage() {
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
               Yahan se control karo ki aapka data kaise use hota hai, kaun aapse message kar sakta hai, aur kya share hota hai. Har setting ka matlab simple bhasha mein likha hai —
-              aur har badlav turant lagta hai.
+              aur har badlav turant lagta hai. Life Modes mein har pehchaan ki apni Profile, audience aur privacy hoti hai — ek mode ki private cheezein doosre mode mein expose nahi hoti.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
@@ -490,7 +490,8 @@ export function PrivacyPage() {
               <section className="surface-card rounded-[24px] p-4">
                 <h3 className="font-display text-sm font-extrabold text-cream">Aapki Privacy ek nazar mein</h3>
                 <div className="mt-3 space-y-2">
-                  <SummaryRow label="Profile" value={`${state.layers.filter((layer) => layer.isOwn).length} apna`} hint="Ek Account, ek Profile" />
+                  <SummaryRow label="Profiles" value={`${state.layers.filter((layer) => layer.isOwn).length} apni`} hint="Ek Account, kai pehchanaayein — Life Modes" />
+                  <SummaryRow label="Life Modes" value={`${(state.lifeModes ?? []).filter((mode) => !mode.deactivated).length} active`} hint="Alag feed, alag chat, alag privacy" />
                   <SummaryRow label="Posts" value={`${ownPosts} apne`} hint="Public ya Circle" />
                   <SummaryRow label="Anonymous threads" value={`${ownThreads} apne`} hint="Asli pehchaan hidden" />
                   <SummaryRow label="Consent History" value={`${grantedConsents}/${state.consents.length} granted`} hint="Kabhi bhi wapas lo" />
@@ -507,10 +508,31 @@ export function PrivacyPage() {
                 </div>
                 <ul className="mt-3 space-y-2 text-[11.5px] leading-relaxed text-muted">
                   <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Aapka data kabhi becha nahi jaata.</span></li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Life Modes ki identity, followers aur feed aapas mein isolated rehte hain.</span></li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Circle aur Chats ka content kabhi public nahi hota.</span></li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Anonymous threads mein aapki pehchaan hidden rehti hai.</span></li>
                   <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Download Data se aap apna poora data JSON mein le sakte ho.</span></li>
                 </ul>
+              </section>
+
+              <section className="rounded-[24px] border border-primary/20 bg-primary/[0.07] p-4">
+                <div className="flex items-center gap-2">
+                  <span className="grid size-8 place-items-center rounded-xl bg-primary/15 text-primary-soft">
+                    <ShieldCheck className="size-4" />
+                  </span>
+                  <h3 className="text-xs font-extrabold text-cream">Life Modes privacy</h3>
+                </div>
+                <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+                  Har mode ki alag Profile, followers, feed preferences aur Notifications hoti hain. Doosre log sirf wahi identity dekhte hain jo aap us mode mein use karte ho —
+                  NOVA aapke modes ke beech ka rishta unhe expose nahi karta. Secret mode mein named Post, Story ya Chat nahi hoti.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/roop')}
+                  className="tap mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-primary-soft hover:text-cream"
+                >
+                  Life Modes manage karo <ArrowRight className="size-3.5" />
+                </button>
               </section>
 
               <section className="rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4">

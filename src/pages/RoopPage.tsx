@@ -14,7 +14,8 @@ import {
 import { useApp } from '../store/AppContext';
 import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
-import { GRADIENTS, INTERESTS } from '../lib/brand';
+import { ModeSwitcher } from '../components/ModeSwitcher';
+import { GRADIENTS, INTERESTS, MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
 import { cn, formatCount } from '../lib/utils';
 import type { JoinPolicy, LayerPrivacy } from '../types';
 
@@ -43,7 +44,7 @@ const EMPTY_FORM: ProfileForm = {
 };
 
 export function RoopPage() {
-  const { state, activeLayer, updateLayer } = useApp();
+  const { state, activeLayer, activeMode, updateLayer } = useApp();
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<ProfileForm>(EMPTY_FORM);
@@ -51,6 +52,10 @@ export function RoopPage() {
 
   if (!state || !activeLayer) return null;
   const ownProfile = activeLayer;
+  const modeKind = activeMode?.kind ?? ownProfile.modeKind ?? 'friends';
+  const kindMeta = MODE_KIND_META[modeKind] ?? MODE_KIND_META.custom;
+  const modeMeta = modeAccent(activeMode?.accent ?? kindMeta.accent);
+  const hideFollowers = activeMode?.preferences.showFollowerCount === false;
 
   const openEdit = () => {
     setForm({
@@ -125,17 +130,31 @@ export function RoopPage() {
         <div className="pointer-events-none absolute -bottom-24 left-1/4 size-56 rounded-full bg-sky/10 blur-3xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-soft">
-              <UserRound className="size-3" /> Profile · Ek Account, Ek Profile
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em]', modeMeta.border, modeMeta.chip)}>
+                <span className={cn('grid size-4 place-items-center rounded bg-gradient-to-br text-[9px]', accentGradient(activeMode?.accent))}>
+                  {activeMode?.icon ?? ownProfile.emoji}
+                </span>
+                {activeMode?.name ?? kindMeta.label} · {kindMeta.label} mode
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+                <UserRound className="size-3" /> Profile · Ek Account, kai pehchanaayein
+              </span>
+            </div>
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
-              Ye raha <span className="text-gradient">aapka Profile.</span>
+              Ye rahi aapki <span className="text-gradient">{activeMode?.name ?? kindMeta.label} Profile.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Aapke saare Posts, Stories, Comments aur Chats isi ek Profile se jaate hain. Naam, handle, bio aur privacy — sab yahin se badlo.
+              {modeKind === 'friends' && 'Friends mode ki apni Profile — personal Posts, approved friends, private Stories aur Circles. Doosre modes ko ye relationship dikhta nahi.'}
+              {modeKind === 'campus' && 'Campus mode ki apni Profile — college classmates, campus discussions aur student networking ke liye.'}
+              {modeKind === 'creator' && 'Creator mode ki apni Profile — public creator identity, photos, videos aur projects ke liye.'}
+              {modeKind === 'secret' && 'Secret mode ki alias identity — yahan koi named Profile feed ya Chat nahi hoti, sirf Anonymous discussions.'}
+              {modeKind === 'custom' && 'Is custom mode ki apni alag Profile, apa audience aur apni preferences.'}
+              {' '}Naam, handle, bio aur privacy sirf isi mode par badalte hain.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <ModeSwitcher variant="profile" />
             <button
               type="button"
               onClick={() => navigate(`/roop/${ownProfile.handle.replace('@', '')}`)}
@@ -143,13 +162,15 @@ export function RoopPage() {
             >
               <Eye className="size-4" /> Public profile dekho
             </button>
-            <button
-              type="button"
-              onClick={openEdit}
-              className="tap inline-flex h-11 items-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 text-xs font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110"
-            >
-              <Pencil className="size-4" /> Edit Profile
-            </button>
+            {modeKind !== 'secret' && (
+              <button
+                type="button"
+                onClick={openEdit}
+                className="tap inline-flex h-11 items-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 text-xs font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110"
+              >
+                <Pencil className="size-4" /> Edit Profile
+              </button>
+            )}
           </div>
         </div>
 
@@ -168,7 +189,12 @@ export function RoopPage() {
               />
               <div className="pb-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="font-display text-lg font-extrabold text-cream">{ownProfile.name}</h3>
+                  <h3 className="font-display text-lg font-extrabold text-cream">
+                    {ownProfile.name}{' '}
+                    <span className={cn('ml-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 align-middle text-[9.5px] font-bold', modeMeta.border, modeMeta.chip)}>
+                      {activeMode?.icon ?? ownProfile.emoji} {activeMode?.name ?? kindMeta.label}
+                    </span>
+                  </h3>
                   {ownProfile.verifiedCampus && (
                     <span className="rounded-full bg-sky-400/15 px-2 py-0.5 text-[9.5px] font-bold text-sky-200">Campus Verified</span>
                   )}
@@ -192,7 +218,11 @@ export function RoopPage() {
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 border-t border-white/[0.06] px-4 py-4 sm:grid-cols-4 sm:px-5">
-            <Stat label="Followers" value={formatCount(ownProfile.followers)} hint="Log jo aapko follow karte hain" />
+            <Stat
+              label="Followers"
+              value={hideFollowers ? 'Hidden' : formatCount(ownProfile.followers)}
+              hint={hideFollowers ? 'Followers count chhupa hua hai' : 'Log jo aapko follow karte hain'}
+            />
             <Stat label="Following" value={formatCount(ownProfile.following)} hint="Aap jinko follow karte ho" />
             <Stat label="Posts" value={formatCount(ownProfile.postsCount)} hint="Ab tak ke Posts" />
             <Stat
@@ -270,15 +300,15 @@ export function RoopPage() {
                   <ShieldCheck className="size-4.5" />
                 </span>
                 <div>
-                  <h3 className="font-display text-sm font-extrabold text-cream">Profile kaise kaam karta hai?</h3>
+                  <h3 className="font-display text-sm font-extrabold text-cream">Life Modes kaise kaam karte hain?</h3>
                   <p className="text-[10.5px] text-muted">30 second mein samjho</p>
                 </div>
               </div>
               <ol className="mt-3.5 space-y-2.5">
                 {[
-                  { n: '1', t: 'Ek Account, ek Profile', d: 'Har Account ka sirf ek Profile hota hai — koi extra profile banane ya switch karne ki zaroorat nahi.' },
-                  { n: '2', t: 'Audience khud chuno', d: 'Private Profile sirf approved followers ko dikhta hai. Public Profile Discover mein aa sakta hai.' },
-                  { n: '3', t: 'Sab kuch isi se', d: 'Post, Story, Comment, Chat — sab aapke Profile se jaate hain. Circles ki baatein Circle mein hi rehti hain.' },
+                  { n: '1', t: 'Ek Account, kai pehchanaayein', d: 'Har Life Mode ki apni Profile hoti hai — naam, handle, bio aur followers alag. Aap kaunse mode mein ho, wahi identity dikhti hai.' },
+                  { n: '2', t: 'Audience khud chuno', d: 'Private Profile sirf approved followers ko dikhti hai. Public Profile Discover mein aa sakta hai — har mode ki apni visibility.' },
+                  { n: '3', t: 'Modes aapas mein mix nahi hote', d: 'Post, Story, Chat aur Notifications sirf active mode ki hote hain. Doosre mode mein share karna ho toh explicit “Share to another mode” confirm karo.' },
                 ].map((step) => (
                   <li key={step.n} className="flex items-start gap-2.5 rounded-2xl bg-white/[0.028] px-3 py-2.5">
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[10px] font-extrabold text-primary-soft">{step.n}</span>
@@ -319,8 +349,8 @@ export function RoopPage() {
       <Modal
         open={modalOpen}
         onClose={closeModal}
-        title="Edit Profile"
-        subtitle="Naam, handle, bio, privacy aur Interests — sab yahin se badlo."
+        title={`Edit ${activeMode?.name ?? kindMeta.label} Profile`}
+        subtitle={`Ye badlav sirf ${activeMode?.name ?? kindMeta.label} mode ki identity par lagenge — doosre modes ki Profile waisi hi rahegi.`}
         size="lg"
       >
         <form onSubmit={submit} className="space-y-4 px-5 py-5 sm:px-6">

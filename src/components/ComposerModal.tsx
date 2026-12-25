@@ -44,8 +44,15 @@ const AUDIENCE_META: Record<AudienceType, { label: string; hint: string; icon: t
   circle: { label: 'Circles', hint: 'Sirf bharosemand members', icon: LockKeyhole },
 };
 
+const MODE_AUDIENCE_COPY: Record<string, { label: string; hint: string }> = {
+  friends: { label: 'Friends', hint: 'Aapke approved friends aur followers' },
+  campus: { label: 'Campus', hint: 'Campus ke classmates aur followers' },
+  creator: { label: 'Public followers', hint: 'Public creator profile ke followers' },
+  custom: { label: 'Followers', hint: 'Is mode ki Profile ke followers' },
+};
+
 export function ComposerModal({ open, onClose, initialMode = 'post', preset }: ComposerModalProps) {
-  const { state, createPost, createStory, showToast } = useApp();
+  const { state, activeLayer, activeMode, createPost, createStory, showToast } = useApp();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -57,7 +64,10 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
   const [interests, setInterests] = useState<string[]>([]);
   const [gradient, setGradient] = useState<string>(GRADIENTS.violet);
 
-  const ownProfile = state?.layers.find((layer) => layer.isOwn);
+  const ownProfile = activeLayer;
+  const modeKind = activeMode?.kind ?? 'friends';
+  const isSecretMode = modeKind === 'secret';
+  const isFriendsMode = modeKind === 'friends';
   const circles = state?.circles ?? [];
   const selectedCircle = circles.find((circle) => circle.id === circleId);
 
@@ -66,12 +76,12 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     setMode(initialMode);
     setCaption('');
     setMedia(null);
-    setAudience(preset?.audience ?? 'sathi');
+    setAudience(preset?.audience === 'circle' && isFriendsMode ? 'circle' : 'sathi');
     setCircleId(preset?.circleId ?? circles[0]?.id ?? '');
     setInterests(ownProfile?.interests.slice(0, 2) ?? []);
     setGradient(GRADIENT_OPTIONS[(Date.now()) % GRADIENT_OPTIONS.length][1]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialMode]);
+  }, [open, initialMode, activeLayer?.id]);
 
   if (!state || !ownProfile) return null;
 
@@ -111,11 +121,18 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     });
   };
 
-  const audienceOptions: AudienceType[] = mode === 'post' ? ['sathi', 'circle'] : ['sathi', 'circle'];
+  const audienceOptions: AudienceType[] = isFriendsMode ? ['sathi', 'circle'] : ['sathi'];
+  const audienceCopy =
+    audience === 'circle'
+      ? AUDIENCE_META.circle
+      : { ...AUDIENCE_META.sathi, ...(MODE_AUDIENCE_COPY[modeKind] ?? MODE_AUDIENCE_COPY.custom) };
   const interestOptions = Array.from(new Set([...ownProfile.interests, ...INTERESTS.slice(0, 9).map((item) => item.name)])).slice(0, 10);
 
   const previewText = () => {
     if (audience === 'sathi') {
+      if (modeKind === 'creator' || modeKind === 'campus' || (modeKind === 'custom' && ownProfile.privacy === 'khula')) {
+        return `${ownProfile.followers} followers (public) dekh payenge`;
+      }
       return ownProfile.privacy === 'niji'
         ? `${ownProfile.followers} approved followers dekh payenge`
         : `${ownProfile.followers} Followers dekh payenge`;
@@ -123,9 +140,13 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     return selectedCircle ? `${selectedCircle.members.length} Circle members dekh payenge` : 'Pehle ek Circles banao';
   };
 
-  const canPublish = (caption.trim().length > 0 || Boolean(media)) && !(audience === 'circle' && !circleId);
+  const canPublish = !isSecretMode && (caption.trim().length > 0 || Boolean(media)) && !(audience === 'circle' && !circleId);
 
   const publish = () => {
+    if (isSecretMode) {
+      showToast('Secret mode mein named Post nahi banti — Anonymous thread share karo.', 'info');
+      return;
+    }
     if (!canPublish) {
       if (!caption.trim() && !media) showToast('Kuch likho ya Tasveer/Video add karo.', 'info');
       else if (audience === 'circle' && !circleId) showToast('Circle chuno ya pehle Circles banao.', 'info');
@@ -163,10 +184,48 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'post' ? 'Naya Post' : 'Nayi Story'}
-      subtitle={mode === 'post' ? 'Photo, video ya sirf text — apne Profile aur audience ke saath.' : '24 ghante ki Story — apne logon ke saath share karo.'}
+      title={isSecretMode ? '🎭 Secret mode' : mode === 'post' ? 'Naya Post' : 'Nayi Story'}
+      subtitle={
+        isSecretMode
+          ? 'Secret mode mein sirf anonymous discussions hoti hain'
+          : mode === 'post'
+            ? `${activeMode?.icon ?? '🌙'} ${activeMode?.name ?? 'Friends'} mode ki identity se Post — publishing se pehle identity aur audience dekho.`
+            : `${activeMode?.icon ?? '🌙'} ${activeMode?.name ?? 'Friends'} mode ki identity se 24 ghante ki Story.`
+      }
       size="xl"
     >
+      {isSecretMode ? (
+        <div className="flex flex-col items-center px-5 pb-7 pt-4 text-center sm:px-8">
+          <span className="grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
+            🎭
+          </span>
+          <h3 className="mt-4 font-display text-xl font-extrabold text-cream">Yahan naam ke saath Post nahi hoti</h3>
+          <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+            Secret mode ek gumnaam pehchaan hai — isme named Post, Story, Like ya Chat nahi hoti. Apni baat kehne ke liye
+            Anonymous discussion shuru karo, jahan har thread ka apna naya alias milta hai.
+          </p>
+          <div className="mt-6 flex w-full max-w-sm flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate('/gumnaam');
+              }}
+              className="tap flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 text-sm font-extrabold text-white hover:brightness-110"
+            >
+              🎭 Anonymous kholo
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="tap h-11 rounded-xl border border-white/[0.08] text-[12.5px] font-bold text-muted hover:text-cream"
+            >
+              Band karo — doosra mode chunna hai
+            </button>
+          </div>
+          <p className="mt-4 text-[10.5px] text-muted/70">Topbar ke mode switcher se Friends, Campus ya Creator mode on karo.</p>
+        </div>
+      ) : (
       <div className="px-4 pb-5 pt-4 sm:px-6 sm:pb-6">
         <div className="mb-4 inline-flex rounded-2xl border border-white/[0.07] bg-white/[0.03] p-1">
           {(['post', 'story'] as const).map((item) => (
@@ -266,14 +325,22 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
 
           <div className="space-y-4">
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kis Profile se?</span>
+              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kis mode aur Profile se?</span>
               <div className="flex h-12 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3">
-                <Avatar name={ownProfile.name} gradient={ownProfile.avatarGradient} initials={ownProfile.initials} size="sm" />
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/20 text-base">
+                  {activeMode?.icon ?? ownProfile.emoji}
+                </span>
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-cream">
                   {ownProfile.name} <span className="font-medium text-muted">· {ownProfile.handle}</span>
                 </span>
-                <ShieldCheck className="size-4 shrink-0 text-emerald-300" aria-label="Aapka verified Profile" />
+                <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold text-primary-soft">
+                  {activeMode?.name ?? 'Friends'}
+                </span>
               </div>
+              <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-muted">
+                <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
+                Sirf is mode ki identity dikhegi. Doosre mode mein share karna ho toh publish ke baad “Share to another mode” use karo — auto cross-post nahi hota.
+              </p>
             </div>
 
             <div>
@@ -318,9 +385,9 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
 
             <div>
               <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kaun dekhega?</span>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${audienceOptions.length}, minmax(0, 1fr))` }}>
                 {audienceOptions.map((option) => {
-                  const meta = AUDIENCE_META[option];
+                  const meta = option === 'circle' ? AUDIENCE_META.circle : audienceCopy;
                   const Icon = meta.icon;
                   return (
                     <button
@@ -409,10 +476,16 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                   <LockKeyhole className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-cream">Audience preview</p>
+                  <p className="text-xs font-bold text-cream">Audience preview — publish se pehle check karo</p>
                   <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
-                    <span className="font-semibold text-primary-soft">{ownProfile.name}</span> ke Profile se · {previewText()}
+                    <span className="font-semibold text-primary-soft">
+                      {activeMode?.icon ?? ''} {activeMode?.name ?? 'Friends'} · {ownProfile.name} ({ownProfile.handle})
+                    </span>{' '}
+                    se · {previewText()}
                     {mode === 'story' ? ' · 24 ghante baad gayab' : ''}
+                  </p>
+                  <p className="mt-1 text-[10.5px] text-muted/75">
+                    Sirf is mode ka feed ise dikhayega. Doosre modes ki identity par kuch publish nahi hoga.
                   </p>
                 </div>
               </div>
@@ -430,11 +503,12 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               )}
             >
               <Sparkles className="size-4" />
-              {mode === 'post' ? 'Post Publish Karo' : 'Share Story'}
+              {mode === 'post' ? `Publish to ${activeMode?.name ?? 'Friends'}` : `Share Story to ${activeMode?.name ?? 'Friends'}`}
             </button>
           </div>
         </div>
       </div>
+      )}
     </Modal>
   );
 }

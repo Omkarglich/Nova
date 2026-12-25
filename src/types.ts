@@ -1,6 +1,27 @@
 export type LayerPrivacy = 'niji' | 'khula';
 export type JoinPolicy = 'khula' | 'approval' | 'invite';
 export type AudienceType = 'sathi' | 'circle';
+export type LayerModeKind = 'friends' | 'campus' | 'creator' | 'secret' | 'custom';
+
+export interface LifeModePreferences {
+  feedSort?: 'foryou' | 'latest';
+  discovery?: boolean;
+  showFollowerCount?: boolean;
+  discoveryInterests?: string[];
+}
+
+export interface LifeMode {
+  id: string;
+  layerId: string;
+  kind: LayerModeKind;
+  name: string;
+  icon: string;
+  accent: string;
+  description: string;
+  deactivated: boolean;
+  preferences: LifeModePreferences;
+  isDefault?: boolean;
+}
 
 export interface Layer {
   id: string;
@@ -22,6 +43,8 @@ export interface Layer {
   isOwn: boolean;
   isDefault?: boolean;
   tagline?: string;
+  modeKind?: LayerModeKind;
+  modeId?: string;
 }
 
 export interface PostComment {
@@ -49,6 +72,7 @@ export interface Post {
   saved: boolean;
   location?: string;
   isOwn?: boolean;
+  sharedFromPostId?: string;
 }
 
 export interface Story {
@@ -104,6 +128,8 @@ export interface Conversation {
   emoji?: string;
   layerId?: string;
   circleId?: string;
+  /** Which own mode/profile identity this conversation belongs to. */
+  myLayerId?: string;
   request: boolean;
   messages: Message[];
   unread: number;
@@ -147,6 +173,7 @@ export interface AppNotification {
   read: boolean;
   layerId?: string;
   postId?: string;
+  recipientLayerId?: string;
 }
 
 export interface PrivacySettings {
@@ -191,6 +218,7 @@ export interface NovaState {
   onboarded: boolean;
   account: Account;
   layers: Layer[];
+  lifeModes: LifeMode[];
   activeLayerId: string;
   followingLayerIds: string[];
   blockedLayerIds: string[];
@@ -204,6 +232,8 @@ export interface NovaState {
   privacy: PrivacySettings;
   consents: ConsentReceipt[];
   sessions: DeviceSession[];
+  /** Local per-mode feed history (post ids already seen), separate for each mode. */
+  feedHistory?: Record<string, string[]>;
 }
 
 export interface OnboardingInput {

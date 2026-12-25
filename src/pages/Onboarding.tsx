@@ -7,6 +7,8 @@ import {
   Globe2,
   GraduationCap,
   LockKeyhole,
+  MailCheck,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -19,49 +21,92 @@ import { SEED_PUBLIC_LAYERS } from '../data/seed';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { cn, initialsOf, normalizeHandle } from '../lib/utils';
 import type { LayerPrivacy } from '../types';
+import type { SignupDraft, VerificationMethod } from '../lib/signupVerification';
 
 const STEPS = [
   { id: 1, title: 'Account', hint: 'Aap kaun ho' },
   { id: 2, title: 'Aapka Profile', hint: 'Duniya kya dekhegi' },
   { id: 3, title: 'Interests & Privacy', hint: 'Kya pasand, kitni privacy' },
+  { id: 4, title: 'Email Verify', hint: 'Inbox check karo' },
 ];
 
-export function Onboarding({ onBack }: { onBack: () => void }) {
-  const { completeOnboarding } = useApp();
-  const [step, setStep] = useState(1);
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+const CUSTOM_COLLEGE = '__custom_college__';
 
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+export function Onboarding({ onBack }: { onBack: () => void }) {
+  const {
+    completeOnboarding,
+    pendingSignup,
+    resendVerificationEmail,
+    completePendingOnboarding,
+    cancelPendingSignup,
+  } = useApp();
+  const initialDraft = pendingSignup?.draft;
+  const initialCollegeIsCustom = Boolean(initialDraft?.college && !PRIVACY_COLLEGES.includes(initialDraft.college));
+  const [step, setStep] = useState(pendingSignup ? 4 : 1);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [verification, setVerification] = useState<{ email: string; method: VerificationMethod } | null>(null);
+
+  const [name, setName] = useState(initialDraft?.name ?? '');
+  const [email, setEmail] = useState(initialDraft?.email ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [college, setCollege] = useState(PRIVACY_COLLEGES[0]);
+  const [collegeChoice, setCollegeChoice] = useState(
+    initialCollegeIsCustom ? CUSTOM_COLLEGE : initialDraft?.college || PRIVACY_COLLEGES[0],
+  );
+  const [customCollege, setCustomCollege] = useState(initialCollegeIsCustom ? initialDraft?.college ?? '' : '');
 
-  const [layerName, setLayerName] = useState('');
-  const [handle, setHandle] = useState('');
-  const [handleTouched, setHandleTouched] = useState(false);
-  const [bio, setBio] = useState('');
-  const [privacy, setPrivacy] = useState<LayerPrivacy>('niji');
+  const [layerName, setLayerName] = useState(initialDraft?.layerName ?? '');
+  const [handle, setHandle] = useState(initialDraft?.handle?.replace(/^@/, '') ?? '');
+  const [handleTouched, setHandleTouched] = useState(Boolean(initialDraft));
+  const [bio, setBio] = useState(initialDraft?.bio ?? '');
+  const [privacy, setPrivacy] = useState<LayerPrivacy>(initialDraft?.privacy ?? 'niji');
 
-  const [interests, setInterests] = useState<string[]>(['Campus', 'Chai', 'Music']);
+  const [interests, setInterests] = useState<string[]>(
+    initialDraft?.interests?.length ? initialDraft.interests : ['Campus', 'Chai', 'Music'],
+  );
 
+  const editingPending = Boolean(pendingSignup);
+  const college = collegeChoice === CUSTOM_COLLEGE ? customCollege.trim() : collegeChoice;
   const effectiveHandle = useMemo(() => {
     const source = handleTouched ? handle : layerName || name.split(' ')[0] || 'mera.profile';
     return normalizeHandle(source) || '@mera.profile';
   }, [handle, handleTouched, layerName, name]);
+  const pendingVerified = Boolean(pendingSignup?.verified);
+  const verifyEmail = pendingSignup?.draft.email ?? verification?.email ?? email.trim();
+  const verificationMethod: VerificationMethod = pendingSignup?.method ?? verification?.method ?? 'confirm';
+
+  const buildDraft = (): SignupDraft => ({
+    name: name.trim(),
+    email: pendingSignup?.draft.email ?? email.trim(),
+    college,
+    handle: effectiveHandle,
+    bio: bio.trim(),
+    privacy,
+    interests: [...interests],
+    layerName: layerName.trim() || undefined,
+  });
 
   const goNext = async () => {
     if (submitting) return;
     setError('');
+    setInfo('');
     if (step === 1) {
       if (name.trim().length < 2) return setError('Apna naam likho (kam se kam 2 letters).');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Sahi email address likho — jaise aarav@college.edu.');
-      if (isSupabaseConfigured) {
+      if (isSupabaseConfigured && !editingPending) {
         if (password.length < 6) return setError('Password kam se kam 6 characters ka rakho.');
         if (password !== confirmPassword) return setError('Dono passwords match nahi kar rahe. Dobara check karo.');
       }
-      if (!college) return setError('Apna college chuno.');
+      if (collegeChoice === CUSTOM_COLLEGE) {
+        if (customCollege.trim().length < 2) return setError('Custom college ka naam likho (kam se kam 2 letters).');
+        if (customCollege.trim().length > 120) return setError('College ka naam 120 characters se chhota rakho.');
+      } else if (!collegeChoice) {
+        return setError('Apna college chuno.');
+      }
       if (!layerName.trim()) setLayerName(name.trim().split(/\s+/)[0]);
       setStep(2);
       return;
@@ -75,23 +120,83 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
       setStep(3);
       return;
     }
-    if (interests.length < 3) return setError('Kam se kam 3 Interests chuno — isse Discover better lagega.');
-    setSubmitting(true);
-    const result = await completeOnboarding({
-      name: name.trim(),
-      email: email.trim(),
-      college,
-      handle: effectiveHandle,
-      bio: bio.trim(),
-      privacy,
-      interests,
-      layerName: layerName.trim(),
-      password,
-    });
-    if (!result.ok) {
-      setError(result.error ?? 'Account nahi ban paya. Dobara try karo.');
+    if (step === 3) {
+      if (interests.length < 3) return setError('Kam se kam 3 Interests chuno — isse Discover better lagega.');
+      setSubmitting(true);
+      if (pendingSignup) {
+        const result = await completePendingOnboarding(buildDraft(), password);
+        if (!result.ok) {
+          setError(result.error ?? 'Profile complete nahi hua. Dobara try karo.');
+          setSubmitting(false);
+          return;
+        }
+        setStep(4);
+        setSubmitting(false);
+        return;
+      }
+      const result = await completeOnboarding({
+        name: name.trim(),
+        email: email.trim(),
+        college,
+        handle: effectiveHandle,
+        bio: bio.trim(),
+        privacy,
+        interests,
+        layerName: layerName.trim(),
+        password,
+      });
+      if (!result.ok) {
+        setError(result.error ?? 'Account nahi ban paya. Dobara try karo.');
+        setSubmitting(false);
+        return;
+      }
+      if (result.verificationRequired) {
+        setVerification({ email: result.email ?? email.trim(), method: result.method ?? 'confirm' });
+        setError('');
+        setInfo('');
+        setStep(4);
+      }
       setSubmitting(false);
     }
+  };
+
+  const handleCompletePending = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setError('');
+    setInfo('');
+    const result = await completePendingOnboarding(pendingSignup ? buildDraft() : undefined, password);
+    if (!result.ok) {
+      setError(result.error ?? 'Profile complete nahi hua. Dobara try karo.');
+      setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (resending) return;
+    setResending(true);
+    setError('');
+    setInfo('');
+    const result = await resendVerificationEmail();
+    setResending(false);
+    if (!result.ok) {
+      setError(result.error ?? 'Verification email nahi bhej paye. Dobara try karo.');
+      return;
+    }
+    setInfo('Naya verification link bhej diya — inbox (aur Spam) check karo.');
+  };
+
+  const handleCancelPending = async () => {
+    if (cancelling || submitting) return;
+    setCancelling(true);
+    setError('');
+    setInfo('');
+    await cancelPendingSignup();
+    setCancelling(false);
+    setVerification(null);
+    setPassword('');
+    setConfirmPassword('');
+    setStep(1);
   };
 
   const goBack = () => {
@@ -202,20 +307,26 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                       />
                     </Field>
-                    <Field label="College email">
+                    <Field label="Email address">
                       <input
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
                         placeholder="ananya@college.edu"
                         type="email"
                         autoComplete="email"
-                        className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
+                        disabled={editingPending}
+                        className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50 disabled:cursor-not-allowed disabled:opacity-65"
                       />
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">
-                        <GraduationCap className="size-3.5 text-sky-300" /> College email se baad mein “Campus Verified” badge mil sakta hai.
+                      <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
+                        <GraduationCap className="mt-0.5 size-3.5 shrink-0 text-sky-300" />
+                        {editingPending
+                          ? 'Email verification se juda hai, isliye abhi badal nahi sakte. Badalna ho to “Email galat hai? Wapas badlo” dabao.'
+                          : isSupabaseConfigured
+                            ? 'Isi email par verification link aayega. College email se baad mein “Campus Verified” badge mil sakta hai.'
+                            : 'College email se baad mein “Campus Verified” badge mil sakta hai. Demo mode mein email verify nahi hota.'}
                       </p>
                     </Field>
-                    {isSupabaseConfigured && (
+                    {isSupabaseConfigured && !editingPending && (
                       <>
                         <div className="grid gap-3 sm:grid-cols-2">
                           <Field label="Password">
@@ -240,14 +351,17 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           </Field>
                         </div>
                         <p className="flex items-center gap-1.5 text-[11px] text-muted">
-                          <ShieldCheck className="size-3.5 text-emerald-300" /> Isi email aur password se aap baad mein kabhi bhi login kar sakte ho. Password sirf Supabase Auth ke paas safe rehta hai.
+                          <ShieldCheck className="size-3.5 text-emerald-300" /> Signup ke baad isi email par verification link aayega. Password sirf Supabase Auth ke paas safe rehta hai.
                         </p>
                       </>
                     )}
                     <Field label="Aapka college">
                       <select
-                        value={college}
-                        onChange={(event) => setCollege(event.target.value)}
+                        value={collegeChoice}
+                        onChange={(event) => {
+                          setCollegeChoice(event.target.value);
+                          setError('');
+                        }}
                         className="h-12 w-full appearance-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream transition focus:border-primary/50"
                       >
                         {PRIVACY_COLLEGES.map((item) => (
@@ -255,7 +369,27 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                             {item}
                           </option>
                         ))}
+                        <option value={CUSTOM_COLLEGE} className="bg-[#1B1B2B]">
+                          Other — apna college likho
+                        </option>
                       </select>
+                      {collegeChoice === CUSTOM_COLLEGE && (
+                        <div className="mt-2.5 animate-fade-up">
+                          <input
+                            value={customCollege}
+                            onChange={(event) => {
+                              setCustomCollege(event.target.value);
+                              setError('');
+                            }}
+                            placeholder="Apne college ka naam likho — jaise IIT Bombay"
+                            aria-label="Custom college ka naam"
+                            maxLength={120}
+                            autoFocus
+                            className="h-12 w-full rounded-xl border border-primary/35 bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/60"
+                          />
+                          <p className="mt-1.5 text-[11px] text-muted">List mein nahi mila? Apne college ka poora naam yahan likho.</p>
+                        </div>
+                      )}
                       <p className="mt-1.5 text-[11px] text-muted">College aapke public Profile par tabhi dikhega jab aap khud batayenge.</p>
                     </Field>
                   </div>
@@ -403,32 +537,184 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                   </div>
                 </div>
               )}
+
+              {step === 4 && (
+                <div className="animate-fade-up">
+                  {pendingVerified ? (
+                    <>
+                      <div className="flex items-start gap-3">
+                        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+                          <MailCheck className="size-7" />
+                        </span>
+                        <StepTitle
+                          eyebrow="Step 4 · Email verified"
+                          title="Email verify ho gaya! ✓"
+                          text={`${verifyEmail} verify ho gaya. Bas ek click — aapki NOVA Profile aur chaaron Life Modes ban jayenge.`}
+                        />
+                      </div>
+                      <div className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-200">Profile preview</p>
+                        <div className="mt-3 flex items-center gap-3">
+                          <Avatar
+                            name={layerName || name || 'NOVA'}
+                            gradient={GRADIENTS.violet}
+                            initials={initialsOf(layerName || name || 'N')}
+                            size="lg"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-display text-base font-bold text-cream">{layerName.trim() || name || 'Aapka Profile'}</p>
+                            <p className="truncate text-xs text-muted">{effectiveHandle} · {college}</p>
+                            <p className="mt-1 truncate text-[11px] text-muted">{verifyEmail}</p>
+                          </div>
+                        </div>
+                      </div>
+                      {verificationMethod === 'confirm' && (
+                        <div className="mt-4">
+                          <Field label="Password (agar link dusre device pe khola ho)">
+                            <input
+                              value={password}
+                              onChange={(event) => setPassword(event.target.value)}
+                              placeholder="Apna signup password"
+                              type="password"
+                              autoComplete="current-password"
+                              className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
+                            />
+                            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                              Isi browser mein link khola tha to password ki zaroorat nahi. Dusre device se verify kiya ho to yahan password daal ke Profile complete karo.
+                            </p>
+                          </Field>
+                        </div>
+                      )}
+                      {error && (
+                        <div role="alert" className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+                          {error}
+                        </div>
+                      )}
+                      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleCompletePending()}
+                          disabled={submitting}
+                          className="tap inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+                        >
+                          {submitting ? 'Profile ban raha hai…' : 'Profile complete karo'} {!submitting && <ArrowRight className="size-4" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStep(2);
+                            setError('');
+                            setInfo('');
+                          }}
+                          disabled={submitting}
+                          className="tap inline-flex h-12 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-xs font-bold text-muted hover:bg-white/[0.06] hover:text-cream disabled:opacity-60"
+                        >
+                          Details edit karo
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-start gap-3">
+                        <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-sky-400/25 bg-sky-400/10 text-sky-300">
+                          <MailCheck className="size-7" />
+                        </span>
+                        <StepTitle
+                          eyebrow="Step 4 · Email verification"
+                          title="Apna email verify karo"
+                          text={`Humne ${verifyEmail} par verification link bheja hai. Inbox (aur Spam) kholo, link par click karo — phir yahin se Profile complete ho jayega.`}
+                        />
+                      </div>
+                      <div className="mt-5 space-y-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
+                        {[
+                          'Email inbox kholo — subject “Confirm your signup” ya “Magic Link” ho sakta hai.',
+                          'Email ke andar diye link par click karo. Link isi browser mein kholna sabse aasaan hai.',
+                          'Wapas yahan aao aur “Maine email verify kar liya” dabao — Profile turant ban jayega.',
+                        ].map((line, index) => (
+                          <div key={line} className="flex items-start gap-2.5 text-[12px] leading-relaxed text-muted">
+                            <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-sky-400/15 text-[10px] font-extrabold text-sky-200">
+                              {index + 1}
+                            </span>
+                            <span>{line}</span>
+                          </div>
+                        ))}
+                        <p className="flex items-start gap-2 border-t border-white/[0.06] pt-2.5 text-[11px] leading-relaxed text-muted/85">
+                          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
+                          Verification ke bina aapka NOVA Profile nahi banta — isse spam aur galat email se account banne se bachav hota hai.
+                        </p>
+                      </div>
+                      {info && (
+                        <div role="status" className="mt-4 rounded-xl border border-sky-400/25 bg-sky-400/10 px-3.5 py-2.5 text-xs font-medium text-sky-100">
+                          {info}
+                        </div>
+                      )}
+                      {error && (
+                        <div role="alert" className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+                          {error}
+                        </div>
+                      )}
+                      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleCompletePending()}
+                          disabled={submitting || resending}
+                          className="tap inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+                        >
+                          {submitting ? 'Check ho raha hai…' : 'Maine email verify kar liya'} {!submitting && <Check className="size-4" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleResend()}
+                          disabled={resending || submitting}
+                          className="tap inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-xs font-bold text-cream hover:bg-white/[0.07] disabled:opacity-60"
+                        >
+                          <RefreshCw className={cn('size-3.5', resending && 'animate-spin')} />
+                          {resending ? 'Bhej rahe hain…' : 'Email dobara bhejo'}
+                        </button>
+                      </div>
+                      <div className="mt-4 flex flex-col items-center gap-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => void handleCancelPending()}
+                          disabled={cancelling || submitting || resending}
+                          className="tap text-[11.5px] font-bold text-muted underline decoration-white/20 underline-offset-2 hover:text-cream disabled:opacity-50"
+                        >
+                          {cancelling ? 'Cancel ho raha hai…' : 'Email galat hai? Wapas badlo'}
+                        </button>
+                        <p className="text-[10.5px] text-muted/65">Email badalne par purana adhoora signup cancel ho jayega.</p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
-            {error && (
+            {step !== 4 && error && (
               <div role="alert" className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
                 {error}
               </div>
             )}
 
-            <div className="mt-6 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={goBack}
-                disabled={submitting}
-                className="tap inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted hover:bg-white/[0.05] hover:text-cream disabled:opacity-50"
-              >
-                <ArrowLeft className="size-4" /> {step === 1 ? 'Wapas' : 'Peeche'}
-              </button>
-              <button
-                type="button"
-                onClick={goNext}
-                disabled={submitting}
-                className="tap inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
-              >
-                {step === 3 ? (submitting ? 'Profile ban raha hai…' : 'NOVA kholo') : 'Aage badho'} {!submitting && <ArrowRight className="size-4" />}
-              </button>
-            </div>
+            {step !== 4 && (
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={goBack}
+                  disabled={submitting}
+                  className="tap inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted hover:bg-white/[0.05] hover:text-cream disabled:opacity-50"
+                >
+                  <ArrowLeft className="size-4" /> {step === 1 ? 'Wapas' : 'Peeche'}
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  disabled={submitting}
+                  className="tap inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+                >
+                  {step === 3 ? (submitting ? 'Profile ban raha hai…' : 'NOVA kholo') : 'Aage badho'} {!submitting && <ArrowRight className="size-4" />}
+                </button>
+              </div>
+            )}
           </section>
         </div>
       </div>

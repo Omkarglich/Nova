@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -9,6 +9,7 @@ import {
   Heart,
   LockKeyhole,
   LogIn,
+  MailCheck,
   MessageCircle,
   Play,
   ShieldCheck,
@@ -37,8 +38,8 @@ const FEATURES = [
 ];
 
 export function Landing() {
-  const { state, startDemo, resumeSession, login, backend } = useApp();
-  const [onboarding, setOnboarding] = useState(false);
+  const { state, startDemo, resumeSession, login, backend, pendingSignup } = useApp();
+  const [onboarding, setOnboarding] = useState(() => Boolean(pendingSignup));
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -47,6 +48,10 @@ export function Landing() {
   const [loggingIn, setLoggingIn] = useState(false);
   const hasSavedAccount = Boolean(state?.onboarded);
   const remoteReady = isSupabaseConfigured;
+
+  useEffect(() => {
+    if (pendingSignup) setOnboarding(true);
+  }, [pendingSignup]);
 
   const openLogin = () => {
     setLoginError('');
@@ -210,9 +215,27 @@ export function Landing() {
               {hasSavedAccount
                 ? 'Aapka pichhla session is browser mein safe hai.'
                 : remoteReady && backend === 'supabase'
-                  ? 'Naya account Supabase par banta hai — email + password se login, data sirf aapke private account ka.'
+                  ? 'Naya account Supabase par banta hai — pehle email verify karo, phir data sirf aapke private account ka.'
                   : 'Demo mein sab kuch aapke browser mein hi rehta hai. Koi signup nahi, koi data upload nahi.'}
             </p>
+            {pendingSignup && !onboarding && (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-sky-400/20 bg-sky-400/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <MailCheck className="mt-0.5 size-4 shrink-0 text-sky-300" />
+                  <p className="text-[11.5px] leading-relaxed text-muted">
+                    <span className="font-bold text-cream">Email verification pending hai.</span>{' '}
+                    {pendingSignup.draft.email} par bheja link kholo, phir yahin se Profile complete karo.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOnboarding(true)}
+                  className="tap shrink-0 rounded-xl border border-sky-400/25 bg-sky-400/10 px-3.5 py-2 text-[11.5px] font-extrabold text-sky-200 hover:bg-sky-400/20 hover:text-white"
+                >
+                  Verification complete karo
+                </button>
+              </div>
+            )}
 
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[11.5px] font-semibold text-muted">
               <span className="inline-flex items-center gap-1.5"><Check className="size-3.5 text-emerald-300" /> No ads by default</span>

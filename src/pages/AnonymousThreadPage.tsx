@@ -24,6 +24,8 @@ export function AnonymousThreadPage() {
   const {
     state,
     activeLayer,
+    activeMode,
+    switchMode,
     toggleThreadUpvote,
     toggleReplyUpvote,
     addReply,
@@ -42,6 +44,43 @@ export function AnonymousThreadPage() {
   }, [state, thread]);
 
   if (!state || !activeLayer) return null;
+
+  if (activeMode?.kind !== 'secret') {
+    const secretMode = (state.lifeModes ?? []).find((mode) => mode.kind === 'secret' && !mode.deactivated);
+    return (
+      <div className="mx-auto max-w-xl">
+        <section className="surface-card rounded-[28px] p-6 text-center sm:p-8">
+          <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
+            🎭
+          </span>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Ye Anonymous thread Secret mode mein khulta hai</h2>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+            Aap abhi <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'} mode</span> mein ho. Anonymous thread ka apna
+            alias hota hai jo aapki named Profile se linked nahi dikhta — isliye ise dekhne aur reply karne ke liye Secret mode on karo.
+          </p>
+          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+            {secretMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  void switchMode(secretMode.id);
+                }}
+                className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-5 text-xs font-extrabold text-white hover:brightness-110"
+              >
+                🎭 Secret mode on karo
+              </button>
+            )}
+            <Link
+              to="/"
+              className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
+            >
+              Wapas Home
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   if (!thread) {
     return (

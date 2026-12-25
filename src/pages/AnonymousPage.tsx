@@ -23,8 +23,10 @@ type AnonymousTab = 'sab' | 'trending' | 'mere';
 const THREAD_TAGS = ['Campus Life', 'Exams', 'Hostel', 'Placement', 'Relationships', 'Events', 'General'];
 
 export function AnonymousPage() {
-  const { state, createThread } = useApp();
+  const { state, activeMode, switchMode, createThread } = useApp();
   const navigate = useNavigate();
+  const secretMode = (state?.lifeModes ?? []).find((mode) => mode.kind === 'secret' && !mode.deactivated);
+  const isSecretMode = activeMode?.kind === 'secret';
   const [tab, setTab] = useState<AnonymousTab>('sab');
   const [query, setQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -52,6 +54,47 @@ export function AnonymousPage() {
   }, [allThreads, query, tab]);
 
   if (!state) return null;
+
+  if (!isSecretMode) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <section className="surface-card rounded-[28px] p-6 text-center sm:p-8">
+          <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
+            🎭
+          </span>
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-400/25 bg-slate-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-200">
+            <EyeOff className="size-3" /> Sirf Secret mode mein
+          </span>
+          <h2 className="mt-3 font-display text-xl font-extrabold text-cream">Anonymous discussions Secret mode mein hoti hain</h2>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+            Abhi aap <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'} mode</span> mein ho. Anonymous posts bina naam ke
+            hoti hain, isliye NOVA unhe sirf Secret mode ki alag pehchaan se jodta hai — aapka named Profile yahan kabhi expose nahi hota.
+          </p>
+          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+            {secretMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  void switchMode(secretMode.id);
+                }}
+                className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-5 text-xs font-extrabold text-white hover:brightness-110"
+              >
+                🎭 Secret mode on karo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
+            >
+              Wapas Home
+            </button>
+          </div>
+          <p className="mt-4 text-[10.5px] text-muted/70">Mode switcher se kabhi bhi Secret mode on kar sakte ho.</p>
+        </section>
+      </div>
+    );
+  }
 
   const myThreadsCount = allThreads.filter((thread) => thread.isOwn).length;
   const totalReplies = allThreads.reduce((total, thread) => total + thread.replies.length, 0);

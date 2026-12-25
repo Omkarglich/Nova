@@ -6,6 +6,9 @@ import type {
   Conversation,
   DeviceSession,
   Layer,
+  LifeMode,
+  LifeModePreferences,
+  LayerModeKind,
   Message,
   NovaState,
   NotificationType,
@@ -90,7 +93,15 @@ const NOTIFICATION_TYPES: Record<string, NotificationType> = {
 /* Row mappers                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export function mapLayerRow(row: Row, userId: string): Layer {
+type LayerIdSource = string | Set<string> | string[];
+
+function isOwnLayerId(source: LayerIdSource, layerId: string): boolean {
+  if (typeof source === 'string') return source === layerId;
+  if (source instanceof Set) return source.has(layerId);
+  return source.includes(layerId);
+}
+
+export function mapLayerRow(row: Row): Layer {
   const privacy = row.privacy === 'public' ? 'khula' : 'niji';
   const discoverable = Boolean(row.discoverable);
   return {
@@ -110,22 +121,49 @@ export function mapLayerRow(row: Row, userId: string): Layer {
     discoverable,
     interests: Array.isArray(row.interests) ? [...row.interests] : [],
     verifiedCampus: Boolean(row.verified_campus),
-    isOwn: row.user_id === userId,
+    // layers_view never exposes user_id; ownership comes from the RPC-owned is_own flag.
+    isOwn: Boolean(row.is_own),
     isDefault: Boolean(row.is_default),
     tagline: row.tagline ?? (privacy === 'niji' ? 'Private Profile' : discoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile'),
   };
 }
 
+const VALID_MODE_KINDS: LayerModeKind[] = ['friends', 'campus', 'creator', 'secret', 'custom'];
+
+export function mapLifeModeRow(row: Row): LifeMode {
+  const kind = VALID_MODE_KINDS.includes(row.kind) ? (row.kind as LayerModeKind) : 'custom';
+  const raw = row.preferences && typeof row.preferences === 'object' ? (row.preferences as Record<string, unknown>) : {};
+  const preferences: LifeModePreferences = {
+    feedSort: raw.feedSort === 'latest' ? 'latest' : 'foryou',
+    discovery: raw.discovery !== false,
+    showFollowerCount: raw.showFollowerCount !== false,
+    discoveryInterests: Array.isArray(raw.discoveryInterests) ? raw.discoveryInterests.map(String) : [],
+  };
+  return {
+    id: String(row.id),
+    layerId: String(row.layer_id),
+    kind,
+    name: String(row.name ?? 'Mode'),
+    icon: String(row.icon ?? '✨'),
+    accent: String(row.accent ?? 'violet'),
+    description: String(row.description ?? ''),
+    deactivated: Boolean(row.deactivated),
+    preferences,
+    isDefault: kind !== 'custom',
+  };
+}
+
 export function mapPostRow(
   row: Row,
-  ownLayerId: string,
+  ownLayers: LayerIdSource,
   liked: boolean,
   saved: boolean,
   comments: PostComment[],
 ): Post {
+  const layerId = String(row.layer_id);
   return {
     id: String(row.id),
-    layerId: String(row.layer_id),
+    layerId,
     caption: String(row.caption ?? ''),
     image: row.image_url ?? undefined,
     video: row.video_url ?? undefined,
@@ -140,19 +178,21 @@ export function mapPostRow(
     comments,
     saved,
     location: row.location ?? undefined,
-    isOwn: row.layer_id === ownLayerId,
+    isOwn: isOwnLayerId(ownLayers, layerId),
+    sharedFromPostId: row.shared_from_post_id ? String(row.shared_from_post_id) : undefined,
   };
 }
 
-export function mapStoryRow(row: Row, ownLayerId: string, seen: boolean): Story {
+export function mapStoryRow(row: Row, ownLayers: LayerIdSource, seen: boolean): Story {
+  const layerId = String(row.layer_id);
   return {
     id: String(row.id),
-    layerId: String(row.layer_id),
+    layerId,
     image: row.image_url ?? undefined,
     video: row.video_url ?? undefined,
     gradient: row.gradient ?? undefined,
     caption: String(row.caption ?? ''),
-    seen: row.layer_id === ownLayerId || seen,
+    seen: isOwnLayerId(ownLayers, layerId) || seen,
     createdAt: ms(row.created_at),
     expiresAt: ms(row.expires_at),
     audience: row.audience === 'circle' ? 'circle' : 'sathi',
@@ -224,6 +264,7 @@ function mapNotificationRow(row: Row): AppNotification {
     read: Boolean(row.read),
     layerId: row.actor_layer_id ?? undefined,
     postId: row.post_id ?? undefined,
+    recipientLayerId: row.recipient_layer_id ?? undefined,
   };
 }
 
@@ -278,22 +319,49 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     if (!acct) return { state: null, needsOnboarding: true, userId };
     if (!acct.onboarded) return { state: null, needsOnboarding: true, userId };
 
-    // Phase A: the signed-in user's own Profile is needed to scope the rest.
-    const [layersRes, followsRes, blocksRes, mutesRes] = await Promise.all([
-      supabase.from('layers').select('*'),
+    // Phase A: the signed-in user's own mode profiles scope everything else.
+    const [layersRes, modesRes, followsRes, blocksRes, mutesRes] = await Promise.all([
+      supabase.from('layers_view').select('*'),
+      supabase.from('life_modes').select('*').eq('user_id', userId).order('created_at', { ascending: true }),
       supabase.from('layer_follows').select('*'),
       supabase.from('layer_blocks').select('*'),
       supabase.from('layer_mutes').select('*'),
     ]);
 
-    const layerRows = unwrap<Row[]>('layers', layersRes);
+    const layerRows = unwrap<Row[]>('layers_view', layersRes);
+    const modeRows = unwrap<Row[]>('life_modes', modesRes);
     const followRows = unwrap<Row[]>('layer_follows', followsRes);
     const blockRows = unwrap<Row[]>('layer_blocks', blocksRes);
     const muteRows = unwrap<Row[]>('layer_mutes', mutesRes);
 
-    const ownRow = layerRows.find((row) => row.user_id === userId);
-    if (!ownRow) return { state: null, needsOnboarding: true, userId };
-    const ownLayerId = String(ownRow.id);
+    const modeOrder: Record<string, number> = { friends: 0, campus: 1, creator: 2, secret: 3, custom: 4 };
+    const lifeModes = modeRows
+      .map(mapLifeModeRow)
+      .sort((a, b) => (modeOrder[a.kind] ?? 9) - (modeOrder[b.kind] ?? 9) || a.name.localeCompare(b.name));
+    const modeByLayer = new Map(lifeModes.map((mode) => [mode.layerId, mode]));
+
+    const layers = layerRows
+      .map(mapLayerRow)
+      .map((layer) => {
+        const mode = modeByLayer.get(layer.id);
+        return mode ? { ...layer, modeKind: mode.kind, modeId: mode.id } : layer;
+      })
+      .sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || b.followers - a.followers || a.name.localeCompare(b.name));
+    const layerMap = new Map(layers.map((layer) => [layer.id, layer]));
+
+    const ownLayers = layers.filter((layer) => layer.isOwn);
+    if (ownLayers.length === 0) return { state: null, needsOnboarding: true, userId };
+    const ownLayerIds = new Set(ownLayers.map((layer) => layer.id));
+    const requestedActive = acct.active_layer_id ? String(acct.active_layer_id) : '';
+    const activeMode =
+      lifeModes.find((mode) => mode.layerId === requestedActive && !mode.deactivated && ownLayerIds.has(mode.layerId)) ??
+      lifeModes.find((mode) => mode.kind === 'friends' && !mode.deactivated && ownLayerIds.has(mode.layerId)) ??
+      lifeModes.find((mode) => mode.kind !== 'secret' && !mode.deactivated && ownLayerIds.has(mode.layerId)) ??
+      lifeModes.find((mode) => !mode.deactivated && ownLayerIds.has(mode.layerId));
+    const activeLayerId =
+      activeMode?.layerId ??
+      ownLayers.find((layer) => layer.modeKind !== 'secret')?.id ??
+      ownLayers[0].id;
 
     // Phase B: everything else the signed-in user is allowed to see (RLS).
     const [
@@ -320,11 +388,11 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       sessionsRes,
     ] = await Promise.all([
       supabase.from('posts').select('*').order('created_at', { ascending: false }),
-      supabase.from('post_likes').select('post_id').eq('layer_id', ownLayerId),
-      supabase.from('post_saves').select('post_id').eq('layer_id', ownLayerId),
+      supabase.from('post_likes').select('post_id').eq('layer_id', activeLayerId),
+      supabase.from('post_saves').select('post_id').eq('layer_id', activeLayerId),
       supabase.from('post_comments').select('*').order('created_at', { ascending: true }),
       supabase.from('stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
-      supabase.from('story_views').select('story_id').eq('viewer_layer_id', ownLayerId),
+      supabase.from('story_views').select('story_id').eq('viewer_layer_id', activeLayerId),
       supabase.from('circles').select('*').order('created_at', { ascending: false }),
       supabase.from('circle_members').select('*'),
       supabase.from('conversations').select('*').order('updated_at', { ascending: false }),
@@ -332,10 +400,10 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       supabase.from('messages').select('*').order('created_at', { ascending: true }),
       supabase.from('threads').select('*').order('created_at', { ascending: false }),
       supabase.from('thread_replies').select('*').order('created_at', { ascending: true }),
-      supabase.from('thread_votes').select('thread_id').eq('layer_id', ownLayerId),
-      supabase.from('thread_reply_votes').select('reply_id').eq('layer_id', ownLayerId),
-      supabase.from('thread_authors').select('thread_id').eq('layer_id', ownLayerId),
-      supabase.from('thread_reply_authors').select('reply_id').eq('layer_id', ownLayerId),
+      supabase.from('thread_votes').select('thread_id').eq('layer_id', activeLayerId),
+      supabase.from('thread_reply_votes').select('reply_id').eq('layer_id', activeLayerId),
+      supabase.from('thread_authors').select('thread_id').in('layer_id', [...ownLayerIds]),
+      supabase.from('thread_reply_authors').select('reply_id').in('layer_id', [...ownLayerIds]),
       supabase.from('notifications').select('*').order('created_at', { ascending: false }),
       supabase.from('privacy_settings').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('consents').select('*').eq('user_id', userId),
@@ -369,16 +437,11 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
 
     /* ------------------------------ Layers ------------------------------- */
 
-    const layers = layerRows
-      .map((row) => mapLayerRow(row, userId))
-      .sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || b.followers - a.followers || a.name.localeCompare(b.name));
-    const layerMap = new Map(layers.map((layer) => [layer.id, layer]));
-
     const followingLayerIds = followRows
-      .filter((row) => row.follower_layer_id === ownLayerId && row.status === 'accepted')
+      .filter((row) => row.follower_layer_id === activeLayerId && row.status === 'accepted')
       .map((row) => String(row.followed_layer_id));
-    const blockedLayerIds = blockRows.filter((row) => row.blocker_layer_id === ownLayerId).map((row) => String(row.blocked_layer_id));
-    const mutedLayerIds = muteRows.filter((row) => row.muter_layer_id === ownLayerId).map((row) => String(row.muted_layer_id));
+    const blockedLayerIds = blockRows.filter((row) => row.blocker_layer_id === activeLayerId).map((row) => String(row.blocked_layer_id));
+    const mutedLayerIds = muteRows.filter((row) => row.muter_layer_id === activeLayerId).map((row) => String(row.muted_layer_id));
 
     /* ------------------------------- Posts ------------------------------- */
 
@@ -392,13 +455,13 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       commentsByPost.set(postId, list);
     }
     const posts = postRows.map((row) =>
-      mapPostRow(row, ownLayerId, likedPostIds.has(String(row.id)), savedPostIds.has(String(row.id)), commentsByPost.get(String(row.id)) ?? []),
+      mapPostRow(row, ownLayerIds, likedPostIds.has(String(row.id)), savedPostIds.has(String(row.id)), commentsByPost.get(String(row.id)) ?? []),
     );
 
     /* ------------------------------ Stories ------------------------------ */
 
     const viewedStoryIds = new Set(viewRows.map((row) => String(row.story_id)));
-    const stories = storyRows.map((row) => mapStoryRow(row, ownLayerId, viewedStoryIds.has(String(row.id))));
+    const stories = storyRows.map((row) => mapStoryRow(row, ownLayerIds, viewedStoryIds.has(String(row.id))));
 
     /* ------------------------------ Circles ------------------------------ */
 
@@ -455,10 +518,15 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     const conversations: Conversation[] = [];
     for (const row of conversationRows) {
       const members = membersByConv.get(String(row.id)) ?? [];
-      const mine = members.find((member) => member.layer_id === ownLayerId);
-      if (!mine) continue;
-      if (mine.request_status === 'declined') continue;
-      const others = members.filter((member) => member.layer_id !== ownLayerId);
+      // A conversation is visible only through one of my own mode layers, and
+      // each mode only sees the chats started with its own identity.
+      const ownMemberships = members.filter(
+        (member) => ownLayerIds.has(String(member.layer_id)) && member.request_status !== 'declined',
+      );
+      if (ownMemberships.length === 0) continue;
+      const mine = ownMemberships.find((member) => String(member.layer_id) === activeLayerId) ?? ownMemberships[0];
+      const myLayerId = String(mine.layer_id);
+      const others = members.filter((member) => !ownLayerIds.has(String(member.layer_id)));
       const isDm = row.kind === 'dm';
       const other = isDm ? others[0] : undefined;
       const otherLayer = other ? layerMap.get(String(other.layer_id)) : undefined;
@@ -466,7 +534,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       const otherLastRead = others.reduce((latest, member) => Math.max(latest, member.last_read_at ? ms(member.last_read_at) : 0), 0);
 
       const messages: Message[] = (messagesByConv.get(String(row.id)) ?? []).map((message) => {
-        const isMine = message.sender_layer_id === ownLayerId;
+        const isMine = message.sender_layer_id === myLayerId;
         const createdAt = ms(message.created_at);
         const sender = layerMap.get(String(message.sender_layer_id));
         return {
@@ -490,6 +558,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
         emoji: row.emoji ?? undefined,
         layerId: isDm && other ? String(other.layer_id) : undefined,
         circleId: row.circle_id ?? undefined,
+        myLayerId,
         request: mine.request_status === 'pending',
         messages,
         unread,
@@ -566,7 +635,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     /* ------------------------------ Assemble ----------------------------- */
 
     const state: NovaState = {
-      version: 2,
+      version: 3,
       onboarded: true,
       account: {
         name: String(acct.name ?? user.user_metadata?.name ?? 'NOVA User'),
@@ -576,7 +645,8 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
         joinedAt: ms(acct.created_at),
       },
       layers,
-      activeLayerId: acct.active_layer_id ?? ownLayerId,
+      lifeModes,
+      activeLayerId,
       followingLayerIds,
       blockedLayerIds,
       mutedLayerIds,
@@ -589,6 +659,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       privacy,
       consents,
       sessions,
+      feedHistory: {},
     };
 
     return { state, userId };
@@ -602,8 +673,8 @@ function friendlyLoadError(message: string) {
   if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(message)) {
     return 'Supabase se connect nahi ho paya. Internet check karo aur dobara try karo.';
   }
-  if (/permission denied for table|not found|PGRST205/i.test(message)) {
-    return 'Supabase tables ready nahi hain. Migrations apply karo (supabase/migrations) aur dobara try karo.';
+  if (/permission denied for table|not found|PGRST205|does not exist|life_modes|layers_view|schema cache/i.test(message)) {
+    return 'Supabase tables ready nahi hain. Migrations apply karo (supabase/migrations, khaas kar Life Modes) aur dobara try karo.';
   }
   return message;
 }

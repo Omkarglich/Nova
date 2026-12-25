@@ -14,20 +14,26 @@ export function StoryViewer({
   onClose: () => void;
   onStoryChange: (storyId: string) => void;
 }) {
-  const { state, markStorySeen, showToast, startConversationWithLayer, sendMessage } = useApp();
+  const { state, activeLayer, activeMode, markStorySeen, showToast, startConversationWithLayer, sendMessage } = useApp();
   const [reply, setReply] = useState('');
+  const modeKind = activeMode?.kind ?? 'friends';
 
   const visibleStories = useMemo(() => {
-    if (!state) return [];
-    const own = state.stories.filter((story) => state.layers.find((layer) => layer.id === story.layerId)?.isOwn);
-    const others = state.stories.filter(
-      (story) =>
-        !state.layers.find((layer) => layer.id === story.layerId)?.isOwn &&
-        !state.blockedLayerIds.includes(story.layerId) &&
-        story.expiresAt > Date.now(),
-    );
+    if (!state || !activeLayer) return [];
+    const ownLayerIds = new Set(state.layers.filter((layer) => layer.isOwn).map((layer) => layer.id));
+    const own = state.stories.filter((story) => story.layerId === activeLayer.id);
+    const others = state.stories.filter((story) => {
+      if (ownLayerIds.has(story.layerId)) return false;
+      if (state.blockedLayerIds.includes(story.layerId) || state.mutedLayerIds.includes(story.layerId)) return false;
+      if (story.expiresAt <= Date.now()) return false;
+      const storyLayer = state.layers.find((item) => item.id === story.layerId);
+      if (!storyLayer || storyLayer.modeKind === 'secret') return false;
+      if (modeKind === 'campus') return storyLayer.modeKind === 'campus' || Boolean(storyLayer.verifiedCampus);
+      if (modeKind === 'creator') return storyLayer.modeKind === 'creator' || storyLayer.privacy === 'khula';
+      return true;
+    });
     return [...own, ...others];
-  }, [state]);
+  }, [state, activeLayer, modeKind]);
 
   const index = storyId ? visibleStories.findIndex((story) => story.id === storyId) : -1;
   const story = index >= 0 ? visibleStories[index] : null;
@@ -84,7 +90,9 @@ export function StoryViewer({
       showToast('Yeh aapki hi Story hai 😄', 'info');
       return;
     }
-    const existing = state.conversations.find((conversation) => conversation.kind === 'dm' && conversation.layerId === layer.id);
+    const existing = state.conversations.find(
+      (conversation) => conversation.kind === 'dm' && conversation.layerId === layer.id && conversation.myLayerId === activeLayer?.id,
+    );
     if (existing?.request) {
       showToast(`Pehle ${layer.name} ki Message Request accept karo, phir Story reply bhejo.`, 'info');
       return;
@@ -123,7 +131,7 @@ export function StoryViewer({
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold text-white">{layer.name}</p>
               <p className="flex items-center gap-1 text-[11px] text-white/70">
-                <Sparkles className="size-3" /> Story · {timeAgo(story.createdAt)}
+                <Sparkles className="size-3" /> {activeMode?.name ?? 'Friends'} mode · Story · {timeAgo(story.createdAt)}
                 {layer.verifiedCampus && <span className="ml-1 text-sky-300">· Campus verified</span>}
               </p>
             </div>

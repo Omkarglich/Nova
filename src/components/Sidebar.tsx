@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Logo } from './ui/Logo';
 import { Avatar } from './ui/Avatar';
+import { ModeSwitcher } from './ModeSwitcher';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
 import { calculatePrivacyScore, cn, privacyLabel } from '../lib/utils';
@@ -93,6 +94,7 @@ export function Sidebar() {
       </div>
 
       <div className="px-4 pb-2">
+        <ModeSwitcher variant="sidebar" className="mb-2" />
         <button
           type="button"
           onClick={() => openComposer()}
@@ -126,7 +128,7 @@ export function Sidebar() {
 
         <div className="space-y-1">
           <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted/55">Account & Privacy</p>
-          <SideNavItem to="/roop" icon={UserRound} label="Profile" hint="Aapka ek Profile" accent="violet" />
+          <SideNavItem to="/roop" icon={UserRound} label="Profile" hint="Active mode ki Profile" accent="violet" />
           <SideNavItem to="/nijta" icon={ShieldCheck} label="Privacy" hint="Settings, data & safety" accent="emerald" />
         </div>
       </nav>

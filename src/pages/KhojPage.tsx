@@ -20,12 +20,12 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
 import { Modal } from '../components/ui/Modal';
 import { PostCard } from '../components/PostCard';
-import { INTERESTS } from '../lib/brand';
+import { INTERESTS, accentGradient, modeAccent } from '../lib/brand';
 import { cn, formatCount } from '../lib/utils';
 import type { Post } from '../types';
 
 export function KhojPage() {
-  const { state, followLayer } = useApp();
+  const { state, activeLayer, activeMode, followLayer, setModePreferences } = useApp();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedInterest = searchParams.get('ruchi');
@@ -33,6 +33,19 @@ export function KhojPage() {
   const [openPostId, setOpenPostId] = useState<string | null>(null);
 
   const needle = query.trim().toLowerCase();
+  const modeKind = activeMode?.kind ?? 'friends';
+  const isSecretMode = modeKind === 'secret';
+  const discoveryAllowed = activeMode?.preferences.discovery !== false;
+  const modeMeta = modeAccent(activeMode?.accent);
+
+  const orderedInterests = useMemo(() => {
+    const preferred = activeMode?.preferences.discoveryInterests ?? [];
+    return [...INTERESTS].sort((a, b) => {
+      const ai = preferred.indexOf(a.name);
+      const bi = preferred.indexOf(b.name);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+  }, [activeMode?.preferences.discoveryInterests]);
 
   const setInterest = (name: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -42,12 +55,41 @@ export function KhojPage() {
   };
 
   const discovery = useMemo(() => {
-    if (!state) return { layers: [], posts: [], threads: [] };
+    if (!state || !activeLayer) return { layers: [], posts: [], threads: [] };
     const hidden = new Set([...state.blockedLayerIds, ...state.mutedLayerIds]);
-    const ownVisible = state.privacy.showInKhoj;
+    const ownLayerIds = new Set(state.layers.filter((layer) => layer.isOwn).map((layer) => layer.id));
+    const ownVisible = state.privacy.showInKhoj && discoveryAllowed;
+    const preferred = new Set(activeMode?.preferences.discoveryInterests ?? []);
+
+    if (isSecretMode) {
+      // Secret mode search only touches pseudonymous threads — never named profiles or posts.
+      const threads = state.threads
+        .filter((thread) => {
+          const matchesQuery =
+            !needle ||
+            thread.title.toLowerCase().includes(needle) ||
+            thread.body.toLowerCase().includes(needle) ||
+            thread.tag.toLowerCase().includes(needle);
+          const matchesInterest = !selectedInterest || thread.tag.toLowerCase().includes(selectedInterest.toLowerCase());
+          return matchesQuery && matchesInterest;
+        })
+        .sort((a, b) => b.upvotes - a.upvotes);
+      return { layers: [], posts: [], threads };
+    }
+
+    const layerVisible = (layer: (typeof state.layers)[number]) => {
+      if (hidden.has(layer.id)) return false;
+      if (layer.modeKind === 'secret') return false;
+      if (ownLayerIds.has(layer.id)) {
+        // Only the active mode's own profile can appear, and only when it's discoverable.
+        return layer.id === activeLayer.id && ownVisible && layer.discoverable && layer.privacy === 'khula';
+      }
+      return layer.discoverable && layer.privacy === 'khula';
+    };
 
     const layers = state.layers
-      .filter((layer) => !hidden.has(layer.id) && layer.discoverable && (!layer.isOwn || ownVisible))
+      .filter(layerVisible)
+      .filter((layer) => discoveryAllowed || needle.length > 0)
       .filter((layer) => {
         const matchesInterest = !selectedInterest || layer.interests.includes(selectedInterest);
         const matchesQuery =
@@ -61,21 +103,26 @@ export function KhojPage() {
       .sort((a, b) => {
         const aFollowed = state.followingLayerIds.includes(a.id) ? 1 : 0;
         const bFollowed = state.followingLayerIds.includes(b.id) ? 1 : 0;
-        return aFollowed - bFollowed || b.followers - a.followers;
+        const aPreferred = a.interests.filter((interest) => preferred.has(interest)).length;
+        const bPreferred = b.interests.filter((interest) => preferred.has(interest)).length;
+        return bFollowed - aFollowed || bPreferred - aPreferred || b.followers - a.followers;
       });
 
-    const posts = state.posts
-      .filter((post) => {
-        if (post.audience === 'circle') return false;
-        const layer = state.layers.find((item) => item.id === post.layerId);
-        if (!layer || hidden.has(layer.id)) return false;
-        if (!layer.discoverable) return false;
-        if (layer.isOwn && !ownVisible) return false;
-        const matchesInterest = !selectedInterest || post.interests.includes(selectedInterest);
-        const matchesQuery = !needle || post.caption.toLowerCase().includes(needle) || post.interests.some((item) => item.toLowerCase().includes(needle));
-        return matchesInterest && matchesQuery;
-      })
-      .sort((a, b) => b.createdAt - a.createdAt);
+    const posts = discoveryAllowed || needle.length > 0
+      ? state.posts
+          .filter((post) => {
+            if (post.audience === 'circle') return false;
+            const layer = state.layers.find((item) => item.id === post.layerId);
+            if (!layer || hidden.has(layer.id) || layer.modeKind === 'secret') return false;
+            if (!layer.discoverable || layer.privacy !== 'khula') return false;
+            // Other own modes' posts stay out of Discover in this identity.
+            if (ownLayerIds.has(layer.id) && (layer.id !== activeLayer.id || !ownVisible)) return false;
+            const matchesInterest = !selectedInterest || post.interests.includes(selectedInterest);
+            const matchesQuery = !needle || post.caption.toLowerCase().includes(needle) || post.interests.some((item) => item.toLowerCase().includes(needle));
+            return matchesInterest && matchesQuery;
+          })
+          .sort((a, b) => b.createdAt - a.createdAt)
+      : [];
 
     const threads = state.threads
       .filter((thread) => {
@@ -87,18 +134,22 @@ export function KhojPage() {
       .sort((a, b) => b.upvotes - a.upvotes);
 
     return { layers, posts, threads };
-  }, [needle, selectedInterest, state]);
+  }, [needle, selectedInterest, state, activeLayer, activeMode, discoveryAllowed, isSecretMode]);
 
-  if (!state) return null;
+  if (!state || !activeLayer) return null;
 
+  const activeLayerId = activeLayer.id;
   const openPost = state.posts.find((post) => post.id === openPostId);
   const hasQuery = needle.length > 0;
   const hasFilter = Boolean(selectedInterest) || hasQuery;
   const nothingFound = hasFilter && discovery.layers.length === 0 && discovery.posts.length === 0 && discovery.threads.length === 0;
-  const visibleOwnLayers = state.layers.filter((layer) => layer.isOwn && layer.discoverable).length;
+  const visibleOwnLayer =
+    state.layers.find((layer) => layer.id === activeLayerId && layer.isOwn && layer.discoverable && layer.privacy === 'khula' && discoveryAllowed) ??
+    null;
+  const visibleOwnLayers = visibleOwnLayer ? 1 : 0;
   const suggestionLayers = discovery.layers.filter((layer) => !layer.isOwn).slice(0, 6);
   const visiblePosts = discovery.posts.slice(0, 9);
-  const visibleThreads = discovery.threads.slice(0, 4);
+  const visibleThreads = (isSecretMode ? discovery.threads : discovery.threads.slice(0, 4));
 
   return (
     <div className="mx-auto max-w-[1080px] space-y-5">
@@ -107,20 +158,34 @@ export function KhojPage() {
         <div className="pointer-events-none absolute -bottom-20 left-1/3 size-52 rounded-full bg-sky/10 blur-3xl" />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/20 bg-sky-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-sky-200">
-              <Compass className="size-3" /> Discover
+            <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em]', modeMeta.border, modeMeta.chip)}>
+              <Compass className="size-3" /> Discover · {activeMode?.name ?? 'Friends'} mode
             </span>
-            <span className="text-[11px] text-muted">Sirf Public content — aapka Private Profile aur Circle yahan nahi aate.</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold text-muted">
+              <span className={cn('grid size-4 place-items-center rounded bg-gradient-to-br text-[9px]', accentGradient(activeMode?.accent))}>
+                {activeMode?.icon ?? '🔍'}
+              </span>
+              Search as {activeLayer.name} ({activeLayer.handle})
+            </span>
           </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {isSecretMode
+              ? 'Secret mode mein search sirf Anonymous discussions mein hota hai — koi named Profile, Post ya identity yahan nahi dikhti.'
+              : 'Results is mode ki identity visibility ke hisaab se aate hain. Doosre modes ki Profile ya private content yahan search nahi hoti.'}
+          </p>
           <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-3xl balance">
-            Apni <span className="text-gradient">Interests</span> ke hisaab se naya dhoondo.
+            {isSecretMode ? (
+              <>Anonymous <span className="text-gradient">discussions</span> dhoondo.</>
+            ) : (
+              <>Apni <span className="text-gradient">Interests</span> ke hisaab se naya dhoondo.</>
+            )}
           </h2>
           <div className="relative mt-4">
             <Search className="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-muted" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Profile, Interests ya Post dhoondo..."
+              placeholder={isSecretMode ? 'Sawaal, topic ya tag dhoondo...' : 'Profile, Interests ya Post dhoondo...'}
               aria-label="Search Discover"
               className="h-12 w-full rounded-2xl border border-white/[0.09] bg-black/25 pl-11 pr-11 text-sm text-cream placeholder:text-muted/65 backdrop-blur transition focus:border-sky-400/45 focus:bg-black/35"
             />
@@ -146,7 +211,7 @@ export function KhojPage() {
             >
               All Interests
             </button>
-            {INTERESTS.slice(0, 12).map((interest) => {
+            {(isSecretMode ? [] : orderedInterests.slice(0, 12)).map((interest) => {
               const active = selectedInterest === interest.name;
               return (
                 <button
@@ -168,27 +233,60 @@ export function KhojPage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className={cn('grid size-8 shrink-0 place-items-center rounded-xl', state.privacy.showInKhoj ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300')}>
-            {state.privacy.showInKhoj ? <ShieldCheck className="size-4" /> : <EyeOff className="size-4" />}
-          </span>
-          <p className="text-xs leading-relaxed text-muted">
-            {state.privacy.showInKhoj ? (
-              <>
-                Aapka {visibleOwnLayers > 0 ? <span className="font-bold text-cream">Public Profile</span> : <span className="font-bold text-cream">Profile</span>} Discover mein dikh raha hai. Private Profile hamesha chhupa rehta hai.
-              </>
-            ) : (
-              <>
-                Aapne <span className="font-bold text-cream">Discover se khud ko chhupa liya hai</span>. Aapka Profile ab kisi ko discover nahi hoga.
-              </>
-            )}
+      {isSecretMode ? (
+        <section className="flex items-start gap-2.5 rounded-2xl border border-slate-400/20 bg-slate-500/10 px-4 py-3">
+          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-slate-300" />
+          <p className="text-xs leading-relaxed text-slate-200">
+            <span className="font-bold text-cream">Secret mode search:</span> Yahan sirf anonymous threads milte hain. Aapki
+            doosri modes ki Profiles, Posts ya followers is mode mein search nahi hote.
           </p>
-        </div>
-        <button type="button" onClick={() => navigate('/nijta')} className="tap shrink-0 self-start rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream hover:border-emerald-400/30 sm:self-auto">
-          Privacy mein badlo
-        </button>
-      </section>
+        </section>
+      ) : !discoveryAllowed ? (
+        <section className="flex flex-col gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <EyeOff className="mt-0.5 size-4 shrink-0 text-amber-300" />
+            <p className="text-xs leading-relaxed text-amber-100">
+              <span className="font-bold text-cream">{activeMode?.name ?? 'Is'} mode ki discovery off hai.</span> Suggestions aur
+              public results chhupe hain — aap phir bhi upar se seedha search kar sakte ho.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (activeMode) void setModePreferences(activeMode.id, { discovery: true });
+            }}
+            className="tap shrink-0 self-start rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold text-amber-100 hover:bg-amber-400/20 sm:self-auto"
+          >
+            Discovery on karo
+          </button>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className={cn('grid size-8 shrink-0 place-items-center rounded-xl', visibleOwnLayers > 0 ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300')}>
+              {visibleOwnLayers > 0 ? <ShieldCheck className="size-4" /> : <EyeOff className="size-4" />}
+            </span>
+            <p className="text-xs leading-relaxed text-muted">
+              {state.privacy.showInKhoj && visibleOwnLayers > 0 ? (
+                <>
+                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> ki Profile ({activeLayer.handle}) Discover mein dikh rahi hai. Doosre modes ki Profiles yahan nahi aati.
+                </>
+              ) : state.privacy.showInKhoj ? (
+                <>
+                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> ki Profile Discover mein nahi dikh rahi — Profile private hai ya Discover se hidden hai.
+                </>
+              ) : (
+                <>
+                  Aapne <span className="font-bold text-cream">Discover se khud ko chhupa liya hai</span>. Aapki koi bhi Profile ab discover nahi hogi.
+                </>
+              )}
+            </p>
+          </div>
+          <button type="button" onClick={() => navigate('/nijta')} className="tap shrink-0 self-start rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream hover:border-emerald-400/30 sm:self-auto">
+            Privacy mein badlo
+          </button>
+        </section>
+      )}
 
       {nothingFound ? (
         <EmptyState
@@ -334,7 +432,13 @@ export function KhojPage() {
         </>
       )}
 
-      <Modal open={Boolean(openPost)} onClose={() => setOpenPostId(null)} title="Post" subtitle="Discover se mila public Post" size="md">
+      <Modal
+        open={Boolean(openPost)}
+        onClose={() => setOpenPostId(null)}
+        title="Post"
+        subtitle={`Discover se mila public Post · ${activeMode?.name ?? 'Active'} mode`}
+        size="md"
+      >
         {openPost && (
           <div className="bg-ink/40 p-3 sm:p-4">
             <PostCard post={openPost} />

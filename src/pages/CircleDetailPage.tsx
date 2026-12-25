@@ -23,7 +23,7 @@ import { cn, timeAgo } from '../lib/utils';
 export function CircleDetailPage() {
   const { circleId } = useParams<{ circleId: string }>();
   const navigate = useNavigate();
-  const { state, addCircleMembers, showToast } = useApp();
+  const { state, activeMode, switchMode, addCircleMembers, showToast } = useApp();
   const { openComposer } = useUi();
   const [addOpen, setAddOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -34,7 +34,7 @@ export function CircleDetailPage() {
   const candidates = useMemo(() => {
     if (!state || !circle) return [];
     const existing = new Set(circle.members.map((member) => member.id));
-    return state.layers.filter((layer) => !layer.isOwn && !existing.has(layer.id) && !state.blockedLayerIds.includes(layer.id));
+    return state.layers.filter((layer) => !layer.isOwn && layer.modeKind !== 'secret' && !existing.has(layer.id) && !state.blockedLayerIds.includes(layer.id));
   }, [circle, state]);
 
   const posts = useMemo(() => {
@@ -43,6 +43,43 @@ export function CircleDetailPage() {
   }, [circle, state]);
 
   if (!state) return null;
+
+  if (activeMode?.kind !== 'friends') {
+    const friendsMode = (state.lifeModes ?? []).find((mode) => mode.kind === 'friends' && !mode.deactivated);
+    return (
+      <div className="mx-auto max-w-xl">
+        <section className="surface-card rounded-[28px] p-6 text-center sm:p-8">
+          <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 text-3xl shadow-xl">
+            💜
+          </span>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Ye Circle Friends mode mein khulta hai</h2>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+            Aap abhi <span className="font-bold text-cream">{activeMode?.name ?? 'doosre'} mode</span> mein ho. Circle ke Posts, Chat aur
+            members sirf Friends mode ki pehchaan se dikhte hain — doosre mode se ye access nahi hota.
+          </p>
+          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+            {friendsMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  void switchMode(friendsMode.id);
+                }}
+                className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 px-5 text-xs font-extrabold text-white hover:brightness-110"
+              >
+                🌙 Friends mode on karo
+              </button>
+            )}
+            <Link
+              to="/"
+              className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
+            >
+              Wapas Home
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   if (!circle) {
     return (

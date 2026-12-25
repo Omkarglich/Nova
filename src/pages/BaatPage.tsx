@@ -19,6 +19,8 @@ import { useApp } from '../store/AppContext';
 import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ModeSwitcher } from '../components/ModeSwitcher';
+import { MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
 import { cn, formatClock, timeAgo } from '../lib/utils';
 import type { Conversation, Message } from '../types';
 
@@ -30,6 +32,7 @@ export function BaatPage() {
   const {
     state,
     activeLayer,
+    activeMode,
     sendMessage,
     markConversationRead,
     acceptRequest,
@@ -46,10 +49,13 @@ export function BaatPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const visibleConversations = useMemo(() => {
-    if (!state) return [];
+    if (!state || !activeLayer) return [];
     const blocked = new Set(state.blockedLayerIds);
-    return state.conversations.filter((conversation) => !conversation.layerId || !blocked.has(conversation.layerId));
-  }, [state]);
+    // Chats started from another mode's identity stay hidden in this mode.
+    return state.conversations.filter(
+      (conversation) => conversation.myLayerId === activeLayer.id && (!conversation.layerId || !blocked.has(conversation.layerId)),
+    );
+  }, [state, activeLayer]);
 
   const selected = useMemo(
     () => visibleConversations.find((conversation) => conversation.id === conversationId),
@@ -86,9 +92,16 @@ export function BaatPage() {
   const filteredRegular = regular.filter((conversation) => matchesSearch(conversation) && matchesTab(conversation));
 
   const chatLayers = useMemo(() => {
-    if (!state) return [];
+    if (!state || !activeLayer) return [];
+    const ownIds = new Set(state.layers.filter((layer) => layer.isOwn).map((layer) => layer.id));
     return state.layers
-      .filter((layer) => !layer.isOwn && !state.blockedLayerIds.includes(layer.id))
+      .filter(
+        (layer) =>
+          !ownIds.has(layer.id) &&
+          layer.modeKind !== 'secret' &&
+          !state.blockedLayerIds.includes(layer.id) &&
+          !state.mutedLayerIds.includes(layer.id),
+      )
       .sort((a, b) => {
         const aFollow = state.followingLayerIds.includes(a.id) ? 0 : 1;
         const bFollow = state.followingLayerIds.includes(b.id) ? 0 : 1;
@@ -98,9 +111,43 @@ export function BaatPage() {
         const search = layerSearch.trim().toLowerCase();
         return !search || layer.name.toLowerCase().includes(search) || layer.handle.toLowerCase().includes(search);
       });
-  }, [layerSearch, state]);
+  }, [layerSearch, state, activeLayer]);
 
   if (!state || !activeLayer) return null;
+
+  const modeKind = activeMode?.kind ?? 'friends';
+  const modeMeta = modeAccent(activeMode?.accent);
+  const modeKindMeta = MODE_KIND_META[modeKind] ?? MODE_KIND_META.custom;
+
+  if (modeKind === 'secret') {
+    return (
+      <div className="mx-auto max-w-xl">
+        <section className="surface-card rounded-[28px] p-6 text-center sm:p-8">
+          <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
+            {activeMode?.icon ?? '🎭'}
+          </span>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Secret mode mein named Chat nahi hoti</h2>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+            Anonymous mode mein aapki koi pehchaan aur inbox nahi hoti — na aap kisi ko named message bhej sakte ho, na koi
+            aapko. Baat karne ke liye Anonymous thread kholo, ya koi doosra mode on karo.
+          </p>
+          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => navigate('/gumnaam')}
+              className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-5 text-xs font-extrabold text-white hover:brightness-110"
+            >
+              🎭 Anonymous kholo
+            </button>
+            <ModeSwitcher variant="profile" />
+          </div>
+          <p className="mt-4 text-[10.5px] text-muted/70">
+            Aapki baaki modes ki chats alag rehti hain — Secret mode unhe kabhi nahi dikhata.
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   const unreadTotal = visibleConversations.reduce((total, conversation) => total + conversation.unread, 0);
   const requestUnread = requests.reduce((total, conversation) => total + conversation.unread, 0);
@@ -138,8 +185,11 @@ export function BaatPage() {
     <div className="mx-auto max-w-[1180px] space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/20 bg-sky-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200">
-            <MessageCircle className="size-3" /> Messages · Private Chats
+          <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em]', modeMeta.border, modeMeta.chip)}>
+            <span className={cn('grid size-4 place-items-center rounded bg-gradient-to-br text-[9px]', accentGradient(activeMode?.accent))}>
+              {activeMode?.icon ?? '💬'}
+            </span>
+            {activeMode?.name ?? 'Friends'} · {modeKindMeta.label} mode
           </span>
           <span className="inline-flex items-center gap-1.5">
             <LockKeyhole className="size-3.5 text-emerald-300" /> Sirf aapke aur unke beech. End-to-end privacy-first design.
@@ -152,6 +202,19 @@ export function BaatPage() {
         >
           <Plus className="size-4" /> Start New Chat
         </button>
+      </div>
+
+      <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border px-3.5 py-2.5 text-[11.5px] text-muted', modeMeta.border, modeMeta.soft)}>
+        <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-sm', accentGradient(activeMode?.accent))}>
+          {activeMode?.icon ?? '🌙'}
+        </span>
+        <span>
+          Aap abhi <span className="font-extrabold text-cream">{activeLayer.name}</span> ({activeLayer.handle}) ki pehchaan se
+          baat kar rahe ho — <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode.
+        </span>
+        <span className="flex items-center gap-1 text-[10.5px] text-muted/75 sm:ml-auto">
+          <ShieldCheck className="size-3.5 text-emerald-300" /> Doosre modes ki chats yahan nahi dikhti.
+        </span>
       </div>
 
       <div className="surface-card grid min-h-[calc(100dvh-230px)] overflow-hidden rounded-[28px] p-0 lg:h-[calc(100dvh-190px)] lg:max-h-[820px] lg:min-h-[580px] lg:grid-cols-[330px_minmax(0,1fr)]">
@@ -330,10 +393,17 @@ export function BaatPage() {
           setLayerSearch('');
         }}
         title="Start New Chat"
-        subtitle="Kisi Profile ko chuno aur private Chat shuru karo. Jo aapko follow nahi karte, unhe Message Request jaati hai."
+        subtitle={`Chat shuru karne wali identity: ${activeLayer.name} (${activeLayer.handle}) · ${activeMode?.name ?? 'Friends'} mode. Jo aapko follow nahi karte, unhe Message Request jaati hai.`}
         size="md"
       >
         <div className="px-5 py-4 sm:px-6">
+          <div className="mb-3 flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 text-[11.5px] text-muted">
+            <Avatar name={activeLayer.name} gradient={activeLayer.avatarGradient} initials={activeLayer.initials} size="sm" />
+            <span className="min-w-0 flex-1">
+              Ye chat <span className="font-bold text-cream">{activeLayer.name}</span> ki pehchaan se shuru hogi · sirf{' '}
+              <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode mein dikhegi.
+            </span>
+          </div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
@@ -356,7 +426,10 @@ export function BaatPage() {
             ) : (
               chatLayers.map((layer) => {
                 const following = state.followingLayerIds.includes(layer.id);
-                const existing = state.conversations.find((conversation) => conversation.kind === 'dm' && conversation.layerId === layer.id);
+                const existing = state.conversations.find(
+                  (conversation) =>
+                    conversation.kind === 'dm' && conversation.layerId === layer.id && conversation.myLayerId === activeLayer.id,
+                );
                 return (
                   <button
                     key={layer.id}
@@ -395,7 +468,9 @@ export function BaatPage() {
           </div>
           <div className="mt-3 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3.5 py-3 text-[11px] leading-relaxed text-muted">
             <LockKeyhole className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
-            Group Chat aapke <span className="font-bold text-cream">Circle</span> se banti hai — Circle banao aur uske members ke saath private group chat shuru karo.
+            {modeKind === 'friends'
+              ? 'Group Chat aapke Circle se banti hai — Circle banao aur uske members ke saath private group chat shuru karo.'
+              : 'Is mode mein sirf DM chats hoti hain. Group Chat sirf Friends mode ke Circles mein milti hai.'}
           </div>
         </div>
       </Modal>
@@ -490,20 +565,26 @@ function ChatPane({
   onOpenCircle,
   onOpenLayer,
 }: ChatPaneProps) {
-  const { state, activeLayer } = useApp();
+  const { state, activeLayer, activeMode } = useApp();
   if (!state || !activeLayer) return null;
 
   const layer = conversation.layerId ? state.layers.find((item) => item.id === conversation.layerId) : undefined;
   const circle = conversation.circleId ? state.circles.find((item) => item.id === conversation.circleId) : undefined;
   const isCircle = conversation.kind === 'circle' || conversation.kind === 'group';
   const online = conversation.online && !(layer?.isOwn && !state.privacy.onlineStatus);
-  const subtitle = conversation.request
-    ? 'Message Request — pehle accept karo'
-    : isCircle
-      ? `${circle?.members.length ?? 0} members · Private Group Chat`
-      : online
-        ? 'Active Now'
-        : (conversation.lastActive ?? 'Abhi online nahi');
+  const wrongMode = Boolean(conversation.myLayerId && conversation.myLayerId !== activeLayer.id);
+  const conversationModeLayer = conversation.myLayerId ? state.layers.find((item) => item.id === conversation.myLayerId) : undefined;
+  const conversationMode = (state.lifeModes ?? []).find((mode) => mode.layerId === conversation.myLayerId);
+  const activeModeMeta = modeAccent(activeMode?.accent);
+  const subtitle = wrongMode
+    ? 'Doosre mode ki Chat — bhejne ke liye wahi mode on karo'
+    : conversation.request
+      ? 'Message Request — pehle accept karo'
+      : isCircle
+        ? `${circle?.members.length ?? 0} members · Private Group Chat`
+        : online
+          ? 'Active Now'
+          : (conversation.lastActive ?? 'Abhi online nahi');
 
   return (
     <>
@@ -556,6 +637,27 @@ function ChatPane({
           </button>
         )}
       </header>
+
+      {wrongMode ? (
+        <div className="mx-4 mt-4 rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-4 text-[12px] leading-relaxed text-amber-100 sm:mx-5">
+          <p className="font-extrabold">Ye Chat {conversationMode?.name ?? 'doosre'} mode ki hai</p>
+          <p className="mt-1">
+            Isse {conversationModeLayer ? `${conversationModeLayer.name} (${conversationModeLayer.handle})` : 'doosri'} ki pehchaan
+            se shuru kiya gaya tha. Galat identity se message na chala jaye, isliye yahan reply band hai — pehle{' '}
+            <span className="font-bold">{conversationMode?.name ?? 'wahi'}</span> mode on karo.
+          </p>
+        </div>
+      ) : (
+      <div className={cn('mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl border px-3 py-1.5 text-[10.5px] font-semibold sm:mx-5', activeModeMeta.border, activeModeMeta.soft)}>
+        <span className={cn('grid size-4 place-items-center rounded bg-gradient-to-br text-[9px]', accentGradient(activeMode?.accent))}>
+          {activeMode?.icon ?? '💬'}
+        </span>
+        <span className="text-muted">
+          Bhej rahe ho as <span className="font-bold text-cream">{activeLayer.name}</span> ({activeLayer.handle}) ·{' '}
+          <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode se
+        </span>
+      </div>
+      )}
 
       <div ref={scrollRef} className="thin-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-5">
         {conversation.request && (
@@ -635,7 +737,11 @@ function ChatPane({
         )}
       </div>
 
-      {conversation.request ? (
+      {wrongMode ? (
+        <div className="flex shrink-0 items-center justify-center gap-2 border-t border-white/[0.06] bg-black/15 px-4 py-3.5 text-[11.5px] font-medium text-amber-100">
+          <LockKeyhole className="size-3.5" /> Wrong-mode send rok diya gaya — pehle {conversationMode?.name ?? 'wahi'} mode on karo.
+        </div>
+      ) : conversation.request ? (
         <div className="flex shrink-0 items-center justify-center gap-2 border-t border-white/[0.06] bg-black/15 px-4 py-3.5 text-[11.5px] font-medium text-muted">
           <LockKeyhole className="size-3.5 text-amber-200" /> Reply bhejne ke liye pehle Message Request accept karo.
         </div>

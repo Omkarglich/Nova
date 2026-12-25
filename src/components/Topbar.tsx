@@ -3,28 +3,48 @@ import { Bell, BookOpen, Search } from 'lucide-react';
 import { Logo } from './ui/Logo';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
+import { ModeSwitcher } from './ModeSwitcher';
 
-function getPageMeta(pathname: string) {
-  if (pathname === '/') return { title: 'Home', subtitle: 'Aapke logon ke Posts aur Stories, ek hi jagah' };
-  if (pathname.startsWith('/khoj')) return { title: 'Discover', subtitle: 'New Profiles, Interests aur Posts dhoondo' };
-  if (pathname.startsWith('/sanket')) return { title: 'Notifications', subtitle: 'Likes, Comments, Followers aur Privacy ke updates' };
-  if (pathname.startsWith('/baat')) return { title: 'Chat', subtitle: 'Private messages — sirf aapke aur unke beech' };
+function getPageMeta(pathname: string, modeName?: string, modeKind?: string) {
+  if (pathname === '/') {
+    if (modeKind === 'secret') return { title: 'Secret', subtitle: 'Anonymous discussions — bina naam ke, secret mode mein' };
+    return {
+      title: 'Home',
+      subtitle: modeName
+        ? `${modeName} mode ka feed — ${
+            modeKind === 'friends'
+              ? 'aapke logon ke Posts aur Stories'
+              : modeKind === 'campus'
+                ? 'college, classmates aur campus activities'
+                : modeKind === 'creator'
+                  ? 'public creator content aur discovery'
+                  : 'is pehchaan ke apne log, apna feed aur apni preferences'
+          }`
+        : 'Aapke logon ke Posts aur Stories, ek hi jagah',
+    };
+  }
+  if (pathname.startsWith('/khoj')) return { title: 'Discover', subtitle: modeName ? `${modeName} mode ki identity se search — alag preferences, alag results` : 'New Profiles, Interests aur Posts dhoondo' };
+  if (pathname.startsWith('/sanket')) return { title: 'Notifications', subtitle: modeName ? `Sirf ${modeName} mode ki notifications — doosre modes ki private info hidden` : 'Likes, Comments, Followers aur Privacy ke updates' };
+  if (pathname.startsWith('/baat')) return { title: 'Chat', subtitle: modeName ? `${modeName} mode ki identity se private chats — doosre modes ki chats yahan nahi` : 'Private messages — sirf aapke aur unke beech' };
   if (pathname.startsWith('/circle/')) return { title: 'Circles', subtitle: 'Circle ke Posts, Chat aur members' };
-  if (pathname.startsWith('/circle')) return { title: 'Circles', subtitle: 'Sirf apne logon ke liye private groups' };
-  if (pathname.startsWith('/gumnaam/')) return { title: 'Anonymous', subtitle: 'Ek thread, ek naya Anonymous Name' };
-  if (pathname.startsWith('/gumnaam')) return { title: 'Anonymous', subtitle: 'Bina naam ke discussions — apni pehchaan chhupa ke' };
-  if (pathname.startsWith('/nijta')) return { title: 'Privacy', subtitle: 'Aapka data, aapki marzi — sab control yahan hai' };
-  if (pathname.startsWith('/roop')) return { title: 'Profile', subtitle: 'Aapka ek Profile — bio, privacy aur settings' };
+  if (pathname.startsWith('/circle')) return { title: 'Circles', subtitle: 'Sirf apne logon ke liye private groups — Friends mode' };
+  if (pathname.startsWith('/gumnaam/')) return { title: 'Anonymous', subtitle: 'Ek thread, ek naya Anonymous Name — Secret mode' };
+  if (pathname.startsWith('/gumnaam')) return { title: 'Anonymous', subtitle: 'Bina naam ke discussions — sirf Secret mode mein' };
+  if (pathname.startsWith('/nijta')) return { title: 'Privacy', subtitle: 'Aapka data, aapki marzi — har mode ki apni privacy' };
+  if (pathname.startsWith('/roop')) return { title: 'Profile', subtitle: 'Har mode ki apni Profile — bio, privacy aur settings' };
   return { title: 'NOVA', subtitle: 'Apni marzi se social' };
 }
 
 export function Topbar() {
-  const { state } = useApp();
+  const { state, activeLayer, activeMode } = useApp();
   const { openGlossary } = useUi();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const meta = getPageMeta(pathname);
-  const unread = state?.notifications.filter((notification) => !notification.read).length ?? 0;
+  const meta = getPageMeta(pathname, activeMode?.name, activeMode?.kind);
+  const unread =
+    state?.notifications.filter(
+      (notification) => !notification.read && (!notification.recipientLayerId || notification.recipientLayerId === activeLayer?.id),
+    ).length ?? 0;
 
   return (
     <header className="glass sticky top-0 z-30 border-b border-white/[0.06]">
@@ -40,6 +60,7 @@ export function Topbar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <ModeSwitcher variant="topbar" />
           <button
             type="button"
             onClick={() => navigate('/khoj')}

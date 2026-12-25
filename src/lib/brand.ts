@@ -1,3 +1,5 @@
+import type { LayerModeKind } from '../types';
+
 export const GRADIENTS = {
   violet: 'from-violet-500 via-fuchsia-500 to-pink-500',
   sky: 'from-sky-400 via-blue-500 to-indigo-600',
@@ -16,6 +18,141 @@ export const GRADIENTS = {
 } as const;
 
 export const AVATAR_GRADIENTS = Object.values(GRADIENTS);
+
+/* -------------------------------------------------------------------------- */
+/* LIFE MODES - accents and metadata                                          */
+/* -------------------------------------------------------------------------- */
+
+export const MODE_ACCENT_META: Record<
+  string,
+  { label: string; chip: string; soft: string; border: string; dot: string; gradient: string; glow: string }
+> = {
+  violet: {
+    label: 'Violet',
+    chip: 'bg-violet-500/15 text-violet-200',
+    soft: 'bg-violet-500/10',
+    border: 'border-violet-400/30',
+    dot: 'bg-violet-400',
+    gradient: GRADIENTS.violet,
+    glow: 'shadow-violet-500/25',
+  },
+  sky: {
+    label: 'Sky',
+    chip: 'bg-sky-500/15 text-sky-200',
+    soft: 'bg-sky-500/10',
+    border: 'border-sky-400/30',
+    dot: 'bg-sky-400',
+    gradient: GRADIENTS.ocean,
+    glow: 'shadow-sky-500/25',
+  },
+  pink: {
+    label: 'Pink',
+    chip: 'bg-pink-500/15 text-pink-200',
+    soft: 'bg-pink-500/10',
+    border: 'border-pink-400/30',
+    dot: 'bg-pink-400',
+    gradient: GRADIENTS.berry,
+    glow: 'shadow-pink-500/25',
+  },
+  slate: {
+    label: 'Slate',
+    chip: 'bg-slate-500/20 text-slate-200',
+    soft: 'bg-slate-500/10',
+    border: 'border-slate-400/30',
+    dot: 'bg-slate-300',
+    gradient: GRADIENTS.slate,
+    glow: 'shadow-slate-500/25',
+  },
+  emerald: {
+    label: 'Emerald',
+    chip: 'bg-emerald-500/15 text-emerald-200',
+    soft: 'bg-emerald-500/10',
+    border: 'border-emerald-400/30',
+    dot: 'bg-emerald-400',
+    gradient: GRADIENTS.emerald,
+    glow: 'shadow-emerald-500/25',
+  },
+  amber: {
+    label: 'Amber',
+    chip: 'bg-amber-500/15 text-amber-200',
+    soft: 'bg-amber-500/10',
+    border: 'border-amber-400/30',
+    dot: 'bg-amber-400',
+    gradient: GRADIENTS.gold,
+    glow: 'shadow-amber-500/25',
+  },
+  rose: {
+    label: 'Rose',
+    chip: 'bg-rose-500/15 text-rose-200',
+    soft: 'bg-rose-500/10',
+    border: 'border-rose-400/30',
+    dot: 'bg-rose-400',
+    gradient: GRADIENTS.rose,
+    glow: 'shadow-rose-500/25',
+  },
+  indigo: {
+    label: 'Indigo',
+    chip: 'bg-indigo-500/15 text-indigo-200',
+    soft: 'bg-indigo-500/10',
+    border: 'border-indigo-400/30',
+    dot: 'bg-indigo-400',
+    gradient: GRADIENTS.indigo,
+    glow: 'shadow-indigo-500/25',
+  },
+};
+
+export const MODE_ACCENT_OPTIONS = Object.keys(MODE_ACCENT_META);
+
+export function modeAccent(accent: string | undefined) {
+  return MODE_ACCENT_META[accent ?? ''] ?? MODE_ACCENT_META.violet;
+}
+
+export function accentGradient(accent: string | undefined) {
+  return modeAccent(accent).gradient;
+}
+
+export const MODE_KIND_META: Record<
+  LayerModeKind,
+  { label: string; icon: string; accent: string; blurb: string; audience: 'friends' | 'campus' | 'creator' | 'secret' | 'custom' }
+> = {
+  friends: {
+    label: 'Friends',
+    icon: '🌙',
+    accent: 'violet',
+    blurb: 'Personal posts, approved friends, private stories aur close-circle moments.',
+    audience: 'friends',
+  },
+  campus: {
+    label: 'Campus',
+    icon: '🎓',
+    accent: 'sky',
+    blurb: 'College, classmates, campus events aur student networking.',
+    audience: 'campus',
+  },
+  creator: {
+    label: 'Creator',
+    icon: '✨',
+    accent: 'pink',
+    blurb: 'Public creator profile — photos, videos, projects aur discovery.',
+    audience: 'creator',
+  },
+  secret: {
+    label: 'Secret',
+    icon: '🎭',
+    accent: 'slate',
+    blurb: 'Gumnaam pehchaan — anonymous discussions, questions aur polls.',
+    audience: 'secret',
+  },
+  custom: {
+    label: 'Custom',
+    icon: '🧩',
+    accent: 'emerald',
+    blurb: 'Apna mode, apni pehchaan aur apne log.',
+    audience: 'custom',
+  },
+};
+
+export const MODE_ICON_OPTIONS = ['🌙', '🎓', '✨', '🎭', '📸', '💻', '🎧', '📚', '🏏', '🎬', '🌿', '🔥', '🎙️', '🧩', '💜', '🧋', '🎨', '🏡', '⚡', '🌍'];
 
 export const INTERESTS = [
   { name: 'Campus', emoji: '🎓' },
@@ -71,8 +208,9 @@ export interface GlossaryEntry {
 
 export const GLOSSARY: GlossaryEntry[] = [
   // ---------- Core ----------
-  { term: 'Profile', english: 'Profile', meaning: 'Aapki public pehchaan — naam, handle, bio aur interests. Har Account ka ek hi Profile hota hai.', group: 'Core' },
+  { term: 'Profile', english: 'Profile', meaning: 'Ek mode ki pehchaan — naam, handle, bio aur interests. Har mode ka apna alag Profile hota hai.', group: 'Core' },
   { term: 'Account', english: 'Login', meaning: 'Aapki private login pehchaan. Yeh kisi ko dikhti nahi hai — sirf aapke login aur privacy settings se judi hoti hai.', group: 'Core' },
+  { term: 'Life Mode', english: 'Life Modes', meaning: 'Ek Account, kai pehchanaayein — Friends, Campus, Creator, Secret aur apne custom modes. Har mode ki apni Profile, Feed, Chat aur Notifications alag rehti hain.', group: 'Core' },
   { term: 'Home', english: 'Home Feed', meaning: 'Aapke Feed mein following Profiles aur Circles ke naye Posts aur Stories dikhte hain.', group: 'Core' },
   { term: 'Followers', english: 'Followers', meaning: 'Log jo aapke Profile ko follow karte hain. Kisi ko follow karne ke liye “Follow” dabao.', group: 'Core' },
   { term: 'Following', english: 'Following', meaning: 'Profiles jinhe aap follow karte ho — unke naye Posts aapke Home feed mein aate hain.', group: 'Core' },

@@ -6,24 +6,30 @@ import { Avatar } from './ui/Avatar';
 import { cn } from '../lib/utils';
 
 export function StoryBar() {
-  const { state, activeLayer } = useApp();
+  const { state, activeLayer, activeMode } = useApp();
   const { openStory, openComposer } = useUi();
+  const modeKind = activeMode?.kind ?? 'friends';
 
   const stories = useMemo(() => {
-    if (!state) return [];
-    const own = state.stories.filter((story) => state.layers.find((layer) => layer.id === story.layerId)?.isOwn);
-    const others = state.stories.filter(
-      (story) =>
-        !state.layers.find((layer) => layer.id === story.layerId)?.isOwn &&
-        !state.blockedLayerIds.includes(story.layerId) &&
-        story.expiresAt > Date.now(),
-    );
+    if (!state || !activeLayer) return [];
+    const ownLayerIds = new Set(state.layers.filter((layer) => layer.isOwn).map((layer) => layer.id));
+    const own = state.stories.filter((story) => story.layerId === activeLayer.id);
+    const others = state.stories.filter((story) => {
+      if (ownLayerIds.has(story.layerId)) return false;
+      if (state.blockedLayerIds.includes(story.layerId) || state.mutedLayerIds.includes(story.layerId)) return false;
+      if (story.expiresAt <= Date.now()) return false;
+      const layer = state.layers.find((item) => item.id === story.layerId);
+      if (!layer || layer.modeKind === 'secret') return false;
+      if (modeKind === 'campus') return layer.modeKind === 'campus' || Boolean(layer.verifiedCampus);
+      if (modeKind === 'creator') return layer.modeKind === 'creator' || layer.privacy === 'khula';
+      return true;
+    });
     return [...own, ...others];
-  }, [state]);
+  }, [state, activeLayer, modeKind]);
 
   if (!state || !activeLayer) return null;
-  const ownStory = stories.find((story) => state.layers.find((layer) => layer.id === story.layerId)?.isOwn);
-  const otherStories = stories.filter((story) => !state.layers.find((layer) => layer.id === story.layerId)?.isOwn);
+  const ownStory = stories.find((story) => story.layerId === activeLayer.id);
+  const otherStories = stories.filter((story) => story.layerId !== activeLayer.id);
 
   return (
     <section className="surface-card rounded-[26px] px-4 py-4 sm:px-5">
@@ -33,8 +39,12 @@ export function StoryBar() {
             <Sparkles className="size-3.5" />
           </span>
           <div>
-            <h2 className="font-display text-[15px] font-bold leading-tight text-cream">Story</h2>
-            <p className="text-[10.5px] font-medium text-muted">24 ghante mein gayab hone wali stories</p>
+            <h2 className="font-display text-[15px] font-bold leading-tight text-cream">
+              {activeMode?.name ?? 'Friends'} mode ki Stories
+            </h2>
+            <p className="text-[10.5px] font-medium text-muted">
+              24 ghante mein gayab · sirf {activeMode?.name ?? 'is'} mode ki identity se
+            </p>
           </div>
         </div>
         <button

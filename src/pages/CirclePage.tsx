@@ -13,7 +13,7 @@ const EMOJI_OPTIONS = ['☕', '🏡', '🎬', '💜', '🎓', '🎧', '📚', '�
 const GRADIENT_OPTIONS = Object.entries(GRADIENTS).slice(0, 10);
 
 export function CirclePage() {
-  const { state, createCircle } = useApp();
+  const { state, activeMode, switchMode, createCircle } = useApp();
   const { openGlossary } = useUi();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export function CirclePage() {
   const candidates = useMemo(() => {
     if (!state) return [];
     return state.layers
-      .filter((layer) => !layer.isOwn && !state.blockedLayerIds.includes(layer.id))
+      .filter((layer) => !layer.isOwn && layer.modeKind !== 'secret' && !state.blockedLayerIds.includes(layer.id))
       .sort((a, b) => {
         const aFollow = state.followingLayerIds.includes(a.id) ? 0 : 1;
         const bFollow = state.followingLayerIds.includes(b.id) ? 0 : 1;
@@ -36,6 +36,44 @@ export function CirclePage() {
   }, [state]);
 
   if (!state) return null;
+
+  if (activeMode?.kind !== 'friends') {
+    const friendsMode = (state.lifeModes ?? []).find((mode) => mode.kind === 'friends' && !mode.deactivated);
+    return (
+      <div className="mx-auto max-w-xl">
+        <section className="surface-card rounded-[28px] p-6 text-center sm:p-8">
+          <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 text-3xl shadow-xl">
+            💜
+          </span>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Circles sirf Friends mode mein hote hain</h2>
+          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
+            Aap abhi <span className="font-bold text-cream">{activeMode?.name ?? 'doosre'} mode</span> mein ho. Circles aapke close-circle
+            logon ke liye hain — inhe NOVA Friends mode ki identity se jodta hai, taaki doosre modes ki private baatein mix na hon.
+          </p>
+          <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
+            {friendsMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  void switchMode(friendsMode.id);
+                }}
+                className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 px-5 text-xs font-extrabold text-white hover:brightness-110"
+              >
+                🌙 Friends mode on karo
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
+            >
+              Wapas Home
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   const circlePostsCount = (circleId: string) => state.posts.filter((post) => post.audience === 'circle' && post.circleId === circleId).length;
   const totalCirclePosts = state.posts.filter((post) => post.audience === 'circle').length;

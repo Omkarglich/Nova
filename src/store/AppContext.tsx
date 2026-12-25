@@ -14,6 +14,10 @@ import type {
   Circle,
   Conversation,
   Layer,
+  LayerModeKind,
+  LayerPrivacy,
+  LifeMode,
+  LifeModePreferences,
   NovaState,
   OnboardingInput,
   Post,
@@ -22,9 +26,23 @@ import type {
   Thread,
 } from '../types';
 import { createSeedState } from '../data/seed';
-import { GRADIENTS, PSEUDONYM_POOL } from '../lib/brand';
+import { accentGradient, GRADIENTS, MODE_KIND_META, PSEUDONYM_POOL } from '../lib/brand';
 import { initialsOf, normalizeHandle, pseudonymForThread, uid } from '../lib/utils';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  buildVerificationRedirectUrl,
+  callbackMatchesPending,
+  clearPendingSignup,
+  makeSignupNonce,
+  readAuthCallback,
+  readPendingSignup,
+  sanitizeSignupDraft,
+  savePendingSignup,
+  toSignupDraft,
+  type PendingSignup,
+  type SignupDraft,
+  type VerificationMethod,
+} from '../lib/signupVerification';
 import {
   consentPurposeToDb,
   friendlyAuthError,
@@ -81,13 +99,87 @@ export interface CreateStoryInput {
   circleId?: string;
 }
 
+export interface CreateModeInput {
+  name: string;
+  icon: string;
+  accent: string;
+  description?: string;
+  profileName?: string;
+  handle?: string;
+  bio?: string;
+  privacy?: LayerPrivacy;
+  preferences?: LifeModePreferences;
+}
+
+export interface UpdateModeInput {
+  name?: string;
+  icon?: string;
+  accent?: string;
+  description?: string;
+  preferences?: LifeModePreferences;
+  profileName?: string;
+  profileBio?: string;
+  handle?: string;
+  privacy?: LayerPrivacy;
+  discoverable?: boolean;
+}
+
 export type ActionResult = { ok: boolean; error?: string };
+
+export type OnboardingResult = ActionResult & {
+  verificationRequired?: boolean;
+  email?: string;
+  method?: VerificationMethod;
+};
+
+const MODE_DEFAULT_PREFS: Required<LifeModePreferences> = {
+  feedSort: 'foryou',
+  discovery: true,
+  showFollowerCount: true,
+  discoveryInterests: [],
+};
+
+function modeKindOfLayer(layer: Layer | null | undefined, modes: LifeMode[] | undefined): LayerModeKind {
+  if (!layer) return 'friends';
+  const list = modes ?? [];
+  const mode = list.find((item) => item.id === layer.modeId || item.layerId === layer.id);
+  return mode?.kind ?? layer.modeKind ?? 'friends';
+}
+
+function findActiveLayer(state: NovaState | null): Layer | null {
+  if (!state) return null;
+  const own = state.layers.filter((layer) => layer.isOwn);
+  if (own.length === 0) return null;
+  const modes = state.lifeModes ?? [];
+  const direct = own.find((layer) => layer.id === state.activeLayerId && !modes.find((mode) => mode.layerId === layer.id)?.deactivated);
+  if (direct) return direct;
+  const fallbackMode =
+    modes.find((mode) => mode.kind === 'friends' && !mode.deactivated) ??
+    modes.find((mode) => mode.kind !== 'secret' && !mode.deactivated) ??
+    modes.find((mode) => !mode.deactivated);
+  return (
+    (fallbackMode ? own.find((layer) => layer.id === fallbackMode.layerId) : undefined) ??
+    own.find((layer) => modeKindOfLayer(layer, modes) !== 'secret') ??
+    own[0] ??
+    null
+  );
+}
+
+function findActiveMode(state: NovaState | null, layer: Layer | null): LifeMode | null {
+  if (!state) return null;
+  const modes = state.lifeModes ?? [];
+  if (layer) {
+    return modes.find((mode) => mode.layerId === layer.id || mode.id === layer.modeId) ?? null;
+  }
+  return modes.find((mode) => !mode.deactivated) ?? null;
+}
 
 export interface AppContextValue {
   state: NovaState | null;
   signedIn: boolean;
   backend: BackendMode;
   activeLayer: Layer | null;
+  activeMode: LifeMode | null;
   toast: ToastMessage | null;
   showToast: (message: string, tone?: ToastMessage['tone']) => void;
   dismissToast: () => void;
@@ -96,8 +188,20 @@ export interface AppContextValue {
   login: (email: string, password: string) => Promise<ActionResult>;
   logout: () => void | Promise<void>;
   deleteAccount: () => void | Promise<void>;
-  completeOnboarding: (input: OnboardingInput) => Promise<ActionResult>;
+  completeOnboarding: (input: OnboardingInput) => Promise<OnboardingResult>;
+  pendingSignup: PendingSignup | null;
+  resendVerificationEmail: () => Promise<ActionResult>;
+  completePendingOnboarding: (draft?: SignupDraft, password?: string) => Promise<ActionResult>;
+  cancelPendingSignup: () => Promise<ActionResult>;
   updateLayer: (layerId: string, patch: LayerPatch) => Promise<ActionResult>;
+  switchMode: (modeId: string) => Promise<ActionResult>;
+  createMode: (input: CreateModeInput) => Promise<ActionResult & { modeId?: string }>;
+  updateMode: (modeId: string, input: UpdateModeInput) => Promise<ActionResult>;
+  setModePreferences: (modeId: string, preferences: LifeModePreferences) => Promise<void>;
+  deactivateMode: (modeId: string, deactivated?: boolean) => Promise<ActionResult>;
+  deleteMode: (modeId: string) => Promise<ActionResult>;
+  crossPost: (postId: string, targetModeId: string) => Promise<ActionResult>;
+  recordFeedSeen: (modeId: string, postIds: string[]) => void;
   followLayer: (layerId: string) => void | Promise<void>;
   blockLayer: (layerId: string) => void;
   unblockLayer: (layerId: string) => void;
@@ -134,7 +238,9 @@ function loadPersisted(): PersistedStore {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { state: null, signedIn: false };
     const parsed = JSON.parse(raw) as PersistedStore;
-    if (!parsed.state || parsed.state.version !== 2) return { state: null, signedIn: false };
+    if (!parsed.state || parsed.state.version !== 3 || !Array.isArray(parsed.state.lifeModes)) {
+      return { state: null, signedIn: false };
+    }
     return {
       state: parsed.state,
       signedIn: Boolean(parsed.signedIn),
@@ -158,12 +264,17 @@ function createFreshState(input: OnboardingInput): NovaState {
   const now = Date.now();
   const handle = normalizeHandle(input.handle) || '@mera.profile';
   const displayName = input.layerName?.trim() || input.name.trim().split(/\s+/)[0] || 'NOVA User';
-  const newLayer: Layer = {
+  const handleBase = (handle.replace(/^@/, '').split('.')[0] || 'nova').slice(0, 20);
+  const suffix = Math.random().toString(36).slice(2, 6);
+  const interests = [...input.interests];
+  const secretAlias = PSEUDONYM_POOL[hashString(handle) % PSEUDONYM_POOL.length] ?? PSEUDONYM_POOL[0];
+
+  const friendsLayer: Layer = {
     id: 'layer-me',
     name: displayName,
     handle,
     bio: input.bio.trim() || 'Mera NOVA Profile, nayi kahani. ✨',
-    emoji: '✨',
+    emoji: '🌙',
     initials: initialsOf(displayName),
     avatarGradient: GRADIENTS.violet,
     coverGradient: 'from-violet-600/70 via-fuchsia-600/40 to-sky-500/30',
@@ -173,14 +284,133 @@ function createFreshState(input: OnboardingInput): NovaState {
     privacy: input.privacy,
     joinPolicy: input.privacy === 'niji' ? 'approval' : 'khula',
     discoverable: input.privacy === 'khula',
-    interests: [...input.interests],
+    interests: [...interests],
     verifiedCampus: false,
     isOwn: true,
     isDefault: true,
     tagline: input.privacy === 'niji' ? 'Private Profile' : 'Public Profile · Discover mein dikhta hai',
+    modeKind: 'friends',
+    modeId: 'mode-me-friends',
+  };
+  const campusLayer: Layer = {
+    id: 'layer-me-campus',
+    name: displayName,
+    handle: `@${handleBase}.campus`,
+    bio: 'Campus life, classes aur events. 🎓',
+    emoji: '🎓',
+    initials: initialsOf(displayName),
+    avatarGradient: GRADIENTS.ocean,
+    coverGradient: 'from-sky-500/70 via-blue-500/40 to-indigo-500/30',
+    followers: 0,
+    following: 0,
+    postsCount: 0,
+    privacy: 'khula',
+    joinPolicy: 'khula',
+    discoverable: true,
+    interests: [...interests],
+    verifiedCampus: false,
+    isOwn: true,
+    tagline: 'Campus · Public Profile',
+    modeKind: 'campus',
+    modeId: 'mode-me-campus',
+  };
+  const creatorLayer: Layer = {
+    id: 'layer-me-creator',
+    name: displayName,
+    handle: `@${handleBase}.creator`,
+    bio: 'Kaam, projects aur ideas — public creator profile. ✨',
+    emoji: '✨',
+    initials: initialsOf(displayName),
+    avatarGradient: GRADIENTS.berry,
+    coverGradient: 'from-fuchsia-500/70 via-pink-500/40 to-rose-500/30',
+    followers: 0,
+    following: 0,
+    postsCount: 0,
+    privacy: 'khula',
+    joinPolicy: 'khula',
+    discoverable: true,
+    interests: [...interests],
+    verifiedCampus: false,
+    isOwn: true,
+    tagline: 'Creator · Discover mein dikhta hai',
+    modeKind: 'creator',
+    modeId: 'mode-me-creator',
+  };
+  const secretLayer: Layer = {
+    id: 'layer-me-secret',
+    name: secretAlias.alias,
+    handle: `@gumnaam.${suffix}`,
+    bio: 'Gumnaam pehchaan — sirf anonymous discussions ke liye.',
+    emoji: '🎭',
+    initials: initialsOf(secretAlias.alias),
+    avatarGradient: GRADIENTS.slate,
+    coverGradient: 'from-slate-500/70 via-slate-600/40 to-slate-800/30',
+    followers: 0,
+    following: 0,
+    postsCount: 0,
+    privacy: 'niji',
+    joinPolicy: 'invite',
+    discoverable: false,
+    interests: [],
+    verifiedCampus: false,
+    isOwn: true,
+    tagline: 'Secret · Anonymous',
+    modeKind: 'secret',
+    modeId: 'mode-me-secret',
   };
 
-  const layers = [newLayer, ...base.layers.filter((layer) => !layer.isOwn)];
+  const layers = [friendsLayer, campusLayer, creatorLayer, secretLayer, ...base.layers.filter((layer) => !layer.isOwn)];
+  const lifeModes: LifeMode[] = [
+    {
+      id: 'mode-me-friends',
+      layerId: friendsLayer.id,
+      kind: 'friends',
+      name: 'Friends',
+      icon: '🌙',
+      accent: 'violet',
+      description: MODE_KIND_META.friends.blurb,
+      deactivated: false,
+      isDefault: true,
+      preferences: { feedSort: 'foryou', discovery: input.privacy === 'khula', showFollowerCount: true, discoveryInterests: [...interests] },
+    },
+    {
+      id: 'mode-me-campus',
+      layerId: campusLayer.id,
+      kind: 'campus',
+      name: 'Campus',
+      icon: '🎓',
+      accent: 'sky',
+      description: MODE_KIND_META.campus.blurb,
+      deactivated: false,
+      isDefault: true,
+      preferences: { feedSort: 'foryou', discovery: true, showFollowerCount: true, discoveryInterests: [...interests] },
+    },
+    {
+      id: 'mode-me-creator',
+      layerId: creatorLayer.id,
+      kind: 'creator',
+      name: 'Creator',
+      icon: '✨',
+      accent: 'pink',
+      description: MODE_KIND_META.creator.blurb,
+      deactivated: false,
+      isDefault: true,
+      preferences: { feedSort: 'foryou', discovery: true, showFollowerCount: true, discoveryInterests: [...interests] },
+    },
+    {
+      id: 'mode-me-secret',
+      layerId: secretLayer.id,
+      kind: 'secret',
+      name: 'Secret',
+      icon: '🎭',
+      accent: 'slate',
+      description: MODE_KIND_META.secret.blurb,
+      deactivated: false,
+      isDefault: true,
+      preferences: { feedSort: 'latest', discovery: false, showFollowerCount: false, discoveryInterests: [] },
+    },
+  ];
+
   const firstName = input.name.trim().split(/\s+/)[0] || 'Dost';
   const welcomeConversation: Conversation = {
     id: 'dm-nova-guide',
@@ -188,20 +418,21 @@ function createFreshState(input: OnboardingInput): NovaState {
     title: 'NOVA Guide',
     emoji: '✨',
     avatarGradient: GRADIENTS.violet,
+    myLayerId: friendsLayer.id,
     request: false,
     unread: 1,
     messages: [
       {
         id: 'm-nova-1',
         sender: 'them',
-        text: `Namaste ${firstName}! Main NOVA hoon. Aapka Profile ready hai. Home mein Posts dekho, Discover mein apni Interests ke hisaab se logon ko follow karo, aur Privacy Center mein apni privacy kabhi bhi badlo. Koi confusion ho toh 3-dot menu se “Feature Guide” kholo. ✨`,
+        text: `Namaste ${firstName}! Main NOVA hoon. Aapka Friends mode ready hai — upar mode switcher se Campus, Creator ya Secret mode bhi try karo. Har mode ki apni Profile, Feed aur Chats alag rehti hain. ✨`,
         createdAt: now,
       },
     ],
   };
 
   return {
-    version: 2,
+    version: 3,
     onboarded: true,
     account: {
       name: input.name.trim() || 'NOVA User',
@@ -211,10 +442,12 @@ function createFreshState(input: OnboardingInput): NovaState {
       joinedAt: now,
     },
     layers,
-    activeLayerId: newLayer.id,
+    lifeModes,
+    activeLayerId: friendsLayer.id,
     followingLayerIds: [],
     blockedLayerIds: [],
     mutedLayerIds: [],
+    feedHistory: {},
     posts: base.posts
       .filter((post) => !post.isOwn)
       .map((post) => ({ ...post, likedByMe: false, saved: false, comments: post.comments.map((comment) => ({ ...comment })) })),
@@ -229,9 +462,10 @@ function createFreshState(input: OnboardingInput): NovaState {
         id: 'n-welcome',
         type: 'nijta',
         title: `Swagat hai, ${firstName}! 🎉`,
-        body: 'Aapka Profile aur Privacy Center ready hai. “Feature Guide” se NOVA ki bhasha 2 minute mein samjho.',
+        body: 'Aapka Account aur 4 Life Modes ready hain — Friends, Campus, Creator aur Secret. Mode switcher se apni pehchaan badlo.',
         createdAt: now,
         read: false,
+        recipientLayerId: friendsLayer.id,
       },
     ],
     privacy: { ...base.privacy, showInKhoj: true },
@@ -248,8 +482,10 @@ function createFreshState(input: OnboardingInput): NovaState {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(loadPersisted, []);
+  const initialPending = useMemo(readPendingSignup, []);
   const [state, setState] = useState<NovaState | null>(initial.state);
   const [signedIn, setSignedIn] = useState(initial.signedIn);
+  const [pendingSignup, setPendingSignup] = useState<PendingSignup | null>(initialPending);
   const [mode, setMode] = useState<BackendMode>(
     initial.mode ?? (initial.state ? 'demo' : isSupabaseConfigured ? 'supabase' : 'demo'),
   );
@@ -289,10 +525,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const activeLayer = useMemo(() => {
-    if (!state) return null;
-    return state.layers.find((layer) => layer.isOwn) ?? null;
-  }, [state]);
+  const activeLayer = useMemo(() => findActiveLayer(state), [state]);
+  const activeMode = useMemo(() => findActiveMode(state, activeLayer), [state, activeLayer]);
 
   const refreshFromSupabase = useCallback(async () => {
     const result = await hydrateNovaState();
@@ -307,8 +541,194 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return result;
   }, []);
 
+  const sendPendingVerificationEmail = useCallback(async (pending: PendingSignup): Promise<ActionResult> => {
+    if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
+    const email = pending.draft.email;
+    const redirectTo = buildVerificationRedirectUrl(pending.nonce);
+    let errorMessage: string | undefined;
+    if (pending.method === 'confirm') {
+      let res = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: redirectTo },
+      });
+      if (res.error && /redirect/i.test(res.error.message)) {
+        res = await supabase.auth.resend({
+          type: 'signup',
+          email,
+          options: { emailRedirectTo: window.location.origin },
+        });
+      }
+      if (res.error && /already confirmed|already verified/i.test(res.error.message)) {
+        // Email was verified in another tab/device — let the completion button finish the profile.
+        const updated = savePendingSignup(pending.draft, pending.method, pending.nonce, true);
+        setPendingSignup(updated);
+        return { ok: true };
+      }
+      errorMessage = res.error?.message;
+    } else {
+      let res = await supabase.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
+      });
+      if (res.error && /redirect/i.test(res.error.message)) {
+        res = await supabase.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+        });
+      }
+      errorMessage = res.error?.message;
+    }
+    if (errorMessage) return { ok: false, error: friendlyAuthError(errorMessage) };
+    return { ok: true };
+  }, []);
+
+  const completePendingOnboarding = useCallback(
+    async (draftOverride?: SignupDraft, passwordOverride?: string): Promise<ActionResult> => {
+      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
+      const pending = readPendingSignup();
+      if (!pending) return { ok: false, error: 'Pending signup nahi mila. Dobara shuru karo.' };
+
+      // Email is locked to the pending auth user; everything else can be edited
+      // on the verified screen before the profile is finally created.
+      const draft = draftOverride
+        ? sanitizeSignupDraft({ ...draftOverride, email: pending.draft.email })
+        : pending.draft;
+      if (!draft) return { ok: false, error: 'Signup details sahi nahi hain. Dobara check karo.' };
+      if (draftOverride) {
+        setPendingSignup(savePendingSignup(draft, pending.method, pending.nonce, pending.verified));
+      }
+
+      const callback = readAuthCallback();
+      const { data: sessionData } = await supabase.auth.getSession();
+      let session = sessionData.session;
+      const isPendingEmail = (value: string | undefined) =>
+        Boolean(value && value.trim().toLowerCase() === draft.email.toLowerCase());
+
+      let verified = pending.verified || callbackMatchesPending(pending, callback);
+      if (!verified && pending.method === 'confirm' && isPendingEmail(session?.user?.email)) {
+        verified = true;
+      }
+
+      // With Confirm-email ON, the original tab has no session until the user
+      // signs in. A successful password sign-in proves the email was confirmed
+      // because Supabase refuses unconfirmed accounts.
+      if (!isPendingEmail(session?.user?.email) && passwordOverride) {
+        const retry = await supabase.auth.signInWithPassword({ email: draft.email, password: passwordOverride });
+        if (!retry.error && retry.data.session && isPendingEmail(retry.data.session.user.email)) {
+          session = retry.data.session;
+          if (pending.method === 'confirm') verified = true;
+        }
+      }
+
+      if (!verified) {
+        return {
+          ok: false,
+          error: 'Abhi email verify nahi hua. Inbox mein verification link kholo, phir “Maine email verify kar liya” dabao.',
+        };
+      }
+      if (!session || !isPendingEmail(session.user.email)) {
+        return {
+          ok: false,
+          error:
+            pending.method === 'confirm'
+              ? 'Session nahi mila. Password daal ke dobara try karo, ya verification link isi browser mein kholo.'
+              : 'Session nahi mila. Verification link isi browser mein kholo, phir Profile complete karo.',
+        };
+      }
+
+      const verifiedPending = savePendingSignup(draft, pending.method, pending.nonce, true);
+      setPendingSignup(verifiedPending);
+
+      const { error } = await supabase.rpc('complete_onboarding', {
+        p_name: draft.name,
+        p_college: draft.college,
+        p_layer_name: (draft.layerName?.trim() || draft.name).slice(0, 60),
+        p_handle: normalizeHandle(draft.handle) || '@mera.profile',
+        p_bio: draft.bio,
+        p_privacy: draft.privacy === 'khula' ? 'public' : 'private',
+        p_interests: draft.interests,
+        p_email: draft.email || null,
+      });
+      if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding complete nahi hua. Dobara try karo.') };
+
+      const result = await refreshFromSupabase();
+      if (!result.state) return { ok: false, error: result.error ?? 'Profile load nahi hua. Dobara try karo.' };
+      clearPendingSignup();
+      setPendingSignup(null);
+      showToast('Email verify ho gaya — swagat hai NOVA par! ✨', 'success');
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const resendVerificationEmail = useCallback(async (): Promise<ActionResult> => {
+    const pending = readPendingSignup();
+    if (!pending) return { ok: false, error: 'Koi pending verification nahi mila. Dobara signup shuru karo.' };
+    const result = await sendPendingVerificationEmail(pending);
+    if (!result.ok) return result;
+    showToast('Verification email dobara bhej diya — inbox check karo.', 'info');
+    return { ok: true };
+  }, [sendPendingVerificationEmail, showToast]);
+
+  const cancelPendingSignup = useCallback(async (): Promise<ActionResult> => {
+    clearPendingSignup();
+    setPendingSignup(null);
+    if (isSupabaseConfigured) {
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // Ignore sign-out/network errors while cancelling a pending signup.
+      }
+    }
+    setState(null);
+    setSignedIn(false);
+    return { ok: true };
+  }, []);
+
+  const switchMode = useCallback(
+    async (modeId: string): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
+      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
+      if (mode.deactivated) {
+        showToast('Ye mode deactivate ho chuka hai. Pehle isse wapas on karo.', 'info');
+        return { ok: false, error: 'Ye mode deactivate ho chuka hai.' };
+      }
+      if (previous.activeLayerId === mode.layerId) return { ok: true };
+
+      if (useRemote()) {
+        const { error } = await supabase.rpc('switch_life_mode', { p_mode_id: modeId });
+        if (error) {
+          const message = friendlyDbError(error, 'Mode switch nahi hua. Dobara try karo.');
+          showToast(message, 'info');
+          return { ok: false, error: message };
+        }
+        // Optimistically flip the active layer, then re-hydrate so RLS-scoped
+        // posts, chats, notifications and search results belong to the new mode.
+        setState((latest) => (latest ? { ...latest, activeLayerId: mode.layerId } : latest));
+        const result = await refreshFromSupabase();
+        if (result.state) stateRef.current = result.state;
+        showToast(`${mode.icon} ${mode.name} mode on ho gaya.`, 'success');
+        return { ok: true };
+      }
+
+      setState((latest) => (latest ? { ...latest, activeLayerId: mode.layerId } : latest));
+      showToast(`${mode.icon} ${mode.name} mode on ho gaya.`, 'success');
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
   // On first load: if a Supabase auth session exists, refresh the cached state from the database.
+  // Also detect email-verification callbacks so a pending signup can be marked verified.
   useEffect(() => {
+    const callback = readAuthCallback();
+    const storedPending = readPendingSignup();
+    if (storedPending && !storedPending.verified && callbackMatchesPending(storedPending, callback)) {
+      setPendingSignup(savePendingSignup(storedPending.draft, storedPending.method, storedPending.nonce, true));
+    }
     if (!isSupabaseConfigured) return;
     let cancelled = false;
     void (async () => {
@@ -316,12 +736,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const { data } = await supabase.auth.getSession();
         if (cancelled) return;
         if (data.session) {
+          // Cross-device/cleared-storage recovery: rebuild the draft from signup metadata
+          // once the email verification link has been opened.
+          let pendingNow = readPendingSignup();
+          if (!pendingNow && callback.verified) {
+            const { data: userData } = await supabase.auth.getUser();
+            if (cancelled) return;
+            const metadata = userData.user?.user_metadata as Record<string, unknown> | undefined;
+            const draft = sanitizeSignupDraft(metadata?.nova_onboarding_draft);
+            if (draft) {
+              const saved = savePendingSignup(
+                draft,
+                callback.type === 'signup' ? 'confirm' : 'magiclink',
+                callback.nonce ?? makeSignupNonce(),
+                true,
+              );
+              setPendingSignup(saved);
+              pendingNow = saved;
+            }
+          }
+          void pendingNow;
           const result = await hydrateNovaState();
           if (cancelled) return;
           if (result.state) {
             setMode('supabase');
             setState(result.state);
             setSignedIn(true);
+            if (readPendingSignup()) {
+              clearPendingSignup();
+              setPendingSignup(null);
+            }
           } else if (result.needsOnboarding && modeRef.current === 'supabase') {
             setState(null);
             setSignedIn(false);
@@ -429,7 +873,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [showToast]);
 
   const completeOnboarding = useCallback(
-    async (input: OnboardingInput): Promise<ActionResult> => {
+    async (input: OnboardingInput): Promise<OnboardingResult> => {
       if (modeRef.current === 'demo' && stateRef.current?.onboarded && !useRemote()) {
         // A demo account is stored; a fresh signup from the landing page should still use Supabase when available.
         if (!isSupabaseConfigured) {
@@ -450,57 +894,128 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const email = input.email.trim();
       const password = input.password ?? '';
+      const draft = toSignupDraft(input);
+      const callback = readAuthCallback();
       try {
-        let { data: sessionData } = await supabase.auth.getSession();
-        if (!sessionData.session) {
-          if (password.length < 6) {
-            return { ok: false, error: 'Password kam se kam 6 characters ka rakho.' };
-          }
-          const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: { data: { name: input.name.trim() } },
-          });
-          if (error) return { ok: false, error: friendlyAuthError(error.message) };
-          sessionData = { session: data.session };
-          if (!data.session) {
-            const alreadyRegistered = Array.isArray(data.user?.identities) && data.user.identities.length === 0;
-            if (alreadyRegistered) {
-              const retry = await supabase.auth.signInWithPassword({ email, password });
-              if (retry.error || !retry.data.session) {
-                return { ok: false, error: 'Ye email pehle se registered hai. Sahi password daalo ya “Login” karo.' };
-              }
-            } else {
+        const existingPending = readPendingSignup();
+        if (
+          existingPending &&
+          existingPending.draft.email.toLowerCase() === email.toLowerCase() &&
+          (existingPending.verified || callbackMatchesPending(existingPending, callback))
+        ) {
+          setPendingSignup(savePendingSignup(draft, existingPending.method, existingPending.nonce, true));
+          return await completePendingOnboarding(draft, password || undefined);
+        }
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        let session = sessionData.session;
+
+        if (session) {
+          const { data: userData } = await supabase.auth.getUser();
+          const sessionEmail = userData.user?.email?.trim().toLowerCase() ?? '';
+          if (sessionEmail && sessionEmail !== email.toLowerCase()) {
+            // A different account was signed in (for example from an old session); start clean for this signup.
+            await supabase.auth.signOut();
+            session = null;
+          } else {
+            // Same auth user: maybe the NOVA profile already exists (login-like resume).
+            const existing = await refreshFromSupabase();
+            if (existing.state) {
+              clearPendingSignup();
+              setPendingSignup(null);
+              showToast('Wapas swagat! Aapka Profile pehle se ready hai ✨', 'success');
+              return { ok: true };
+            }
+            if (!existing.needsOnboarding && existing.error) {
+              return { ok: false, error: existing.error };
+            }
+            const nonce =
+              existingPending && existingPending.draft.email.toLowerCase() === email.toLowerCase()
+                ? existingPending.nonce
+                : makeSignupNonce();
+            const saved = savePendingSignup(draft, 'magiclink', nonce, false);
+            setPendingSignup(saved);
+            const sent = await sendPendingVerificationEmail(saved);
+            if (!sent.ok) {
               return {
                 ok: false,
-                error: 'Signup ho gaya par login session nahi mila. Email verify karke Login karo (ya Supabase mein email confirmation off karo).',
+                error: `Account ban gaya par verification email nahi bhej paye: ${sent.error ?? 'Dobara try karo.'}`,
               };
             }
+            showToast('Verification email bhej diya — inbox check karo.', 'info');
+            return { ok: true, verificationRequired: true, email, method: 'magiclink' };
           }
         }
 
-        const { data: layerRow, error } = await supabase.rpc('complete_onboarding', {
-          p_name: input.name.trim(),
-          p_college: input.college,
-          p_layer_name: (input.layerName?.trim() || input.name.trim()).slice(0, 60),
-          p_handle: normalizeHandle(input.handle) || '@mera.profile',
-          p_bio: input.bio.trim(),
-          p_privacy: input.privacy === 'khula' ? 'public' : 'private',
-          p_interests: input.interests,
-          p_email: email || null,
-        });
-        if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding complete nahi hua. Dobara try karo.') };
-        void layerRow;
+        if (password.length < 6) {
+          return { ok: false, error: 'Password kam se kam 6 characters ka rakho.' };
+        }
 
-        const result = await refreshFromSupabase();
-        if (!result.state) return { ok: false, error: result.error ?? 'Profile load nahi hua. Dobara try karo.' };
-        showToast('Swagat hai NOVA par! Aapka Profile ready hai ✨', 'success');
-        return { ok: true };
+        const nonce = makeSignupNonce();
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { name: draft.name, nova_onboarding_draft: draft },
+            emailRedirectTo: buildVerificationRedirectUrl(nonce),
+          },
+        });
+        if (error) return { ok: false, error: friendlyAuthError(error.message) };
+
+        if (data.session) {
+          // Confirm-email is OFF on this Supabase project (autoconfirm). Still verify the inbox
+          // with a one-time email link before creating the NOVA profile.
+          const saved = savePendingSignup(draft, 'magiclink', nonce, false);
+          setPendingSignup(saved);
+          const sent = await sendPendingVerificationEmail(saved);
+          if (!sent.ok) {
+            return {
+              ok: false,
+              error: `Account ban gaya par verification email nahi bhej paye: ${sent.error ?? 'Dobara try karo.'}`,
+            };
+          }
+          showToast('Verification email bhej diya — inbox check karo.', 'info');
+          return { ok: true, verificationRequired: true, email, method: 'magiclink' };
+        }
+
+        const alreadyRegistered = Array.isArray(data.user?.identities) && data.user.identities.length === 0;
+        if (alreadyRegistered) {
+          const retry = await supabase.auth.signInWithPassword({ email, password });
+          if (retry.error || !retry.data.session) {
+            if (retry.error && /email not confirmed/i.test(retry.error.message)) {
+              const saved = savePendingSignup(draft, 'confirm', nonce, false);
+              setPendingSignup(saved);
+              const sent = await sendPendingVerificationEmail(saved);
+              if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email nahi bhej paye.' };
+              showToast('Verification email dobara bhej diya — inbox check karo.', 'info');
+              return { ok: true, verificationRequired: true, email, method: 'confirm' };
+            }
+            return { ok: false, error: 'Ye email pehle se registered hai. Sahi password daalo ya “Login” karo.' };
+          }
+          const existing = await refreshFromSupabase();
+          if (existing.state) {
+            clearPendingSignup();
+            setPendingSignup(null);
+            showToast(`Wapas swagat, ${existing.state.account.name.split(' ')[0]}! ✨`, 'success');
+            return { ok: true };
+          }
+          const saved = savePendingSignup(draft, 'magiclink', nonce, false);
+          setPendingSignup(saved);
+          const sent = await sendPendingVerificationEmail(saved);
+          if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email nahi bhej paye.' };
+          return { ok: true, verificationRequired: true, email, method: 'magiclink' };
+        }
+
+        // New signup with Confirm-email ON: Supabase has already sent the confirmation link.
+        const saved = savePendingSignup(draft, 'confirm', nonce, false);
+        setPendingSignup(saved);
+        showToast('Verification email bhej diya — inbox check karo.', 'info');
+        return { ok: true, verificationRequired: true, email, method: 'confirm' };
       } catch (error) {
         return { ok: false, error: error instanceof Error ? error.message : 'Kuch galat ho gaya. Dobara try karo.' };
       }
     },
-    [refreshFromSupabase, showToast],
+    [completePendingOnboarding, refreshFromSupabase, sendPendingVerificationEmail, showToast],
   );
 
   const updateLayer = useCallback(
@@ -572,6 +1087,392 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  const createMode = useCallback(
+    async (input: CreateModeInput): Promise<ActionResult & { modeId?: string }> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const name = input.name.trim();
+      if (name.length < 1 || name.length > 32) return { ok: false, error: 'Mode ka naam 1-32 characters ka rakho.' };
+      const description = (input.description ?? '').trim();
+      if (description.length > 160) return { ok: false, error: 'Description 160 characters se chhota rakho.' };
+      const bio = (input.bio ?? '').trim();
+      if (bio.length > 240) return { ok: false, error: 'Bio 240 characters se chhota rakho.' };
+      const icon = input.icon.trim() || '🧩';
+      const accent = input.accent.trim() || 'emerald';
+      const privacy: LayerPrivacy = input.privacy === 'khula' ? 'khula' : 'niji';
+      const handle = input.handle ? normalizeHandle(input.handle) : '';
+      if (handle && handle.length < 3) return { ok: false, error: 'Handle kam se kam 3 characters ka ho.' };
+      if ((previous.lifeModes ?? []).filter((mode) => mode.kind === 'custom').length >= 8) {
+        return { ok: false, error: 'Maximum 8 custom modes bana sakte ho.' };
+      }
+      const profileName = (input.profileName ?? '').trim() || name;
+      const preferences: LifeModePreferences = {
+        feedSort: input.preferences?.feedSort ?? 'foryou',
+        discovery: input.preferences?.discovery ?? (privacy === 'khula'),
+        showFollowerCount: input.preferences?.showFollowerCount ?? true,
+        discoveryInterests: input.preferences?.discoveryInterests ?? [],
+      };
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('create_life_mode', {
+          p_name: name,
+          p_icon: icon,
+          p_accent: accent,
+          p_description: description,
+          p_layer_name: profileName,
+          p_handle: handle || null,
+          p_bio: bio,
+          p_privacy: privacy === 'khula' ? 'public' : 'private',
+        });
+        if (error || !data) return { ok: false, error: friendlyDbError(error, 'Mode nahi ban paya. Dobara try karo.') };
+        const row = Array.isArray(data) ? data[0] : (data as Record<string, unknown>);
+        const modeId = row?.id ? String(row.id) : undefined;
+        if (modeId) {
+          await supabase.rpc('update_life_mode', {
+            p_mode_id: modeId,
+            p_name: null,
+            p_icon: null,
+            p_accent: null,
+            p_description: null,
+            p_preferences: preferences,
+          });
+        }
+        await refreshFromSupabase();
+        showToast(`${icon} ${name} mode ban gaya.`, 'success');
+        return { ok: true, modeId };
+      }
+
+      const usedHandles = new Set(previous.layers.map((layer) => layer.handle.toLowerCase()));
+      const sourceBase =
+        (previous.layers.find((layer) => layer.id === previous.activeLayerId)?.handle ?? previous.account.name)
+          .replace(/^@/, '')
+          .split('.')[0]
+          .replace(/[^a-z0-9]/g, '') || 'nova';
+      const nameSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 10) || 'mode';
+      let nextHandle = handle || normalizeHandle(`${sourceBase.slice(0, 18)}.${nameSlug}`);
+      let counter = 1;
+      while (usedHandles.has(nextHandle.toLowerCase()) && counter < 100) {
+        nextHandle = normalizeHandle(`${sourceBase.slice(0, 16)}.${nameSlug}${counter}`);
+        counter += 1;
+      }
+
+      const layerId = `layer-mode-${uid('m')}`;
+      const modeId = `mode-${uid('m')}`;
+      const gradient = accentGradient(accent);
+      const newLayer: Layer = {
+        id: layerId,
+        name: profileName,
+        handle: nextHandle,
+        bio: bio || `${name} mode profile`,
+        emoji: icon,
+        initials: initialsOf(profileName),
+        avatarGradient: gradient,
+        coverGradient: gradient,
+        followers: 0,
+        following: 0,
+        postsCount: 0,
+        privacy,
+        joinPolicy: privacy === 'khula' ? 'khula' : 'approval',
+        discoverable: privacy === 'khula' ? preferences.discovery !== false : false,
+        interests: [...(preferences.discoveryInterests ?? [])],
+        verifiedCampus: false,
+        isOwn: true,
+        tagline: privacy === 'khula' ? 'Custom mode · Public Profile' : 'Custom mode · Private Profile',
+        modeKind: 'custom',
+        modeId,
+      };
+      const newMode: LifeMode = {
+        id: modeId,
+        layerId,
+        kind: 'custom',
+        name,
+        icon,
+        accent,
+        description,
+        deactivated: false,
+        isDefault: false,
+        preferences,
+      };
+      setState((latest) =>
+        latest
+          ? {
+              ...latest,
+              layers: [newLayer, ...latest.layers],
+              lifeModes: [...(latest.lifeModes ?? []), newMode],
+            }
+          : latest,
+      );
+      showToast(`${icon} ${name} mode ban gaya.`, 'success');
+      return { ok: true, modeId };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const updateMode = useCallback(
+    async (modeId: string, input: UpdateModeInput): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
+      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
+
+      const nextName = input.name !== undefined ? input.name.trim() : undefined;
+      if (nextName !== undefined && (nextName.length < 1 || nextName.length > 32)) {
+        return { ok: false, error: 'Mode ka naam 1-32 characters ka rakho.' };
+      }
+      const nextDescription = input.description !== undefined ? input.description.trim() : undefined;
+      if (nextDescription !== undefined && nextDescription.length > 160) {
+        return { ok: false, error: 'Description 160 characters se chhota rakho.' };
+      }
+
+      const layerPatch: LayerPatch = {};
+      if (input.profileName !== undefined) layerPatch.name = input.profileName;
+      if (input.profileBio !== undefined) layerPatch.bio = input.profileBio;
+      if (input.handle !== undefined) layerPatch.handle = input.handle;
+      if (input.privacy !== undefined) layerPatch.privacy = input.privacy;
+      if (input.discoverable !== undefined) layerPatch.discoverable = input.discoverable;
+      if (Object.keys(layerPatch).length > 0) {
+        const result = await updateLayer(mode.layerId, layerPatch);
+        if (!result.ok) return result;
+      }
+
+      const nextIcon = input.icon !== undefined ? input.icon.trim() || mode.icon : null;
+      const nextAccent = input.accent !== undefined ? input.accent.trim() || mode.accent : null;
+      const prefsPatch = input.preferences ?? null;
+
+      if (useRemote()) {
+        const { error } = await supabase.rpc('update_life_mode', {
+          p_mode_id: modeId,
+          p_name: nextName ?? null,
+          p_icon: nextIcon,
+          p_accent: nextAccent,
+          p_description: nextDescription ?? null,
+          p_preferences: prefsPatch,
+        });
+        if (error) return { ok: false, error: friendlyDbError(error, 'Mode update nahi hua. Dobara try karo.') };
+        await refreshFromSupabase();
+      }
+
+      setState((latest) => {
+        if (!latest) return latest;
+        return {
+          ...latest,
+          lifeModes: (latest.lifeModes ?? []).map((item) =>
+            item.id === modeId
+              ? {
+                  ...item,
+                  name: nextName ?? item.name,
+                  icon: nextIcon ?? item.icon,
+                  accent: nextAccent ?? item.accent,
+                  description: nextDescription !== undefined ? nextDescription : item.description,
+                  preferences: prefsPatch ? { ...item.preferences, ...prefsPatch } : item.preferences,
+                }
+              : item,
+          ),
+        };
+      });
+      showToast('Mode update ho gaya.', 'success');
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast, updateLayer],
+  );
+
+  const setModePreferences = useCallback(
+    async (modeId: string, preferences: LifeModePreferences): Promise<void> => {
+      const previous = stateRef.current;
+      if (!previous) return;
+      const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
+      if (!mode) return;
+      setState((latest) =>
+        latest
+          ? {
+              ...latest,
+              lifeModes: (latest.lifeModes ?? []).map((item) =>
+                item.id === modeId ? { ...item, preferences: { ...item.preferences, ...preferences } } : item,
+              ),
+            }
+          : latest,
+      );
+      if (useRemote()) {
+        const { error } = await supabase.rpc('update_life_mode', {
+          p_mode_id: modeId,
+          p_name: null,
+          p_icon: null,
+          p_accent: null,
+          p_description: null,
+          p_preferences: preferences,
+        });
+        if (error) showToast(friendlyDbError(error, 'Mode preference save nahi hui.'), 'info');
+      }
+    },
+    [showToast],
+  );
+
+  const deactivateMode = useCallback(
+    async (modeId: string, deactivated = true): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
+      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
+      if (mode.kind !== 'custom') return { ok: false, error: 'Default modes ko deactivate nahi kar sakte.' };
+
+      if (useRemote()) {
+        const { error } = await supabase.rpc('deactivate_life_mode', { p_mode_id: modeId, p_deactivated: deactivated });
+        if (error) return { ok: false, error: friendlyDbError(error, 'Mode update nahi hua. Dobara try karo.') };
+        await refreshFromSupabase();
+      } else {
+        setState((latest) => {
+          if (!latest) return latest;
+          const nextModes = (latest.lifeModes ?? []).map((item) => (item.id === modeId ? { ...item, deactivated } : item));
+          let activeLayerId = latest.activeLayerId;
+          if (deactivated && activeLayerId === mode.layerId) {
+            const fallback =
+              nextModes.find((item) => item.kind === 'friends' && !item.deactivated) ??
+              nextModes.find((item) => item.kind !== 'secret' && !item.deactivated) ??
+              nextModes.find((item) => !item.deactivated);
+            if (fallback) activeLayerId = fallback.layerId;
+          }
+          return { ...latest, lifeModes: nextModes, activeLayerId };
+        });
+      }
+      showToast(
+        deactivated ? `${mode.icon} ${mode.name} mode deactivate ho gaya.` : `${mode.icon} ${mode.name} mode wapas on ho gaya.`,
+        'info',
+      );
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const deleteMode = useCallback(
+    async (modeId: string): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
+      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
+      if (mode.kind !== 'custom') return { ok: false, error: 'Default modes delete nahi kar sakte.' };
+
+      if (useRemote()) {
+        const { error } = await supabase.rpc('delete_life_mode', { p_mode_id: modeId });
+        if (error) return { ok: false, error: friendlyDbError(error, 'Mode delete nahi hua. Dobara try karo.') };
+        await refreshFromSupabase();
+      } else {
+        setState((latest) => {
+          if (!latest) return latest;
+          const nextModes = (latest.lifeModes ?? []).filter((item) => item.id !== modeId);
+          const fallback =
+            nextModes.find((item) => item.kind === 'friends' && !item.deactivated) ??
+            nextModes.find((item) => item.kind !== 'secret' && !item.deactivated) ??
+            nextModes.find((item) => !item.deactivated);
+          const activeLayerId = latest.activeLayerId === mode.layerId ? (fallback?.layerId ?? latest.activeLayerId) : latest.activeLayerId;
+          return {
+            ...latest,
+            lifeModes: nextModes,
+            activeLayerId,
+            layers: latest.layers.filter((layer) => layer.id !== mode.layerId),
+            posts: latest.posts.filter((post) => post.layerId !== mode.layerId),
+            stories: latest.stories.filter((story) => story.layerId !== mode.layerId),
+            conversations: latest.conversations.filter((item) => item.myLayerId !== mode.layerId),
+            circles: latest.circles.map((circle) => ({
+              ...circle,
+              members: circle.members.filter((member) => member.id !== mode.layerId),
+            })),
+            notifications: latest.notifications.filter((item) => item.recipientLayerId !== mode.layerId),
+          };
+        });
+      }
+      showToast(`${mode.icon} ${mode.name} mode aur uski saari content delete ho gayi.`, 'info');
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
+  const crossPost = useCallback(
+    async (postId: string, targetModeId: string): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      const post = previous.posts.find((item) => item.id === postId);
+      const targetMode = (previous.lifeModes ?? []).find((item) => item.id === targetModeId);
+      if (!post || !targetMode) return { ok: false, error: 'Post ya mode nahi mila.' };
+      if (post.audience === 'circle') return { ok: false, error: 'Circle-only Post doosre mode par share nahi ho sakti.' };
+      const sourceKind = modeKindOfLayer(previous.layers.find((layer) => layer.id === post.layerId), previous.lifeModes);
+      if (sourceKind === 'secret') return { ok: false, error: 'Secret mode ki content share nahi ho sakti.' };
+      if (targetMode.kind === 'secret') return { ok: false, error: 'Secret mode par named Post share nahi ho sakti.' };
+      if (targetMode.deactivated) return { ok: false, error: 'Target mode deactivate ho chuka hai.' };
+      if (targetMode.layerId === post.layerId) return { ok: false, error: 'Source aur target mode alag hone chahiye.' };
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('cross_post', {
+          p_post_id: postId,
+          p_target_layer_id: targetMode.layerId,
+          p_confirmed: true,
+        });
+        if (error || !data) return { ok: false, error: friendlyDbError(error, 'Cross-mode share nahi hua. Dobara try karo.') };
+        const newPost = mapPostRow(data, targetMode.layerId, false, false, []);
+        setState((latest) =>
+          latest
+            ? {
+                ...latest,
+                posts: [newPost, ...latest.posts.filter((item) => item.id !== newPost.id)],
+                layers: latest.layers.map((layer) =>
+                  layer.id === targetMode.layerId ? { ...layer, postsCount: layer.postsCount + 1 } : layer,
+                ),
+              }
+            : latest,
+        );
+        showToast(`Post ${targetMode.icon} ${targetMode.name} mode par share ho gayi.`, 'success');
+        return { ok: true };
+      }
+
+      const newPost: Post = {
+        ...post,
+        id: `post-${uid('share')}`,
+        layerId: targetMode.layerId,
+        createdAt: Date.now(),
+        audience: 'sathi',
+        circleId: undefined,
+        likes: 0,
+        likedByMe: false,
+        comments: [],
+        saved: false,
+        isOwn: true,
+        sharedFromPostId: postId,
+      };
+      setState((latest) =>
+        latest
+          ? {
+              ...latest,
+              posts: [newPost, ...latest.posts],
+              layers: latest.layers.map((layer) =>
+                layer.id === targetMode.layerId ? { ...layer, postsCount: layer.postsCount + 1 } : layer,
+              ),
+            }
+          : latest,
+      );
+      showToast(`Post ${targetMode.icon} ${targetMode.name} mode par share ho gayi.`, 'success');
+      return { ok: true };
+    },
+    [showToast],
+  );
+
+  const recordFeedSeen = useCallback((modeId: string, postIds: string[]) => {
+    if (!modeId || postIds.length === 0) return;
+    const previous = stateRef.current;
+    const existing = previous?.feedHistory?.[modeId] ?? [];
+    const seen = new Set(existing);
+    const merged = [...existing];
+    let changed = false;
+    for (const id of postIds) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        merged.push(id);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    const trimmed = merged.slice(-80);
+    setState((latest) => (latest ? { ...latest, feedHistory: { ...(latest.feedHistory ?? {}), [modeId]: trimmed } } : latest));
+  }, []);
+
   const followLayer = useCallback(
     async (layerId: string) => {
       const previous = stateRef.current;
@@ -583,9 +1484,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
       }
       const isFollowing = previous.followingLayerIds.includes(layerId);
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
+      if (!own) return;
+      if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
+        showToast('Secret mode se follow nahi kar sakte. Koi doosra mode on karo.', 'info');
+        return;
+      }
 
-      if (useRemote() && own) {
+      if (useRemote()) {
         if (isFollowing) {
           const { error } = await supabase.rpc('unfollow_layer', { p_layer_id: layerId, p_follower_layer_id: own.id });
           if (error) {
@@ -656,7 +1562,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!previous || previous.blockedLayerIds.includes(layerId)) return;
       const target = previous.layers.find((layer) => layer.id === layerId);
       if (!target || target.isOwn) return;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
 
       if (useRemote() && own) {
         void (async () => {
@@ -702,7 +1608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const previous = stateRef.current;
       if (!previous || !previous.blockedLayerIds.includes(layerId)) return;
       const target = previous.layers.find((layer) => layer.id === layerId);
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
 
       if (useRemote() && own) {
         void (async () => {
@@ -740,7 +1646,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const target = previous.layers.find((layer) => layer.id === layerId);
       if (!target || target.isOwn) return;
       const isMuted = previous.mutedLayerIds.includes(layerId);
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
 
       if (useRemote() && own) {
         void (async () => {
@@ -789,9 +1695,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (postId: string) => {
       const previous = stateRef.current;
       if (!previous) return;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
+      if (!own) return;
+      if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
+        showToast('Secret mode mein named Posts ke Likes nahi hote.', 'info');
+        return;
+      }
 
-      if (useRemote() && own) {
+      if (useRemote()) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_post_like', { p_post_id: postId, p_layer_id: own.id });
           if (error) {
@@ -834,8 +1745,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!clean) return false;
       const previous = stateRef.current;
       if (!previous) return false;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
       if (!own) return false;
+      if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
+        showToast('Secret mode mein named Posts par Comment nahi hota.', 'info');
+        return false;
+      }
 
       if (useRemote()) {
         const { data, error } = await supabase
@@ -866,7 +1781,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setState((prev) => {
         if (!prev) return prev;
-        const actor = prev.layers.find((layer) => layer.isOwn);
+        const actor = findActiveLayer(prev);
         if (!actor) return prev;
         const post = prev.posts.find((item) => item.id === postId);
         if (!post) return prev;
@@ -899,9 +1814,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (postId: string) => {
       const previous = stateRef.current;
       if (!previous) return;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
+      if (!own) return;
+      if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
+        showToast('Secret mode mein named Posts save nahi hote.', 'info');
+        return;
+      }
 
-      if (useRemote() && own) {
+      if (useRemote()) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_post_save', { p_post_id: postId, p_layer_id: own.id });
           if (error) {
@@ -941,9 +1861,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const previous = stateRef.current;
       if (!previous) return undefined;
-      const ownLayer = previous.layers.find((item) => item.isOwn);
+      const ownLayer = findActiveLayer(previous);
       if (!ownLayer) {
         showToast('Pehle apna Profile banao.', 'info');
+        return undefined;
+      }
+      const ownerKind = modeKindOfLayer(ownLayer, previous.lifeModes);
+      if (ownerKind === 'secret') {
+        showToast('Secret mode mein named Post nahi banti — Anonymous thread share karo.', 'info');
+        return undefined;
+      }
+      if (input.audience === 'circle' && ownerKind !== 'friends') {
+        showToast('Circle audience sirf Friends mode mein available hai.', 'info');
         return undefined;
       }
       if (input.audience === 'circle' && !previous.circles.some((circle) => circle.id === input.circleId)) {
@@ -984,7 +1913,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const id = `post-${uid('kissa')}`;
       setState((prev) => {
         if (!prev) return prev;
-        const layer = prev.layers.find((item) => item.isOwn);
+        const layer = findActiveLayer(prev);
         if (!layer) return prev;
         if (input.audience === 'circle' && !prev.circles.some((circle) => circle.id === input.circleId)) return prev;
         const newPost: Post = {
@@ -1027,8 +1956,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const previous = stateRef.current;
       if (!previous) return;
-      const ownLayer = previous.layers.find((item) => item.isOwn);
+      const ownLayer = findActiveLayer(previous);
       if (!ownLayer) return;
+      const ownerKind = modeKindOfLayer(ownLayer, previous.lifeModes);
+      if (ownerKind === 'secret') {
+        showToast('Secret mode mein named Story nahi banti.', 'info');
+        return;
+      }
+      if (input.audience === 'circle' && ownerKind !== 'friends') {
+        showToast('Circle audience sirf Friends mode mein available hai.', 'info');
+        return;
+      }
 
       if (useRemote()) {
         const { data, error } = await supabase.rpc('create_story', {
@@ -1054,7 +1992,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setState((prev) => {
         if (!prev) return prev;
-        const layer = prev.layers.find((item) => item.isOwn);
+        const layer = findActiveLayer(prev);
         if (!layer) return prev;
         const now = Date.now();
         const story: Story = {
@@ -1082,7 +2020,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!previous) return;
     const story = previous.stories.find((item) => item.id === storyId);
     if (!story) return;
-    const ownLayer = previous.layers.find((layer) => layer.isOwn);
+    const ownLayer = findActiveLayer(previous);
     if (ownLayer && story.layerId !== ownLayer.id) {
       if (useRemote()) {
         void supabase
@@ -1105,7 +2043,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const markAllStoriesSeen = useCallback(() => {
     const previous = stateRef.current;
     if (previous && useRemote()) {
-      const ownLayer = previous.layers.find((layer) => layer.isOwn);
+      const ownLayer = findActiveLayer(previous);
       if (ownLayer) {
         for (const story of previous.stories) {
           if (!story.seen && story.layerId !== ownLayer.id) {
@@ -1126,9 +2064,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!clean) return;
       const previous = stateRef.current;
       if (!previous) return;
-      const actor = previous.layers.find((layer) => layer.isOwn);
+      const actor = findActiveLayer(previous);
       const conversation = previous.conversations.find((item) => item.id === conversationId);
       if (!actor || !conversation || conversation.request) return;
+      const ownerLayerId = conversation.myLayerId;
+      if (ownerLayerId && ownerLayerId !== actor.id) {
+        showToast('Ye chat doosre mode se hai. Pehle wahi mode on karo.', 'info');
+        return;
+      }
+      if (modeKindOfLayer(actor, previous.lifeModes) === 'secret') {
+        showToast('Secret mode mein named Chat nahi hoti — Anonymous use karo.', 'info');
+        return;
+      }
 
       if (useRemote()) {
         void (async () => {
@@ -1176,7 +2123,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       setState((prev) => {
         if (!prev) return prev;
-        const me = prev.layers.find((layer) => layer.isOwn);
+        const me = findActiveLayer(prev);
         const current = prev.conversations.find((item) => item.id === conversationId);
         if (!me || !current || current.request) return prev;
         return {
@@ -1220,8 +2167,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       };
     });
     if (useRemote()) {
-      const own = previous.layers.find((layer) => layer.isOwn);
-      if (own) void supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId, p_layer_id: own.id });
+      const own = findActiveLayer(previous);
+      if (own && (!conversation.myLayerId || conversation.myLayerId === own.id)) {
+        void supabase.rpc('mark_conversation_read', { p_conversation_id: conversationId, p_layer_id: own.id });
+      }
     }
   }, []);
 
@@ -1231,6 +2180,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!previous) return;
       const conversation = previous.conversations.find((item) => item.id === conversationId);
       if (!conversation) return;
+      const modeOwn = findActiveLayer(previous);
+      if (conversation.myLayerId && modeOwn && conversation.myLayerId !== modeOwn.id) {
+        showToast('Ye Message Request doosre mode ki hai. Pehle wahi mode on karo.', 'info');
+        return;
+      }
       const applyLocal = () => {
         setState((latest) => {
           if (!latest) return latest;
@@ -1245,7 +2199,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       };
 
       if (useRemote()) {
-        const own = previous.layers.find((layer) => layer.isOwn);
+        const own = modeOwn;
         if (!own) return;
         void (async () => {
           const { error } = await supabase.rpc('respond_message_request', {
@@ -1270,6 +2224,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (conversationId: string) => {
       const previous = stateRef.current;
       if (!previous) return;
+      const conversation = previous.conversations.find((item) => item.id === conversationId);
+      if (!conversation) return;
+      const modeOwn = findActiveLayer(previous);
+      if (conversation.myLayerId && modeOwn && conversation.myLayerId !== modeOwn.id) {
+        showToast('Ye Message Request doosre mode ki hai. Pehle wahi mode on karo.', 'info');
+        return;
+      }
       const applyLocal = () => {
         setState((latest) => {
           if (!latest) return latest;
@@ -1279,7 +2240,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       };
 
       if (useRemote()) {
-        const own = previous.layers.find((layer) => layer.isOwn);
+        const own = modeOwn;
         if (!own) return;
         void (async () => {
           const { error } = await supabase.rpc('respond_message_request', {
@@ -1306,10 +2267,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!previous) return undefined;
       const layer = previous.layers.find((item) => item.id === layerId && !item.isOwn);
       if (!layer) return undefined;
-      const existing = previous.conversations.find((item) => item.kind === 'dm' && item.layerId === layerId && !item.request);
-      if (existing) return existing.id;
-      const own = previous.layers.find((item) => item.isOwn);
+      const own = findActiveLayer(previous);
       if (!own) return undefined;
+      if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
+        showToast('Secret mode se named Chat shuru nahi kar sakte. Koi doosra mode on karo.', 'info');
+        return undefined;
+      }
+      const existing = previous.conversations.find(
+        (item) => item.kind === 'dm' && item.layerId === layerId && item.myLayerId === own.id && !item.request,
+      );
+      if (existing) return existing.id;
 
       if (useRemote()) {
         const { data, error } = await supabase.rpc('start_chat', {
@@ -1342,6 +2309,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         kind: 'dm',
         title: layer.name,
         layerId: layer.id,
+        myLayerId: own.id,
         avatarGradient: layer.avatarGradient,
         request: false,
         unread: 0,
@@ -1365,8 +2333,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const previous = stateRef.current;
       if (!previous) return undefined;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
       if (!own) return undefined;
+      if (modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
+        showToast('Anonymous discussions sirf Secret mode mein hoti hain. Pehle Secret mode on karo.', 'info');
+        return undefined;
+      }
 
       if (useRemote()) {
         const { data, error } = await supabase.rpc('create_anonymous_thread', {
@@ -1420,8 +2392,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!previous) return;
       const thread = previous.threads.find((item) => item.id === threadId);
       if (!thread) return;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
       if (!own) return;
+      if (modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
+        showToast('Anonymous reply sirf Secret mode mein hota hai. Pehle Secret mode on karo.', 'info');
+        return;
+      }
 
       if (useRemote()) {
         void (async () => {
@@ -1491,9 +2467,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (threadId: string) => {
       const previous = stateRef.current;
       if (!previous) return;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
+      if (!own || modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
+        showToast('Anonymous votes sirf Secret mode mein hote hain. Pehle Secret mode on karo.', 'info');
+        return;
+      }
 
-      if (useRemote() && own) {
+      if (useRemote()) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_thread_vote', { p_thread_id: threadId, p_layer_id: own.id });
           if (error) {
@@ -1535,9 +2515,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (threadId: string, replyId: string) => {
       const previous = stateRef.current;
       if (!previous) return;
-      const own = previous.layers.find((layer) => layer.isOwn);
+      const own = findActiveLayer(previous);
+      if (!own || modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
+        showToast('Anonymous votes sirf Secret mode mein hote hain. Pehle Secret mode on karo.', 'info');
+        return;
+      }
 
-      if (useRemote() && own) {
+      if (useRemote()) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_reply_vote', { p_reply_id: replyId, p_layer_id: own.id });
           if (error) {
@@ -1598,9 +2582,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const previous = stateRef.current;
       if (!previous) return undefined;
-      const ownerLayer = previous.layers.find((layer) => layer.isOwn && layer.isDefault) ?? previous.layers.find((layer) => layer.isOwn);
+      const ownerLayer = findActiveLayer(previous);
       if (!ownerLayer) {
         showToast('Circle banane ke liye pehle Profile chahiye.', 'info');
+        return undefined;
+      }
+      if (modeKindOfLayer(ownerLayer, previous.lifeModes) !== 'friends') {
+        showToast('Circles sirf Friends mode mein bante hain. Pehle Friends mode on karo.', 'info');
         return undefined;
       }
 
@@ -1632,7 +2620,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const id = `circle-${uid('apna')}`;
       setState((prev) => {
         if (!prev) return prev;
-        const currentOwner = prev.layers.find((layer) => layer.isOwn && layer.isDefault) ?? prev.layers.find((layer) => layer.isOwn);
+        const currentOwner = findActiveLayer(prev);
         if (!currentOwner) return prev;
         const ownerMember = {
           id: currentOwner.id,
@@ -1668,6 +2656,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           kind: 'circle',
           title: name,
           circleId: id,
+          myLayerId: currentOwner.id,
           emoji: circle.emoji,
           avatarGradient: circle.gradient,
           request: false,
@@ -1898,6 +2887,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signedIn,
       backend: mode,
       activeLayer,
+      activeMode,
       toast,
       showToast,
       dismissToast,
@@ -1907,7 +2897,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logout,
       deleteAccount,
       completeOnboarding,
+      pendingSignup,
+      resendVerificationEmail,
+      completePendingOnboarding,
+      cancelPendingSignup,
       updateLayer,
+      switchMode,
+      createMode,
+      updateMode,
+      setModePreferences,
+      deactivateMode,
+      deleteMode,
+      crossPost,
+      recordFeedSeen,
       followLayer,
       blockLayer,
       unblockLayer,
@@ -1941,6 +2943,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signedIn,
       mode,
       activeLayer,
+      activeMode,
       toast,
       showToast,
       dismissToast,
@@ -1950,7 +2953,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       logout,
       deleteAccount,
       completeOnboarding,
+      pendingSignup,
+      resendVerificationEmail,
+      completePendingOnboarding,
+      cancelPendingSignup,
       updateLayer,
+      switchMode,
+      createMode,
+      updateMode,
+      setModePreferences,
+      deactivateMode,
+      deleteMode,
+      crossPost,
+      recordFeedSeen,
       followLayer,
       blockLayer,
       unblockLayer,

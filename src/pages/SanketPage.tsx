@@ -18,6 +18,7 @@ import { useApp } from '../store/AppContext';
 import { EmptyState } from '../components/ui/EmptyState';
 import { cn, timeAgo } from '../lib/utils';
 import type { AppNotification, NotificationType } from '../types';
+import { MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
 
 type SanketFilter = 'sab' | 'unread' | 'dil' | 'boli' | 'sathi' | 'charcha' | 'nijta' | 'kissa';
 
@@ -31,16 +32,23 @@ const TYPE_META: Record<NotificationType, { label: string; icon: ReactNode; tone
 };
 
 export function SanketPage() {
-  const { state, markNotificationRead, markAllNotificationsRead } = useApp();
+  const { state, activeLayer, activeMode, markNotificationRead, markAllNotificationsRead } = useApp();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<SanketFilter>('sab');
 
   const notifications = useMemo(() => {
-    if (!state) return [];
-    return [...state.notifications].sort((a, b) => b.createdAt - a.createdAt);
-  }, [state]);
+    if (!state || !activeLayer) return [];
+    // Mode-scoped notifications only appear in the mode whose identity received them.
+    return state.notifications
+      .filter((item) => !item.recipientLayerId || item.recipientLayerId === activeLayer.id)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }, [state, activeLayer]);
 
-  if (!state) return null;
+  if (!state || !activeLayer) return null;
+
+  const modeKind = activeMode?.kind ?? 'friends';
+  const modeMeta = modeAccent(activeMode?.accent);
+  const modeKindMeta = MODE_KIND_META[modeKind] ?? MODE_KIND_META.custom;
 
   const unread = notifications.filter((item) => !item.read);
   const countByType = (type: NotificationType) => notifications.filter((item) => item.type === type).length;
@@ -68,12 +76,13 @@ export function SanketPage() {
       const post = state.posts.find((item) => item.id === notification.postId);
       if (post) {
         const postLayer = state.layers.find((item) => item.id === post.layerId);
-        if (postLayer) return `/roop/${postLayer.handle.replace('@', '')}`;
+        if (postLayer && postLayer.id === activeLayer.id) return '/';
+        return '/';
       }
       return '/';
     }
-    if (notification.type === 'nijta') return '/nijta';
     if (notification.type === 'charcha') return '/gumnaam';
+    if (notification.type === 'nijta') return '/nijta';
     if (notification.type === 'kissa') return layer ? `/roop/${layer.handle.replace('@', '')}` : '/roop';
     if (layer) return `/roop/${layer.handle.replace('@', '')}`;
     return '/';
@@ -98,14 +107,23 @@ export function SanketPage() {
         <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-sky/10 blur-3xl" />
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-soft">
-              <Bell className="size-3" /> Notifications
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-soft">
+                <Bell className="size-3" /> Notifications
+              </span>
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold', modeMeta.border, modeMeta.chip)}>
+                <span className={cn('grid size-4 place-items-center rounded bg-gradient-to-br text-[9px]', accentGradient(activeMode?.accent))}>
+                  {activeMode?.icon ?? '🌙'}
+                </span>
+                {activeMode?.name ?? 'Friends'} · {modeKindMeta.label} mode
+              </span>
+            </div>
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
               Aapki <span className="text-gradient">Notifications.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Naye Like, Comments, Follow requests, Anonymous discussions aur Privacy alerts — sab ek jagah. Kisi bhi notification par tap karke seedha wahan jao.
+              Naye Like, Comments, Follow requests, Anonymous discussions aur Privacy alerts — sab ek jagah. Ye list sirf{' '}
+              <span className="font-semibold text-cream">{activeMode?.name ?? 'active'} mode</span> ki identity ke notifications dikhati hai — doosre modes ki private information yahan nahi aati.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
