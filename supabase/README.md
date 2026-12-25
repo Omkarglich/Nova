@@ -52,9 +52,18 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
 
 ## Signup email verification
 
-The signup UI sends an email verification link before creating the NOVA
-Profile (`complete_onboarding` only runs after verification). For production
-delivery and strict server-side enforcement:
+**Current development status:** email verification is paused while the rest of
+NOVA is being built. `EMAIL_VERIFICATION_ENABLED` in
+`src/lib/signupVerification.ts` is `false`, so signup skips the email step and
+creates the NOVA Profile immediately. Keep **Confirm email** OFF in Supabase
+(Authentication -> Sign In / Providers -> Email) while it is paused;
+otherwise signup shows a clear error asking you to turn it off.
+
+The full flow is kept in the code and turns back on by setting
+`EMAIL_VERIFICATION_ENABLED = true`. When enabled, the signup UI sends an email
+verification link before creating the NOVA Profile (`complete_onboarding` only
+runs after verification). For production delivery and strict server-side
+enforcement:
 
 1. **Authentication -> Sign In / Providers -> Email -> Confirm email** ON.
 2. **Authentication -> URL Configuration:** Site URL = app origin, and add the

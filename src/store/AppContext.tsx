@@ -33,6 +33,7 @@ import {
   buildVerificationRedirectUrl,
   callbackMatchesPending,
   clearPendingSignup,
+  EMAIL_VERIFICATION_ENABLED,
   makeSignupNonce,
   readAuthCallback,
   readPendingSignup,
@@ -482,7 +483,10 @@ function createFreshState(input: OnboardingInput): NovaState {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(loadPersisted, []);
-  const initialPending = useMemo(readPendingSignup, []);
+  const initialPending = useMemo(
+    () => (EMAIL_VERIFICATION_ENABLED ? readPendingSignup() : null),
+    [],
+  );
   const [state, setState] = useState<NovaState | null>(initial.state);
   const [signedIn, setSignedIn] = useState(initial.signedIn);
   const [pendingSignup, setPendingSignup] = useState<PendingSignup | null>(initialPending);
@@ -583,6 +587,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
+  const saveOnboardingProfile = useCallback(
+    async (draft: SignupDraft, successMessage: string): Promise<OnboardingResult> => {
+      const { error } = await supabase.rpc('complete_onboarding', {
+        p_name: draft.name,
+        p_college: draft.college,
+        p_layer_name: (draft.layerName?.trim() || draft.name).slice(0, 60),
+        p_handle: normalizeHandle(draft.handle) || '@mera.profile',
+        p_bio: draft.bio,
+        p_privacy: draft.privacy === 'khula' ? 'public' : 'private',
+        p_interests: draft.interests,
+        p_email: draft.email || null,
+      });
+      if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding complete nahi hua. Dobara try karo.') };
+
+      const result = await refreshFromSupabase();
+      if (!result.state) return { ok: false, error: result.error ?? 'Profile load nahi hua. Dobara try karo.' };
+      clearPendingSignup();
+      setPendingSignup(null);
+      showToast(successMessage, 'success');
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
   const completePendingOnboarding = useCallback(
     async (draftOverride?: SignupDraft, passwordOverride?: string): Promise<ActionResult> => {
       if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
@@ -640,26 +668,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const verifiedPending = savePendingSignup(draft, pending.method, pending.nonce, true);
       setPendingSignup(verifiedPending);
 
-      const { error } = await supabase.rpc('complete_onboarding', {
-        p_name: draft.name,
-        p_college: draft.college,
-        p_layer_name: (draft.layerName?.trim() || draft.name).slice(0, 60),
-        p_handle: normalizeHandle(draft.handle) || '@mera.profile',
-        p_bio: draft.bio,
-        p_privacy: draft.privacy === 'khula' ? 'public' : 'private',
-        p_interests: draft.interests,
-        p_email: draft.email || null,
-      });
-      if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding complete nahi hua. Dobara try karo.') };
-
-      const result = await refreshFromSupabase();
-      if (!result.state) return { ok: false, error: result.error ?? 'Profile load nahi hua. Dobara try karo.' };
-      clearPendingSignup();
-      setPendingSignup(null);
-      showToast('Email verify ho gaya — swagat hai NOVA par! ✨', 'success');
-      return { ok: true };
+      return saveOnboardingProfile(draft, 'Email verify ho gaya — swagat hai NOVA par! ✨');
     },
-    [refreshFromSupabase, showToast],
+    [saveOnboardingProfile],
   );
 
   const resendVerificationEmail = useCallback(async (): Promise<ActionResult> => {
@@ -725,9 +736,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Also detect email-verification callbacks so a pending signup can be marked verified.
   useEffect(() => {
     const callback = readAuthCallback();
-    const storedPending = readPendingSignup();
-    if (storedPending && !storedPending.verified && callbackMatchesPending(storedPending, callback)) {
-      setPendingSignup(savePendingSignup(storedPending.draft, storedPending.method, storedPending.nonce, true));
+    if (EMAIL_VERIFICATION_ENABLED) {
+      const storedPending = readPendingSignup();
+      if (storedPending && !storedPending.verified && callbackMatchesPending(storedPending, callback)) {
+        setPendingSignup(savePendingSignup(storedPending.draft, storedPending.method, storedPending.nonce, true));
+      }
+    } else {
+      clearPendingSignup();
     }
     if (!isSupabaseConfigured) return;
     let cancelled = false;
@@ -736,33 +751,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const { data } = await supabase.auth.getSession();
         if (cancelled) return;
         if (data.session) {
-          // Cross-device/cleared-storage recovery: rebuild the draft from signup metadata
-          // once the email verification link has been opened.
-          let pendingNow = readPendingSignup();
-          if (!pendingNow && callback.verified) {
-            const { data: userData } = await supabase.auth.getUser();
-            if (cancelled) return;
-            const metadata = userData.user?.user_metadata as Record<string, unknown> | undefined;
-            const draft = sanitizeSignupDraft(metadata?.nova_onboarding_draft);
-            if (draft) {
-              const saved = savePendingSignup(
-                draft,
-                callback.type === 'signup' ? 'confirm' : 'magiclink',
-                callback.nonce ?? makeSignupNonce(),
-                true,
-              );
-              setPendingSignup(saved);
-              pendingNow = saved;
+          if (EMAIL_VERIFICATION_ENABLED) {
+            // Cross-device/cleared-storage recovery: rebuild the draft from signup metadata
+            // once the email verification link has been opened.
+            let pendingNow = readPendingSignup();
+            if (!pendingNow && callback.verified) {
+              const { data: userData } = await supabase.auth.getUser();
+              if (cancelled) return;
+              const metadata = userData.user?.user_metadata as Record<string, unknown> | undefined;
+              const draft = sanitizeSignupDraft(metadata?.nova_onboarding_draft);
+              if (draft) {
+                const saved = savePendingSignup(
+                  draft,
+                  callback.type === 'signup' ? 'confirm' : 'magiclink',
+                  callback.nonce ?? makeSignupNonce(),
+                  true,
+                );
+                setPendingSignup(saved);
+                pendingNow = saved;
+              }
             }
+            void pendingNow;
           }
-          void pendingNow;
           const result = await hydrateNovaState();
           if (cancelled) return;
           if (result.state) {
             setMode('supabase');
             setState(result.state);
             setSignedIn(true);
-            if (readPendingSignup()) {
+            if (EMAIL_VERIFICATION_ENABLED && readPendingSignup()) {
               clearPendingSignup();
               setPendingSignup(null);
             }
@@ -897,8 +914,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const draft = toSignupDraft(input);
       const callback = readAuthCallback();
       try {
-        const existingPending = readPendingSignup();
+        const existingPending = EMAIL_VERIFICATION_ENABLED ? readPendingSignup() : null;
         if (
+          EMAIL_VERIFICATION_ENABLED &&
           existingPending &&
           existingPending.draft.email.toLowerCase() === email.toLowerCase() &&
           (existingPending.verified || callbackMatchesPending(existingPending, callback))
@@ -928,6 +946,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
             if (!existing.needsOnboarding && existing.error) {
               return { ok: false, error: existing.error };
+            }
+            if (!EMAIL_VERIFICATION_ENABLED) {
+              return await saveOnboardingProfile(draft, 'Swagat hai NOVA par! Aapka Profile ready hai ✨');
             }
             const nonce =
               existingPending && existingPending.draft.email.toLowerCase() === email.toLowerCase()
@@ -963,6 +984,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (error) return { ok: false, error: friendlyAuthError(error.message) };
 
         if (data.session) {
+          if (!EMAIL_VERIFICATION_ENABLED) {
+            // Confirm email is OFF during development: the session is ready, so
+            // create the NOVA Profile immediately without any email-link step.
+            return await saveOnboardingProfile(draft, 'Swagat hai NOVA par! Aapka Profile ready hai ✨');
+          }
           // Confirm-email is OFF on this Supabase project (autoconfirm). Still verify the inbox
           // with a one-time email link before creating the NOVA profile.
           const saved = savePendingSignup(draft, 'magiclink', nonce, false);
@@ -983,6 +1009,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const retry = await supabase.auth.signInWithPassword({ email, password });
           if (retry.error || !retry.data.session) {
             if (retry.error && /email not confirmed/i.test(retry.error.message)) {
+              if (!EMAIL_VERIFICATION_ENABLED) {
+                return {
+                  ok: false,
+                  error:
+                    'Supabase mein Confirm email ON hai. Abhi email verification off rakhna hai, to Supabase Dashboard → Authentication → Sign In / Providers → Email → Confirm email OFF karo, phir signup karo.',
+                };
+              }
               const saved = savePendingSignup(draft, 'confirm', nonce, false);
               setPendingSignup(saved);
               const sent = await sendPendingVerificationEmail(saved);
@@ -999,11 +1032,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
             showToast(`Wapas swagat, ${existing.state.account.name.split(' ')[0]}! ✨`, 'success');
             return { ok: true };
           }
+          if (!EMAIL_VERIFICATION_ENABLED) {
+            return await saveOnboardingProfile(draft, 'Swagat hai NOVA par! Aapka Profile ready hai ✨');
+          }
           const saved = savePendingSignup(draft, 'magiclink', nonce, false);
           setPendingSignup(saved);
           const sent = await sendPendingVerificationEmail(saved);
           if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email nahi bhej paye.' };
           return { ok: true, verificationRequired: true, email, method: 'magiclink' };
+        }
+
+        if (!EMAIL_VERIFICATION_ENABLED) {
+          return {
+            ok: false,
+            error:
+              'Supabase mein Confirm email ON hai. Abhi email verification off rakhna hai, to Supabase Dashboard → Authentication → Sign In / Providers → Email → Confirm email OFF karo, phir signup karo.',
+          };
         }
 
         // New signup with Confirm-email ON: Supabase has already sent the confirmation link.
@@ -1015,7 +1059,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: error instanceof Error ? error.message : 'Kuch galat ho gaya. Dobara try karo.' };
       }
     },
-    [completePendingOnboarding, refreshFromSupabase, sendPendingVerificationEmail, showToast],
+    [
+      completePendingOnboarding,
+      refreshFromSupabase,
+      saveOnboardingProfile,
+      sendPendingVerificationEmail,
+      showToast,
+    ],
   );
 
   const updateLayer = useCallback(

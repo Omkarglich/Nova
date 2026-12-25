@@ -25,6 +25,7 @@ import { Logo } from '../components/ui/Logo';
 import { Avatar } from '../components/ui/Avatar';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
 import { IMAGES } from '../data/seed';
+import { EMAIL_VERIFICATION_ENABLED } from '../lib/signupVerification';
 import { cn } from '../lib/utils';
 
 const FEATURES = [
@@ -39,7 +40,7 @@ const FEATURES = [
 
 export function Landing() {
   const { state, startDemo, resumeSession, login, backend, pendingSignup } = useApp();
-  const [onboarding, setOnboarding] = useState(() => Boolean(pendingSignup));
+  const [onboarding, setOnboarding] = useState(() => EMAIL_VERIFICATION_ENABLED && Boolean(pendingSignup));
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -50,7 +51,7 @@ export function Landing() {
   const remoteReady = isSupabaseConfigured;
 
   useEffect(() => {
-    if (pendingSignup) setOnboarding(true);
+    if (EMAIL_VERIFICATION_ENABLED && pendingSignup) setOnboarding(true);
   }, [pendingSignup]);
 
   const openLogin = () => {
@@ -215,10 +216,12 @@ export function Landing() {
               {hasSavedAccount
                 ? 'Aapka pichhla session is browser mein safe hai.'
                 : remoteReady && backend === 'supabase'
-                  ? 'Naya account Supabase par banta hai — pehle email verify karo, phir data sirf aapke private account ka.'
+                  ? EMAIL_VERIFICATION_ENABLED
+                    ? 'Naya account Supabase par banta hai — pehle email verify karo, phir data sirf aapke private account ka.'
+                    : 'Naya account Supabase par banta hai — data sirf aapke private account ka.'
                   : 'Demo mein sab kuch aapke browser mein hi rehta hai. Koi signup nahi, koi data upload nahi.'}
             </p>
-            {pendingSignup && !onboarding && (
+            {EMAIL_VERIFICATION_ENABLED && pendingSignup && !onboarding && (
               <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-sky-400/20 bg-sky-400/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2.5">
                   <MailCheck className="mt-0.5 size-4 shrink-0 text-sky-300" />

@@ -32,6 +32,16 @@ export interface AuthCallbackInfo {
 
 const PENDING_KEY = 'nova-pending-signup-v1';
 
+/**
+ * Development switch: email verification is paused while the rest of NOVA is
+ * being built. While false, Supabase Confirm email must stay OFF (Sign In /
+ * Providers → Email) so signUp returns a session immediately and no email is
+ * sent. Set this to true (and enable Confirm email + custom SMTP in Supabase
+ * Auth) when email verification should be required again. The whole
+ * verification flow below is kept intact for that switch.
+ */
+export const EMAIL_VERIFICATION_ENABLED = false;
+
 export function toSignupDraft(input: OnboardingInput): SignupDraft {
   return {
     name: input.name.trim(),

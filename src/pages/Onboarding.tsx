@@ -21,7 +21,11 @@ import { SEED_PUBLIC_LAYERS } from '../data/seed';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { cn, initialsOf, normalizeHandle } from '../lib/utils';
 import type { LayerPrivacy } from '../types';
-import type { SignupDraft, VerificationMethod } from '../lib/signupVerification';
+import {
+  EMAIL_VERIFICATION_ENABLED,
+  type SignupDraft,
+  type VerificationMethod,
+} from '../lib/signupVerification';
 
 const STEPS = [
   { id: 1, title: 'Account', hint: 'Aap kaun ho' },
@@ -70,6 +74,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
   );
 
   const editingPending = Boolean(pendingSignup);
+  const visibleSteps = EMAIL_VERIFICATION_ENABLED ? STEPS : STEPS.slice(0, 3);
   const college = collegeChoice === CUSTOM_COLLEGE ? customCollege.trim() : collegeChoice;
   const effectiveHandle = useMemo(() => {
     const source = handleTouched ? handle : layerName || name.split(' ')[0] || 'mera.profile';
@@ -245,7 +250,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
             </p>
 
             <div className="mt-8 space-y-3">
-              {STEPS.map((item) => {
+              {visibleSteps.map((item) => {
                 const active = step === item.id;
                 const done = step > item.id;
                 return (
@@ -283,12 +288,12 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
 
           <section className="glass-strong relative mx-auto w-full max-w-xl overflow-hidden rounded-[30px] border border-white/10 p-5 shadow-[0_36px_100px_-30px_rgba(0,0,0,0.9)] sm:p-7">
             <div className="mb-5 flex items-center gap-2 lg:hidden">
-              {STEPS.map((item) => (
+              {visibleSteps.map((item) => (
                 <span key={item.id} className={cn('h-1.5 flex-1 rounded-full', step >= item.id ? 'bg-primary' : 'bg-white/10')} />
               ))}
             </div>
             <div className="hidden items-center gap-2 lg:flex">
-              {STEPS.map((item) => (
+              {visibleSteps.map((item) => (
                 <span key={item.id} className={cn('h-1.5 flex-1 rounded-full', step >= item.id ? 'bg-primary' : 'bg-white/10')} />
               ))}
             </div>
@@ -322,7 +327,9 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         {editingPending
                           ? 'Email verification se juda hai, isliye abhi badal nahi sakte. Badalna ho to “Email galat hai? Wapas badlo” dabao.'
                           : isSupabaseConfigured
-                            ? 'Isi email par verification link aayega. College email se baad mein “Campus Verified” badge mil sakta hai.'
+                            ? EMAIL_VERIFICATION_ENABLED
+                              ? 'Isi email par verification link aayega. College email se baad mein “Campus Verified” badge mil sakta hai.'
+                              : 'Isi email se NOVA login hoga. Email verification abhi off hai — profile turant ban jayega.'
                             : 'College email se baad mein “Campus Verified” badge mil sakta hai. Demo mode mein email verify nahi hota.'}
                       </p>
                     </Field>
@@ -351,7 +358,11 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           </Field>
                         </div>
                         <p className="flex items-center gap-1.5 text-[11px] text-muted">
-                          <ShieldCheck className="size-3.5 text-emerald-300" /> Signup ke baad isi email par verification link aayega. Password sirf Supabase Auth ke paas safe rehta hai.
+                          <ShieldCheck className="size-3.5 text-emerald-300" />{' '}
+                          {EMAIL_VERIFICATION_ENABLED
+                            ? 'Signup ke baad isi email par verification link aayega.'
+                            : 'Email verification abhi off hai — signup ke turant baad Profile ban jayega.'}{' '}
+                          Password sirf Supabase Auth ke paas safe rehta hai.
                         </p>
                       </>
                     )}
@@ -538,7 +549,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                 </div>
               )}
 
-              {step === 4 && (
+              {EMAIL_VERIFICATION_ENABLED && step === 4 && (
                 <div className="animate-fade-up">
                   {pendingVerified ? (
                     <>
