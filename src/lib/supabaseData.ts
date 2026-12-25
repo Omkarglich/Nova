@@ -708,8 +708,13 @@ export function friendlyAuthError(message: string | undefined) {
   if (/email not confirmed/i.test(text)) return 'Pehle apna email verify karo, phir login karo.';
   if (/user already registered|already been registered/i.test(text)) return 'Ye email pehle se registered hai — “Login” karo.';
   if (/password should be at least|password.*6/i.test(text)) return 'Password kam se kam 6 characters ka rakho.';
-  if (/unable to validate email|invalid email/i.test(text)) return 'Sahi email address likho — jaise aarav@college.edu.';
+  if (/unable to validate email|invalid email|email address .* is invalid/i.test(text)) {
+    return 'Sahi email address likho — jaise aarav@college.edu.';
+  }
   if (/rate limit|too many/i.test(text)) return 'Bahut zyada try ho gaye. Thodi der baad try karo.';
+  if (/error sending|smtp|email address not authorized/i.test(text)) {
+    return 'Verification email nahi bhej paya. Supabase SMTP settings check karo ya thodi der baad try karo.';
+  }
   if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return 'Supabase se connect nahi ho paya. Internet check karo.';
   return text || 'Kuch galat ho gaya. Dobara try karo.';
 }
