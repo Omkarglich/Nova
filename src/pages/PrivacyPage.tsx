@@ -33,6 +33,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { AccountSettings } from '../components/AccountSettings';
 import { AppLockSettings } from '../components/AppLockSettings';
+import { NotificationSettings } from '../components/NotificationSettings';
 import {
   calculatePrivacyScore,
   cn,
@@ -488,6 +489,7 @@ export function PrivacyPage() {
 
             <AccountSettings />
             <AppLockSettings />
+            <NotificationSettings />
           </div>
 
           <aside className="space-y-4">

@@ -21,6 +21,7 @@ import type {
   LifeMode,
   LifeModePreferences,
   Message,
+  ModerationAction,
   NovaState,
   OnboardingInput,
   Post,
@@ -54,11 +55,15 @@ import {
   clearAppLockConfig,
   createAppLockConfig,
   readAppLockConfig,
+  registerAppLockPasskey,
+  removeAppLockPasskey,
   saveAppLockOptions,
   toPublicAppLock,
+  verifyAppLockPasskey,
   verifyAppLockPin,
   type AppLockPublicSettings,
 } from '../lib/appLock';
+import { disableDeviceNotifications, showDeviceNotification } from '../lib/push';
 import {
   consentPurposeToDb,
   friendlyAuthError,
@@ -236,7 +241,7 @@ export interface AppContextValue {
   addComment: (postId: string, text: string) => Promise<boolean>;
   toggleSave: (postId: string) => void;
   createPost: (input: CreatePostInput) => Promise<string | undefined>;
-  createStory: (input: CreateStoryInput) => Promise<void>;
+  createStory: (input: CreateStoryInput) => Promise<boolean>;
   markStorySeen: (storyId: string) => void;
   markAllStoriesSeen: () => void;
   sendMessage: (conversationId: string, text: string) => void;
@@ -259,13 +264,17 @@ export interface AppContextValue {
   openReport: (target: ReportTarget) => void;
   closeReport: () => void;
   createReport: (input: CreateReportInput) => Promise<ActionResult>;
+  reviewReport: (reportId: string, action: ModerationAction, note?: string) => Promise<ActionResult>;
   appLock: AppLockPublicSettings | null;
   isLocked: boolean;
   lockApp: () => void;
   unlockApp: (pin: string) => Promise<ActionResult>;
+  unlockAppWithPasskey: () => Promise<ActionResult>;
   enableAppLock: (pin: string, options?: AppLockOptions) => Promise<ActionResult>;
   updateAppLockOptions: (options: AppLockOptions) => Promise<ActionResult>;
   disableAppLock: (pin: string) => Promise<ActionResult>;
+  enableAppLockPasskey: () => Promise<ActionResult>;
+  disableAppLockPasskey: () => Promise<ActionResult>;
   passwordRecovery: boolean;
   dismissPasswordRecovery: () => void;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
@@ -723,6 +732,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (latest.notifications.some((item) => item.id === id)) return latest;
             return { ...latest, notifications: [next, ...latest.notifications] };
           });
+          // Device notification (PWA / SW) while NOVA is open in a tab/app.
+          // Lock-screen previews follow the Privacy setting.
+          const preview = stateRef.current?.privacy.notificationPreview === true;
+          void showDeviceNotification(
+            preview ? next.title : 'NOVA',
+            preview ? next.body : 'Nayi notification aayi hai. Kholkar dekho.',
+            { url: '/sanket', tag: next.id },
+          );
         },
       )
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations' }, (payload) => {
@@ -748,6 +765,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_members' }, (payload) => {
         const row = payload.new as Record<string, unknown>;
         if (String(row.layer_id ?? '') === layerId) scheduleRealtimeRefresh();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () => {
+        // Own report status for reporters; every report for moderators (RLS).
+        scheduleRealtimeRefresh();
       })
       .subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
@@ -1072,6 +1093,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    // Stop this device's local + Web Push alerts before clearing the session so
+    // a signed-out / switched Account never keeps receiving pushes here.
+    await disableDeviceNotifications();
     if (useRemote()) {
       try {
         await supabase.auth.signOut();
@@ -1094,6 +1118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         showToast(friendlyDbError(error, 'Account delete nahi hua. Dobara try karo.'), 'info');
         return;
       }
+      await disableDeviceNotifications();
       try {
         await supabase.auth.signOut();
       } catch {
@@ -1104,6 +1129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('Aapka Account aur saara data delete ho gaya.', 'info');
       return;
     }
+    await disableDeviceNotifications();
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -2223,24 +2249,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const createStory = useCallback(
-    async (input: CreateStoryInput) => {
+    async (input: CreateStoryInput): Promise<boolean> => {
       const caption = input.caption.trim();
       if (!caption && !input.image && !input.video) {
         showToast('Story ko ek caption ya photo/video chahiye.', 'info');
-        return;
+        return false;
       }
       const previous = stateRef.current;
-      if (!previous) return;
+      if (!previous) return false;
       const ownLayer = findActiveLayer(previous);
-      if (!ownLayer) return;
+      if (!ownLayer) return false;
       const ownerKind = modeKindOfLayer(ownLayer, previous.lifeModes);
       if (ownerKind === 'secret') {
         showToast('Secret mode mein named Story nahi banti.', 'info');
-        return;
+        return false;
       }
       if (input.audience === 'circle' && ownerKind !== 'friends') {
         showToast('Circle audience sirf Friends mode mein available hai.', 'info');
-        return;
+        return false;
       }
 
       if (useRemote()) {
@@ -2255,14 +2281,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
         if (error || !data) {
           showToast(friendlyDbError(error, 'Story publish nahi hui. Dobara try karo.'), 'info');
-          return;
+          return false;
         }
         const story = mapStoryRow(data, ownLayer.id, true);
         setState((latest) =>
           latest ? { ...latest, stories: [story, ...latest.stories.filter((item) => item.id !== story.id)] } : latest,
         );
         showToast('Aapki Story live hai — 24 ghante ke liye ✨', 'success');
-        return;
+        return true;
       }
 
       setState((prev) => {
@@ -2286,6 +2312,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ...prev, stories: [story, ...prev.stories] };
       });
       showToast('Aapki Story live hai — 24 ghante ke liye ✨', 'success');
+      return true;
     },
     [showToast],
   );
@@ -3232,6 +3259,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [showToast],
   );
 
+  const reviewReport = useCallback(
+    async (reportId: string, action: ModerationAction, note = ''): Promise<ActionResult> => {
+      const previous = stateRef.current;
+      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous.account.isModerator) {
+        return { ok: false, error: 'Moderation queue sirf moderators ke liye hai.' };
+      }
+      if (!useRemote()) {
+        return { ok: false, error: 'Moderation queue sirf real Account (Supabase) par chalti hai.' };
+      }
+      const cleanNote = note.trim().slice(0, 500);
+      const { data, error } = await supabase.rpc('review_report', {
+        p_report_id: reportId,
+        p_action: action,
+        p_note: cleanNote,
+      });
+      if (error || !data) {
+        return { ok: false, error: friendlyDbError(error, 'Moderation action nahi hua. Dobara try karo.') };
+      }
+      const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
+      const updated = mapReportRow(row);
+      setState((latest) => {
+        if (!latest) return latest;
+        const reports = (latest.reports ?? []).map((item) => (item.id === updated.id ? updated : item));
+        return { ...latest, reports };
+      });
+      if (action === 'remove') {
+        await refreshFromSupabase();
+        showToast('Content remove ho gaya aur report resolve mark ho gayi.', 'success');
+      } else if (action === 'dismiss') {
+        showToast('Report dismiss ho gayi.', 'info');
+      } else if (action === 'resolve') {
+        showToast('Report resolved mark ho gayi.', 'success');
+      } else {
+        showToast('Report reviewing mein daal di gayi.', 'info');
+      }
+      return { ok: true };
+    },
+    [refreshFromSupabase, showToast],
+  );
+
   /* -------------------------- Password & Account ------------------------ */
 
   const requestPasswordReset = useCallback(async (emailInput: string): Promise<ActionResult> => {
@@ -3331,6 +3399,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setIsLocked(false);
     return { ok: true };
   }, []);
+
+  const unlockAppWithPasskey = useCallback(async (): Promise<ActionResult> => {
+    const config = appLockConfigRef.current ?? readAppLockConfig();
+    if (!config?.enabled) {
+      setIsLocked(false);
+      return { ok: true };
+    }
+    if (!config.passkeyCredentialId) {
+      return { ok: false, error: 'Pehle App Lock settings mein biometric / passkey on karo.' };
+    }
+    try {
+      const valid = await verifyAppLockPasskey(config);
+      if (!valid) return { ok: false, error: 'Passkey verify nahi hui. PIN try karo.' };
+      setIsLocked(false);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Passkey verify nahi hui. PIN try karo.' };
+    }
+  }, []);
+
+  const enableAppLockPasskey = useCallback(async (): Promise<ActionResult> => {
+    const account = stateRef.current?.account;
+    try {
+      const next = await registerAppLockPasskey(
+        { email: account?.email, name: account?.name },
+        appLockConfigRef.current ?? readAppLockConfig(),
+      );
+      appLockConfigRef.current = next;
+      setAppLockConfig(next);
+      showToast('Biometric / Passkey unlock on ho gaya. PIN hamesha fallback rahega.', 'success');
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'Passkey setup nahi hui.' };
+    }
+  }, [showToast]);
+
+  const disableAppLockPasskey = useCallback(async (): Promise<ActionResult> => {
+    const next = removeAppLockPasskey(appLockConfigRef.current ?? readAppLockConfig());
+    appLockConfigRef.current = next;
+    setAppLockConfig(next);
+    showToast('Passkey unlock hata diya. Ab PIN se unlock karo.', 'info');
+    return { ok: true };
+  }, [showToast]);
 
   const enableAppLock = useCallback(
     async (pin: string, options?: AppLockOptions): Promise<ActionResult> => {
@@ -3443,13 +3554,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openReport,
       closeReport,
       createReport,
+      reviewReport,
       appLock: toPublicAppLock(appLockConfig),
       isLocked,
       lockApp,
       unlockApp,
+      unlockAppWithPasskey,
       enableAppLock,
       updateAppLockOptions,
       disableAppLock,
+      enableAppLockPasskey,
+      disableAppLockPasskey,
       passwordRecovery,
       dismissPasswordRecovery,
       requestPasswordReset,
@@ -3516,13 +3631,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openReport,
       closeReport,
       createReport,
+      reviewReport,
       appLockConfig,
       isLocked,
       lockApp,
       unlockApp,
+      unlockAppWithPasskey,
       enableAppLock,
       updateAppLockOptions,
       disableAppLock,
+      enableAppLockPasskey,
+      disableAppLockPasskey,
       passwordRecovery,
       dismissPasswordRecovery,
       requestPasswordReset,

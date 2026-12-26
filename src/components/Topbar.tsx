@@ -1,9 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, Search } from 'lucide-react';
+import { Bell, BookOpen, Search, ShieldAlert } from 'lucide-react';
 import { Logo } from './ui/Logo';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
 import { ModeSwitcher } from './ModeSwitcher';
+import { cn } from '../lib/utils';
 
 function getPageMeta(pathname: string, modeName?: string, modeKind?: string) {
   if (pathname === '/') {
@@ -31,6 +32,7 @@ function getPageMeta(pathname: string, modeName?: string, modeKind?: string) {
   if (pathname.startsWith('/gumnaam/')) return { title: 'Anonymous', subtitle: 'Ek thread, ek naya Anonymous Name — Secret mode' };
   if (pathname.startsWith('/gumnaam')) return { title: 'Anonymous', subtitle: 'Bina naam ke discussions — sirf Secret mode mein' };
   if (pathname.startsWith('/nijta')) return { title: 'Privacy', subtitle: 'Aapka data, aapki marzi — har mode ki apni privacy' };
+  if (pathname.startsWith('/moderation')) return { title: 'Moderation', subtitle: 'Report review queue — sirf moderators ke liye' };
   if (pathname.startsWith('/roop')) return { title: 'Profile', subtitle: 'Har mode ki apni Profile — bio, privacy aur settings' };
   return { title: 'NOVA', subtitle: 'Apni marzi se social' };
 }
@@ -79,6 +81,22 @@ export function Topbar() {
             <BookOpen className="size-4" />
             <span className="hidden xl:inline">Feature Guide</span>
           </button>
+          {state?.account.isModerator && (
+            <button
+              type="button"
+              onClick={() => navigate('/moderation')}
+              aria-label="Open moderation queue"
+              title="Moderation queue"
+              className={cn(
+                'tap grid size-10 place-items-center rounded-2xl border transition',
+                pathname.startsWith('/moderation')
+                  ? 'border-amber-400/35 bg-amber-400/10 text-amber-200'
+                  : 'border-white/[0.07] bg-white/[0.035] text-muted hover:border-amber-400/35 hover:text-amber-200',
+              )}
+            >
+              <ShieldAlert className="size-[18px]" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => navigate('/sanket')}

@@ -16,6 +16,7 @@ import type {
   PostComment,
   PrivacySettings,
   ReportRecord,
+  ReportSnapshot,
   ReportStatus,
   ReportTargetType,
   Story,
@@ -260,6 +261,38 @@ function mapSessionRow(row: Row): DeviceSession {
 const REPORT_TYPES: ReportTargetType[] = ['post', 'comment', 'story', 'layer', 'thread', 'reply', 'message'];
 const REPORT_STATUSES: ReportStatus[] = ['open', 'reviewing', 'resolved', 'dismissed'];
 
+function mapReportSnapshot(value: unknown): ReportSnapshot | undefined {
+  if (!value) return undefined;
+  let raw: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      raw = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const source = raw as Record<string, unknown>;
+  const str = (key: string) => (typeof source[key] === 'string' && source[key] ? (source[key] as string) : undefined);
+  const snapshot: ReportSnapshot = {
+    existing: source.existing === true,
+    authorLayerId: str('authorLayerId'),
+    authorHandle: str('authorHandle'),
+    authorName: str('authorName'),
+    text: str('text'),
+    title: str('title'),
+    tag: str('tag'),
+    authorAlias: str('authorAlias'),
+    tagline: str('tagline'),
+    imageUrl: str('imageUrl'),
+    videoUrl: str('videoUrl'),
+    postId: str('postId'),
+    threadId: str('threadId'),
+    conversationId: str('conversationId'),
+  };
+  return Object.values(snapshot).some((item) => item !== undefined) ? snapshot : undefined;
+}
+
 export function mapReportRow(row: Row): ReportRecord {
   const targetType = REPORT_TYPES.includes(row.target_type as ReportTargetType) ? (row.target_type as ReportTargetType) : 'post';
   const status = REPORT_STATUSES.includes(row.status as ReportStatus) ? (row.status as ReportStatus) : 'open';
@@ -272,6 +305,10 @@ export function mapReportRow(row: Row): ReportRecord {
     note: String(row.note ?? ''),
     status,
     createdAt: ms(row.created_at),
+    reviewedBy: row.reviewed_by ? String(row.reviewed_by) : undefined,
+    reviewedAt: row.reviewed_at ? ms(row.reviewed_at) : undefined,
+    resolutionNote: typeof row.resolution_note === 'string' && row.resolution_note ? row.resolution_note : undefined,
+    snapshot: mapReportSnapshot(row.target_snapshot),
   };
 }
 
@@ -668,6 +705,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
         college: String(acct.college ?? ''),
         campusVerified: Boolean(acct.campus_verified),
         joinedAt: ms(acct.created_at),
+        isModerator: Boolean(acct.is_moderator),
       },
       layers,
       lifeModes,

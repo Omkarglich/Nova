@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { LockKeyhole, ShieldCheck } from 'lucide-react';
+import { Fingerprint, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useApp } from '../store/AppContext';
+import { isPasskeySupported, isPlatformPasskeyAvailable } from '../lib/appLock';
 import { cn } from '../lib/utils';
 
 export function AppLockScreen() {
-  const { state, signedIn, isLocked, activeLayer, activeMode, unlockApp } = useApp();
+  const { state, signedIn, isLocked, activeLayer, activeMode, appLock, unlockApp, unlockAppWithPasskey } = useApp();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const [attempts, setAttempts] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -15,6 +18,7 @@ export function AppLockScreen() {
     if (!isLocked) {
       setPin('');
       setError('');
+      setPasskeyBusy(false);
       setAttempts(0);
       return;
     }
@@ -23,6 +27,20 @@ export function AppLockScreen() {
     const timer = window.setTimeout(() => inputRef.current?.focus(), 60);
     return () => window.clearTimeout(timer);
   }, [isLocked]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isLocked || !appLock?.passkeyEnabled || !isPasskeySupported()) {
+      setPasskeyAvailable(false);
+      return;
+    }
+    void isPlatformPasskeyAvailable().then((available) => {
+      if (!cancelled) setPasskeyAvailable(available);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLocked, appLock?.passkeyEnabled]);
 
   if (!signedIn || !state?.onboarded || !isLocked) return null;
 
@@ -42,6 +60,21 @@ export function AppLockScreen() {
       setError(result.error ?? 'Galat PIN. Dobara try karo.');
       setPin('');
       inputRef.current?.focus();
+      return;
+    }
+    setPin('');
+    setAttempts(0);
+  };
+
+  const unlockWithPasskey = async () => {
+    if (busy || passkeyBusy) return;
+    setPasskeyBusy(true);
+    setError('');
+    const result = await unlockAppWithPasskey();
+    setPasskeyBusy(false);
+    if (!result.ok) {
+      setAttempts((count) => count + 1);
+      setError(result.error ?? 'Passkey verify nahi hui. PIN try karo.');
       return;
     }
     setPin('');
@@ -88,6 +121,7 @@ export function AppLockScreen() {
             inputMode="numeric"
             autoComplete="off"
             maxLength={8}
+            disabled={busy || passkeyBusy}
             placeholder="••••"
             aria-label="App Lock PIN"
             className={cn(
@@ -106,15 +140,34 @@ export function AppLockScreen() {
 
         <button
           type="submit"
-          disabled={busy || pin.length < 4}
+          disabled={busy || passkeyBusy || pin.length < 4}
           className="tap mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <ShieldCheck className="size-4" />
-          {busy ? 'PIN check ho raha hai...' : 'Unlock karo'}
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
+          {busy ? 'PIN check ho raha hai...' : 'PIN se unlock karo'}
         </button>
 
+        {appLock?.passkeyEnabled && passkeyAvailable && (
+          <>
+            <div className="my-3 flex items-center gap-3 text-[9.5px] font-bold uppercase tracking-[0.16em] text-muted/60">
+              <span className="h-px flex-1 bg-white/[0.07]" />
+              ya phir
+              <span className="h-px flex-1 bg-white/[0.07]" />
+            </div>
+            <button
+              type="button"
+              onClick={() => void unlockWithPasskey()}
+              disabled={busy || passkeyBusy}
+              className="tap inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.08] text-sm font-extrabold text-emerald-100 transition hover:bg-emerald-400/[0.14] disabled:cursor-wait disabled:opacity-55"
+            >
+              {passkeyBusy ? <Loader2 className="size-4 animate-spin" /> : <Fingerprint className="size-4" />}
+              {passkeyBusy ? 'Passkey verify ho rahi hai...' : 'Biometric / Passkey se unlock karo'}
+            </button>
+          </>
+        )}
+
         <p className="mt-4 text-[10.5px] leading-relaxed text-muted/70">
-          Aapka PIN sirf is device par hash hokar rehta hai — NOVA server par kahin save nahi hota.
+          Aapka PIN (aur passkey, agar on hai) sirf is device par rehta hai — NOVA server par kahin save nahi hota.
         </p>
       </form>
     </div>

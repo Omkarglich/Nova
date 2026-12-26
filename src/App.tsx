@@ -15,6 +15,7 @@ import { RoopPage } from './pages/RoopPage';
 import { RoopProfilePage } from './pages/RoopProfilePage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { SanketPage } from './pages/SanketPage';
+import { ModerationPage } from './pages/ModerationPage';
 import { ReportModal } from './components/ReportModal';
 import { AppLockScreen } from './components/AppLockScreen';
 import { PasswordResetModal } from './components/PasswordResetModal';
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="roop/:handle" element={<RoopProfilePage />} />
           <Route path="nijta" element={<PrivacyPage />} />
           <Route path="sanket" element={<SanketPage />} />
+          <Route path="moderation" element={<ModerationPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

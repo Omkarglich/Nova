@@ -175,6 +175,25 @@ export interface ReportTarget {
   label?: string;
 }
 
+export type ModerationAction = 'reviewing' | 'resolve' | 'dismiss' | 'remove';
+
+export interface ReportSnapshot {
+  existing?: boolean;
+  authorLayerId?: string;
+  authorHandle?: string;
+  authorName?: string;
+  text?: string;
+  title?: string;
+  tag?: string;
+  authorAlias?: string;
+  tagline?: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  postId?: string;
+  threadId?: string;
+  conversationId?: string;
+}
+
 export interface ReportRecord {
   id: string;
   reporterLayerId: string;
@@ -184,6 +203,10 @@ export interface ReportRecord {
   note: string;
   status: ReportStatus;
   createdAt: number;
+  reviewedBy?: string;
+  reviewedAt?: number;
+  resolutionNote?: string;
+  snapshot?: ReportSnapshot;
 }
 
 export interface AppNotification {
@@ -240,6 +263,8 @@ export interface AppLockConfig {
   iterations: number;
   lockOnSecret: boolean;
   autoLockMinutes: number;
+  /** WebAuthn credential id (base64url) when biometric / passkey unlock is on. */
+  passkeyCredentialId?: string;
 }
 
 export interface Account {
@@ -248,6 +273,8 @@ export interface Account {
   college: string;
   campusVerified: boolean;
   joinedAt: number;
+  /** True when the account was granted the moderator role (Supabase only). */
+  isModerator?: boolean;
 }
 
 export interface NovaState {

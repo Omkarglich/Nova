@@ -9,6 +9,7 @@ import {
   LogOut,
   MessageCircle,
   Plus,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   UserRound,
@@ -131,6 +132,13 @@ export function Sidebar() {
           <SideNavItem to="/roop" icon={UserRound} label="Profile" hint="Active mode ki Profile" accent="violet" />
           <SideNavItem to="/nijta" icon={ShieldCheck} label="Privacy" hint="Settings, data & safety" accent="emerald" />
         </div>
+
+        {state.account.isModerator && (
+          <div className="space-y-1">
+            <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted/55">Moderation</p>
+            <SideNavItem to="/moderation" icon={ShieldAlert} label="Report queue" hint="Reviews & actions" accent="amber" />
+          </div>
+        )}
       </nav>
 
       <div className="border-t border-white/[0.06] p-3">

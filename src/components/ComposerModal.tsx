@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ChevronDown,
   ImagePlus,
+  Loader2,
   LockKeyhole,
   ShieldAlert,
   ShieldCheck,
@@ -18,8 +19,23 @@ import { useApp } from '../store/AppContext';
 import { GRADIENTS, INTERESTS } from '../lib/brand';
 import { IMAGES } from '../data/seed';
 import { checkIdentityLeaks } from '../lib/leakCheck';
+import {
+  blobToDataUrl,
+  processMediaFile,
+  revokeMediaPreview,
+  uploadProcessedMedia,
+  type ProcessedMedia,
+} from '../lib/media';
 import type { AudienceType } from '../types';
 import { cn } from '../lib/utils';
+
+interface ComposerMedia {
+  type: 'image' | 'video';
+  src: string;
+  /** Present for files picked from the device; used for upload in Supabase mode. */
+  upload?: ProcessedMedia;
+  strippedMetadata?: boolean;
+}
 
 export interface ComposerPreset {
   audience?: AudienceType;
@@ -55,18 +71,37 @@ const MODE_AUDIENCE_COPY: Record<string, { label: string; hint: string }> = {
 };
 
 export function ComposerModal({ open, onClose, initialMode = 'post', preset }: ComposerModalProps) {
-  const { state, activeLayer, activeMode, createPost, createStory, showToast } = useApp();
+  const { state, activeLayer, activeMode, backend, createPost, createStory, showToast } = useApp();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaUrlRef = useRef<string | null>(null);
 
   const [mode, setMode] = useState<'post' | 'story'>(initialMode);
   const [caption, setCaption] = useState('');
-  const [media, setMedia] = useState<{ type: 'image' | 'video'; src: string } | null>(null);
+  const [media, setMedia] = useState<ComposerMedia | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [audience, setAudience] = useState<AudienceType>('sathi');
   const [circleId, setCircleId] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [gradient, setGradient] = useState<string>(GRADIENTS.violet);
   const [leakAcknowledged, setLeakAcknowledged] = useState(false);
+
+  const setMediaWithCleanup = (next: ComposerMedia | null) => {
+    const previousBlob = mediaUrlRef.current;
+    const nextBlob = next && next.src.startsWith('blob:') ? next.src : null;
+    if (previousBlob && previousBlob !== nextBlob) revokeMediaPreview(previousBlob);
+    mediaUrlRef.current = nextBlob;
+    setMedia(next);
+  };
+
+  useEffect(
+    () => () => {
+      revokeMediaPreview(mediaUrlRef.current);
+      mediaUrlRef.current = null;
+    },
+    [],
+  );
 
   const ownProfile = activeLayer;
   const modeKind = activeMode?.kind ?? 'friends';
@@ -88,10 +123,17 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
   const leakKey = leakIssues.map((issue) => issue.id).join('|');
 
   useEffect(() => {
-    if (!open || !state) return;
+    if (!open) {
+      setPreparing(false);
+      setPublishing(false);
+      return;
+    }
+    if (!state) return;
     setMode(initialMode);
     setCaption('');
-    setMedia(null);
+    setPreparing(false);
+    setPublishing(false);
+    setMediaWithCleanup(null);
     setAudience(preset?.audience === 'circle' && isFriendsMode ? 'circle' : 'sathi');
     setCircleId(preset?.circleId ?? circles[0]?.id ?? '');
     setInterests(ownProfile?.interests.slice(0, 2) ?? []);
@@ -110,25 +152,41 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     setMode(next);
   };
 
-  const handleFile = (file: File | undefined) => {
-    if (!file) return;
-    const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
-    if (!isImage && !isVideo) {
-      showToast('Sirf Tasveer ya Video file chuno.', 'info');
-      return;
+  const handleFile = async (file: File | undefined) => {
+    if (!file || preparing) return;
+    setPreparing(true);
+    try {
+      const processed = await processMediaFile(file);
+      let src = processed.previewUrl;
+      let upload: ProcessedMedia | undefined = processed;
+      if (backend !== 'supabase') {
+        // Demo mode keeps media in localStorage, so store a compact data URL
+        // (already resized + metadata-stripped for images).
+        src = await blobToDataUrl(processed.blob);
+        revokeMediaPreview(processed.previewUrl);
+        upload = undefined;
+      }
+      setMediaWithCleanup({
+        type: processed.kind,
+        src,
+        upload,
+        strippedMetadata: processed.strippedMetadata,
+      });
+      if (processed.kind === 'image') {
+        showToast(
+          processed.strippedMetadata
+            ? `Tasveer ready - EXIF/GPS metadata hata diya aur ${processed.width ?? 0}x${processed.height ?? 0} size mein optimize kiya.`
+            : 'Tasveer ready.',
+          'success',
+        );
+      } else {
+        showToast('Video ready. Video ka metadata jaisa hai waisa upload hoga.', 'info');
+      }
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'File process nahi hui. Dobara try karo.', 'info');
+    } finally {
+      setPreparing(false);
     }
-    if (file.size > 15 * 1024 * 1024) {
-      showToast('File 15MB se chhoti honi chahiye.', 'info');
-      return;
-    }
-    if (file.size > 4 * 1024 * 1024) {
-      showToast('Badi file: demo mode mein ye sirf is session tak rahegi.', 'info');
-    }
-    const reader = new FileReader();
-    reader.onload = () => setMedia({ type: isImage ? 'image' : 'video', src: String(reader.result) });
-    reader.onerror = () => showToast('File padhi nahi ja saki. Dobara try karo.', 'info');
-    reader.readAsDataURL(file);
   };
 
   const toggleInterest = (name: string) => {
@@ -163,15 +221,18 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
 
   const canPublish =
     !isSecretMode &&
+    !preparing &&
+    !publishing &&
     (caption.trim().length > 0 || Boolean(media)) &&
     !(audience === 'circle' && !circleId) &&
     (leakIssues.length === 0 || leakAcknowledged);
 
-  const publish = () => {
+  const publish = async () => {
     if (isSecretMode) {
       showToast('Secret mode mein named Post nahi banti — Anonymous thread share karo.', 'info');
       return;
     }
+    if (preparing || publishing) return;
     if (leakIssues.length > 0 && !leakAcknowledged) {
       showToast('Pehle Identity Leak Check warnings padho aur confirm karo.', 'info');
       return;
@@ -181,38 +242,64 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
       else if (audience === 'circle' && !circleId) showToast('Circle chuno ya pehle Circles banao.', 'info');
       return;
     }
-    const mediaPayload = media
-      ? media.type === 'image'
-        ? { image: media.src }
-        : { video: media.src }
-      : {};
-    if (mode === 'post') {
-      createPost({
-        layerId: ownProfile.id,
-        caption,
-        ...mediaPayload,
-        gradient,
-        audience,
-        circleId: audience === 'circle' ? circleId : undefined,
-        interests,
-      });
-    } else {
-      createStory({
-        layerId: ownProfile.id,
-        caption,
-        ...mediaPayload,
-        gradient,
-        audience: audience === 'circle' ? 'circle' : 'sathi',
-        circleId: audience === 'circle' ? circleId : undefined,
-      });
+
+    setPublishing(true);
+    let imageUrl: string | undefined;
+    let videoUrl: string | undefined;
+    try {
+      if (media) {
+        const needsUpload = backend === 'supabase' && Boolean(media.upload);
+        if (backend === 'supabase' && !media.upload && !media.src.startsWith('http')) {
+          showToast('Ye media upload nahi ho sakta. Apni Tasveer/Video dobara chuno.', 'info');
+          return;
+        }
+        let finalSrc = media.src;
+        if (needsUpload && media.upload) {
+          try {
+            finalSrc = await uploadProcessedMedia(media.upload, ownProfile.id);
+          } catch (error) {
+            showToast(error instanceof Error ? error.message : 'Upload nahi hua. Dobara try karo.', 'info');
+            return;
+          }
+        }
+        if (media.type === 'image') imageUrl = finalSrc;
+        else videoUrl = finalSrc;
+      }
+      const mediaPayload = { ...(imageUrl ? { image: imageUrl } : {}), ...(videoUrl ? { video: videoUrl } : {}) };
+      if (mode === 'post') {
+        const createdId = await createPost({
+          layerId: ownProfile.id,
+          caption,
+          ...mediaPayload,
+          gradient,
+          audience,
+          circleId: audience === 'circle' ? circleId : undefined,
+          interests,
+        });
+        if (!createdId) return;
+      } else {
+        const created = await createStory({
+          layerId: ownProfile.id,
+          caption,
+          ...mediaPayload,
+          gradient,
+          audience: audience === 'circle' ? 'circle' : 'sathi',
+          circleId: audience === 'circle' ? circleId : undefined,
+        });
+        if (!created) return;
+      }
+      onClose();
+    } finally {
+      setPublishing(false);
     }
-    onClose();
   };
 
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!preparing && !publishing) onClose();
+      }}
       title={isSecretMode ? '🎭 Secret mode' : mode === 'post' ? 'Naya Post' : 'Nayi Story'}
       subtitle={
         isSecretMode
@@ -292,14 +379,31 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                 </div>
               )}
               {media && (
-                <button
-                  type="button"
-                  onClick={() => setMedia(null)}
-                  aria-label="Media hatao"
-                  className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-black/65 text-white backdrop-blur transition hover:bg-black/85"
-                >
-                  <X className="size-4" />
-                </button>
+                <>
+                  {media.type === 'image' && media.strippedMetadata && (
+                    <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-extrabold text-emerald-950 shadow-lg backdrop-blur">
+                      <ShieldCheck className="size-3" /> EXIF/GPS hataya
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!preparing && !publishing) setMediaWithCleanup(null);
+                    }}
+                    aria-label="Media hatao"
+                    disabled={preparing || publishing}
+                    className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-black/65 text-white backdrop-blur transition hover:bg-black/85 disabled:opacity-50"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </>
+              )}
+              {preparing && (
+                <div className="absolute inset-0 z-10 grid place-items-center bg-black/55 backdrop-blur-sm">
+                  <span className="flex items-center gap-2 rounded-full bg-black/70 px-3.5 py-2 text-[11.5px] font-bold text-white">
+                    <Loader2 className="size-4 animate-spin" /> Media prepare ho raha hai...
+                  </span>
+                </div>
               )}
               <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur">
                 <Sparkles className="size-3" />
@@ -314,7 +418,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               className="hidden"
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                handleFile(file);
+                void handleFile(file);
                 event.target.value = '';
               }}
             />
@@ -322,10 +426,11 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="tap inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-cream hover:border-primary/40 hover:bg-primary/10"
+                disabled={preparing || publishing}
+                className="tap inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-cream hover:border-primary/40 hover:bg-primary/10 disabled:cursor-wait disabled:opacity-60"
               >
-                <Upload className="size-3.5 text-primary-soft" />
-                Tasveer / Video chuno
+                {preparing ? <Loader2 className="size-3.5 animate-spin text-primary-soft" /> : <Upload className="size-3.5 text-primary-soft" />}
+                {preparing ? 'Process ho raha hai...' : 'Tasveer / Video chuno'}
               </button>
               <span className="text-[11px] text-muted">ya demo:</span>
               <div className="flex gap-1.5">
@@ -333,11 +438,12 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                   <button
                     key={item.label}
                     type="button"
-                    onClick={() => setMedia({ type: 'image', src: item.src })}
+                    disabled={preparing || publishing}
+                    onClick={() => setMediaWithCleanup({ type: 'image', src: item.src })}
                     aria-label={`Demo ${item.label} Tasveer`}
                     title={`Demo: ${item.label}`}
                     className={cn(
-                      'tap size-9 overflow-hidden rounded-lg border-2 bg-surface',
+                      'tap size-9 overflow-hidden rounded-lg border-2 bg-surface disabled:opacity-50',
                       media?.src === item.src ? 'border-primary' : 'border-transparent opacity-75 hover:opacity-100',
                     )}
                   >
@@ -348,7 +454,9 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
             </div>
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
               <ImagePlus className="mt-0.5 size-3.5 shrink-0 text-primary-soft" />
-              Demo mein media aapke browser mein hi rehta hai. Bade video files sirf is session tak dikhengi.
+              {backend === 'supabase'
+                ? 'Tasveer publish se pehle resize hoti hai aur usse EXIF/GPS location hata di jaati hai. Video jaisa hai waisa upload hota hai (max 15MB).'
+                : 'Demo mode mein media sirf is browser mein rehta hai - apne device se upload karne ke liye Supabase Account chahiye.'}
             </p>
           </div>
 
