@@ -39,7 +39,7 @@ const FEATURES = [
 ];
 
 export function Landing() {
-  const { state, startDemo, resumeSession, login, backend, pendingSignup } = useApp();
+  const { state, startDemo, resumeSession, login, backend, pendingSignup, requestPasswordReset } = useApp();
   const [onboarding, setOnboarding] = useState(() => EMAIL_VERIFICATION_ENABLED && Boolean(pendingSignup));
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -47,6 +47,11 @@ export function Landing() {
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const hasSavedAccount = Boolean(state?.onboarded);
   const remoteReady = isSupabaseConfigured;
 
@@ -56,13 +61,20 @@ export function Landing() {
 
   const openLogin = () => {
     setLoginError('');
+    setForgotMode(false);
+    setResetError('');
+    setResetSent(false);
+    setResetBusy(false);
     setLoginOpen(true);
   };
 
   const closeLogin = () => {
-    if (loggingIn) return;
+    if (loggingIn || resetBusy) return;
     setLoginOpen(false);
     setLoginError('');
+    setForgotMode(false);
+    setResetError('');
+    setResetSent(false);
   };
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
@@ -78,6 +90,20 @@ export function Landing() {
     }
     setLoginOpen(false);
     setLoginPassword('');
+  };
+
+  const handleForgotPassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (resetBusy) return;
+    setResetError('');
+    setResetBusy(true);
+    const result = await requestPasswordReset(resetEmail.trim() || loginEmail.trim());
+    setResetBusy(false);
+    if (!result.ok) {
+      setResetError(result.error ?? 'Reset email nahi bhej paye. Dobara try karo.');
+      return;
+    }
+    setResetSent(true);
   };
 
   if (onboarding) return <Onboarding onBack={() => setOnboarding(false)} />;
@@ -517,10 +543,82 @@ export function Landing() {
       <Modal
         open={loginOpen}
         onClose={closeLogin}
-        title="Wapas aao"
-        subtitle="Apne email aur password se login karo — aapka Profile, Posts aur Chats wahin milenge."
+        title={forgotMode ? 'Password bhool gaye?' : 'Wapas aao'}
+        subtitle={
+          forgotMode
+            ? 'Apna Account email daalo — hum reset link bhej denge. Link kholne par naya password set kar sakte ho.'
+            : 'Apne email aur password se login karo — aapka Profile, Posts aur Chats wahin milenge.'
+        }
         size="sm"
       >
+        {forgotMode ? (
+          resetSent ? (
+            <div className="space-y-4 px-5 py-5 sm:px-6">
+              <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.07] p-4 text-center">
+                <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
+                  <MailCheck className="size-5" />
+                </span>
+                <p className="mt-3 text-sm font-extrabold text-cream">Reset link bhej diya!</p>
+                <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
+                  <span className="font-bold text-cream">{resetEmail.trim() || loginEmail.trim()}</span> par password reset link bheja hai. Inbox (aur spam) check karo —
+                  link kholne par yahin naya password set karne ka screen khulega.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotMode(false);
+                  setResetSent(false);
+                  setResetError('');
+                }}
+                className="tap inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-white hover:bg-primary-strong"
+              >
+                Login par wapas jao
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4 px-5 py-5 sm:px-6">
+              <label className="block">
+                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Account email</span>
+                <input
+                  value={resetEmail}
+                  onChange={(event) => {
+                    setResetEmail(event.target.value);
+                    setResetError('');
+                  }}
+                  type="email"
+                  autoComplete="email"
+                  placeholder="ananya@college.edu"
+                  className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
+                />
+              </label>
+              {resetError && (
+                <div role="alert" className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+                  {resetError}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={resetBusy || !(resetEmail.trim() || loginEmail.trim())}
+                className="tap inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <MailCheck className="size-4" /> {resetBusy ? 'Reset link bhej rahe hain…' : 'Reset link bhejo'}
+              </button>
+              <p className="text-center text-xs text-muted">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(false);
+                    setResetError('');
+                  }}
+                  className="font-bold text-primary-soft underline decoration-primary/40 underline-offset-2 hover:text-cream"
+                >
+                  Login par wapas jao
+                </button>
+              </p>
+            </form>
+          )
+        ) : (
         <form onSubmit={handleLogin} className="space-y-4 px-5 py-5 sm:px-6">
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Email</span>
@@ -557,6 +655,20 @@ export function Landing() {
             <LogIn className="size-4" /> {loggingIn ? 'Login ho raha hai…' : 'Login karo'}
           </button>
           <p className="text-center text-xs text-muted">
+            <button
+              type="button"
+              onClick={() => {
+                setForgotMode(true);
+                setResetEmail(loginEmail);
+                setResetSent(false);
+                setResetError('');
+              }}
+              className="font-bold text-primary-soft underline decoration-primary/40 underline-offset-2 hover:text-cream"
+            >
+              Password bhool gaye?
+            </button>
+          </p>
+          <p className="text-center text-xs text-muted">
             Naye ho?{' '}
             <button
               type="button"
@@ -570,6 +682,7 @@ export function Landing() {
             </button>
           </p>
         </form>
+        )}
       </Modal>
 
       <GlossaryModal open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />

@@ -37,6 +37,7 @@ export function PostCard({ post }: { post: Post }) {
     muteLayer,
     blockLayer,
     showToast,
+    openReport,
   } = useApp();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -200,7 +201,7 @@ export function PostCard({ post }: { post: Post }) {
                       icon={Flag}
                       label="Report karo"
                       onClick={() => {
-                        showToast('Report bhej di gayi. Moderator aur NOVA team check karegi.', 'success');
+                        openReport({ targetType: 'post', targetId: post.id, label: `${layer.name} ki Post` });
                         setMenuOpen(false);
                       }}
                     />
@@ -412,6 +413,19 @@ export function PostCard({ post }: { post: Post }) {
                     </p>
                     <p className="mt-0.5 text-[10px] text-muted/70">{timeAgo(item.createdAt)}</p>
                   </div>
+                  {item.layerId !== activeLayer.id && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openReport({ targetType: 'comment', targetId: item.id, label: `${commentLayer.name} ka Comment` })
+                      }
+                      aria-label={`${commentLayer.name} ka Comment report karo`}
+                      title="Report karo"
+                      className="tap mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-muted/55 transition hover:bg-white/[0.06] hover:text-rose-200"
+                    >
+                      <Flag className="size-3" />
+                    </button>
+                  )}
                 </div>
               );
             })}

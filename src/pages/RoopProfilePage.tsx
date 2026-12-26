@@ -37,6 +37,7 @@ export function RoopProfilePage() {
     muteLayer,
     startConversationWithLayer,
     showToast,
+    openReport,
   } = useApp();
 
   const layer = useMemo(() => {
@@ -299,7 +300,9 @@ export function RoopProfilePage() {
             </button>
             <button
               type="button"
-              onClick={() => showToast('Report bhej di gayi. Moderator aur NOVA team check karegi.', 'success')}
+              onClick={() =>
+                openReport({ targetType: 'layer', targetId: layer.id, label: `${layer.name} (${layer.handle}) ka Profile` })
+              }
               className="tap inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-[11px] font-semibold text-muted hover:text-cream"
             >
               <Flag className="size-3.5" /> Report

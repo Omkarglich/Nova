@@ -164,6 +164,28 @@ export interface Thread {
 
 export type NotificationType = 'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta';
 
+export type ReportTargetType = 'post' | 'comment' | 'story' | 'layer' | 'thread' | 'reply' | 'message';
+
+export type ReportStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
+
+export interface ReportTarget {
+  targetType: ReportTargetType;
+  targetId: string;
+  /** Human-readable label shown inside the report modal (never stored in DB). */
+  label?: string;
+}
+
+export interface ReportRecord {
+  id: string;
+  reporterLayerId: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: string;
+  note: string;
+  status: ReportStatus;
+  createdAt: number;
+}
+
 export interface AppNotification {
   id: string;
   type: NotificationType;
@@ -205,6 +227,21 @@ export interface DeviceSession {
   current: boolean;
 }
 
+export interface AppLockOptions {
+  lockOnSecret?: boolean;
+  autoLockMinutes?: number;
+}
+
+export interface AppLockConfig {
+  version: number;
+  enabled: boolean;
+  salt: string;
+  pinHash: string;
+  iterations: number;
+  lockOnSecret: boolean;
+  autoLockMinutes: number;
+}
+
 export interface Account {
   name: string;
   email: string;
@@ -232,6 +269,8 @@ export interface NovaState {
   privacy: PrivacySettings;
   consents: ConsentReceipt[];
   sessions: DeviceSession[];
+  /** Local record of reports submitted from this browser (Supabase keeps the server copy in remote mode). */
+  reports?: ReportRecord[];
   /** Local per-mode feed history (post ids already seen), separate for each mode. */
   feedHistory?: Record<string, string[]>;
 }

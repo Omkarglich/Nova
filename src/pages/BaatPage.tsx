@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   CheckCheck,
+  Flag,
   Inbox,
   LockKeyhole,
   MessageCircle,
@@ -63,8 +64,8 @@ export function BaatPage() {
   );
 
   useEffect(() => {
-    if (conversationId) markConversationRead(conversationId);
-  }, [conversationId, markConversationRead]);
+    if (selected && !selected.request && selected.unread > 0) markConversationRead(selected.id);
+  }, [selected, markConversationRead]);
 
   useEffect(() => {
     setDraft('');
@@ -805,7 +806,7 @@ function MessageBubble({
   layer?: { name: string; avatarGradient: string; initials: string };
   conversation: Conversation;
 }) {
-  const { state, activeLayer } = useApp();
+  const { state, activeLayer, openReport } = useApp();
   if (!state || !activeLayer) return null;
   const isMine = message.sender === 'me';
   const senderLayer = message.senderLayerId ? state.layers.find((item) => item.id === message.senderLayerId) : undefined;
@@ -852,6 +853,23 @@ function MessageBubble({
             </>
           )}
         </div>
+        {!isMine && (
+          <button
+            type="button"
+            onClick={() =>
+              openReport({
+                targetType: 'message',
+                targetId: message.id,
+                label: `${senderName} ka message: ${message.text.slice(0, 60)}${message.text.length > 60 ? '…' : ''}`,
+              })
+            }
+            aria-label="Is message ko report karo"
+            title="Report karo"
+            className="tap mt-0.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold text-muted/55 transition hover:bg-white/[0.06] hover:text-rose-200"
+          >
+            <Flag className="size-2.5" /> Report
+          </button>
+        )}
       </div>
     </div>
   );

@@ -31,6 +31,8 @@ import { useUi } from '../store/UiContext';
 import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
+import { AccountSettings } from '../components/AccountSettings';
+import { AppLockSettings } from '../components/AppLockSettings';
 import {
   calculatePrivacyScore,
   cn,
@@ -483,6 +485,9 @@ export function PrivacyPage() {
                 />
               ))}
             </SettingsGroup>
+
+            <AccountSettings />
+            <AppLockSettings />
           </div>
 
           <aside className="space-y-4">

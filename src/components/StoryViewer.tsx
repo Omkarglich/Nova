@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Eye, Send, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Flag, Send, Sparkles, X } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { Avatar } from './ui/Avatar';
 import { ImageWithFallback } from './ui/ImageWithFallback';
@@ -14,7 +14,7 @@ export function StoryViewer({
   onClose: () => void;
   onStoryChange: (storyId: string) => void;
 }) {
-  const { state, activeLayer, activeMode, markStorySeen, showToast, startConversationWithLayer, sendMessage } = useApp();
+  const { state, activeLayer, activeMode, markStorySeen, showToast, startConversationWithLayer, sendMessage, openReport } = useApp();
   const [reply, setReply] = useState('');
   const modeKind = activeMode?.kind ?? 'friends';
 
@@ -139,6 +139,17 @@ export function StoryViewer({
               <span className="hidden items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[10px] font-semibold text-white/85 backdrop-blur sm:inline-flex">
                 <Eye className="size-3" /> Aapki Story
               </span>
+            )}
+            {!isOwn && (
+              <button
+                type="button"
+                onClick={() => openReport({ targetType: 'story', targetId: story.id, label: `${layer.name} ki Story` })}
+                aria-label="Story report karo"
+                title="Story report karo"
+                className="tap grid size-9 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-rose-500/35"
+              >
+                <Flag className="size-4" />
+              </button>
             )}
             <button
               type="button"

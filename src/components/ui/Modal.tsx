@@ -39,7 +39,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md', h
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-5" role="presentation">
+    <div className="fixed inset-0 z-[110] flex items-end justify-center p-0 sm:items-center sm:p-5" role="presentation">
       <button
         type="button"
         aria-label="Band karo"

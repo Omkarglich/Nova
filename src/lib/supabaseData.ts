@@ -15,6 +15,9 @@ import type {
   Post,
   PostComment,
   PrivacySettings,
+  ReportRecord,
+  ReportStatus,
+  ReportTargetType,
   Story,
   Thread,
   ThreadReply,
@@ -254,7 +257,25 @@ function mapSessionRow(row: Row): DeviceSession {
   };
 }
 
-function mapNotificationRow(row: Row): AppNotification {
+const REPORT_TYPES: ReportTargetType[] = ['post', 'comment', 'story', 'layer', 'thread', 'reply', 'message'];
+const REPORT_STATUSES: ReportStatus[] = ['open', 'reviewing', 'resolved', 'dismissed'];
+
+export function mapReportRow(row: Row): ReportRecord {
+  const targetType = REPORT_TYPES.includes(row.target_type as ReportTargetType) ? (row.target_type as ReportTargetType) : 'post';
+  const status = REPORT_STATUSES.includes(row.status as ReportStatus) ? (row.status as ReportStatus) : 'open';
+  return {
+    id: String(row.id),
+    reporterLayerId: String(row.reporter_layer_id ?? ''),
+    targetType,
+    targetId: String(row.target_id ?? ''),
+    reason: String(row.reason ?? ''),
+    note: String(row.note ?? ''),
+    status,
+    createdAt: ms(row.created_at),
+  };
+}
+
+export function mapNotificationRow(row: Row): AppNotification {
   return {
     id: String(row.id),
     type: NOTIFICATION_TYPES[row.type] ?? 'nijta',
@@ -386,6 +407,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       privacyRes,
       consentsRes,
       sessionsRes,
+      reportsRes,
     ] = await Promise.all([
       supabase.from('posts').select('*').order('created_at', { ascending: false }),
       supabase.from('post_likes').select('post_id').eq('layer_id', activeLayerId),
@@ -408,6 +430,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       supabase.from('privacy_settings').select('*').eq('user_id', userId).maybeSingle(),
       supabase.from('consents').select('*').eq('user_id', userId),
       supabase.from('device_sessions').select('*').eq('user_id', userId).order('last_active_at', { ascending: false }),
+      supabase.from('reports').select('*').order('created_at', { ascending: false }),
     ]);
 
     const postRows = unwrap<Row[]>('posts', postsRes);
@@ -430,6 +453,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     const notificationRows = unwrap<Row[]>('notifications', notificationsRes);
     const consentRows = unwrap<Row[]>('consents', consentsRes);
     let sessionRows = unwrap<Row[]>('device_sessions', sessionsRes);
+    const reportRows = unwrap<Row[]>('reports', reportsRes);
 
     /* ------------------------------ Account ------------------------------ */
 
@@ -610,6 +634,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     /* --------------------------- Notifications --------------------------- */
 
     const notifications = notificationRows.map(mapNotificationRow);
+    const reports = reportRows.map(mapReportRow);
 
     /* ------------------------ Consents + sessions ------------------------ */
 
@@ -659,6 +684,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       privacy,
       consents,
       sessions,
+      reports,
       feedHistory: {},
     };
 

@@ -15,6 +15,9 @@ import { RoopPage } from './pages/RoopPage';
 import { RoopProfilePage } from './pages/RoopProfilePage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { SanketPage } from './pages/SanketPage';
+import { ReportModal } from './components/ReportModal';
+import { AppLockScreen } from './components/AppLockScreen';
+import { PasswordResetModal } from './components/PasswordResetModal';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -59,6 +62,9 @@ export default function App() {
         </Route>
       </Routes>
       <ToastHost />
+      <ReportModal />
+      <PasswordResetModal />
+      <AppLockScreen />
     </>
   );
 }

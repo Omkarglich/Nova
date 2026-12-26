@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   ChevronDown,
   ImagePlus,
   LockKeyhole,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Upload,
@@ -15,6 +17,7 @@ import { Avatar } from './ui/Avatar';
 import { useApp } from '../store/AppContext';
 import { GRADIENTS, INTERESTS } from '../lib/brand';
 import { IMAGES } from '../data/seed';
+import { checkIdentityLeaks } from '../lib/leakCheck';
 import type { AudienceType } from '../types';
 import { cn } from '../lib/utils';
 
@@ -63,6 +66,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
   const [circleId, setCircleId] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [gradient, setGradient] = useState<string>(GRADIENTS.violet);
+  const [leakAcknowledged, setLeakAcknowledged] = useState(false);
 
   const ownProfile = activeLayer;
   const modeKind = activeMode?.kind ?? 'friends';
@@ -70,6 +74,18 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
   const isFriendsMode = modeKind === 'friends';
   const circles = state?.circles ?? [];
   const selectedCircle = circles.find((circle) => circle.id === circleId);
+  const leakIssues =
+    !state || !ownProfile || isSecretMode
+      ? []
+      : checkIdentityLeaks({
+          caption,
+          image: media?.type === 'image' ? media.src : undefined,
+          video: media?.type === 'video' ? media.src : undefined,
+          ownLayers: state.layers.filter((layer) => layer.isOwn),
+          activeLayerId: ownProfile.id,
+          posts: state.posts,
+        });
+  const leakKey = leakIssues.map((issue) => issue.id).join('|');
 
   useEffect(() => {
     if (!open || !state) return;
@@ -80,8 +96,13 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     setCircleId(preset?.circleId ?? circles[0]?.id ?? '');
     setInterests(ownProfile?.interests.slice(0, 2) ?? []);
     setGradient(GRADIENT_OPTIONS[(Date.now()) % GRADIENT_OPTIONS.length][1]);
+    setLeakAcknowledged(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialMode, activeLayer?.id]);
+
+  useEffect(() => {
+    setLeakAcknowledged(false);
+  }, [leakKey, caption, media?.src]);
 
   if (!state || !ownProfile) return null;
 
@@ -140,11 +161,19 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     return selectedCircle ? `${selectedCircle.members.length} Circle members dekh payenge` : 'Pehle ek Circles banao';
   };
 
-  const canPublish = !isSecretMode && (caption.trim().length > 0 || Boolean(media)) && !(audience === 'circle' && !circleId);
+  const canPublish =
+    !isSecretMode &&
+    (caption.trim().length > 0 || Boolean(media)) &&
+    !(audience === 'circle' && !circleId) &&
+    (leakIssues.length === 0 || leakAcknowledged);
 
   const publish = () => {
     if (isSecretMode) {
       showToast('Secret mode mein named Post nahi banti — Anonymous thread share karo.', 'info');
+      return;
+    }
+    if (leakIssues.length > 0 && !leakAcknowledged) {
+      showToast('Pehle Identity Leak Check warnings padho aur confirm karo.', 'info');
       return;
     }
     if (!canPublish) {
@@ -470,6 +499,75 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               </div>
             )}
 
+            <div
+              className={cn(
+                'rounded-2xl border p-3.5',
+                leakIssues.length > 0 ? 'border-amber-400/30 bg-amber-400/[0.07]' : 'border-emerald-400/15 bg-emerald-400/[0.05]',
+              )}
+            >
+              <div className="flex items-start gap-2.5">
+                <span
+                  className={cn(
+                    'grid size-8 shrink-0 place-items-center rounded-xl',
+                    leakIssues.length > 0 ? 'bg-amber-400/15 text-amber-200' : 'bg-emerald-400/15 text-emerald-300',
+                  )}
+                >
+                  {leakIssues.length > 0 ? <ShieldAlert className="size-4" /> : <ShieldCheck className="size-4" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-extrabold text-cream">Identity Leak Check</p>
+                  {leakIssues.length === 0 ? (
+                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
+                      Koi email, phone, bahari link ya doosre mode ka handle/photo nahi mila. Publish ke liye ready! ✨
+                    </p>
+                  ) : (
+                    <>
+                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
+                        Publish se pehle ye cheezein aapki pehchaan expose kar sakti hain — dhyan se padho:
+                      </p>
+                      <ul className="mt-2 space-y-2">
+                        {leakIssues.map((issue) => (
+                          <li key={issue.id} className="flex items-start gap-2 rounded-xl border border-amber-400/15 bg-black/15 px-2.5 py-2">
+                            <AlertTriangle
+                              className={cn(
+                                'mt-0.5 size-3.5 shrink-0',
+                                issue.severity === 'high' ? 'text-rose-300' : 'text-amber-200',
+                              )}
+                            />
+                            <div className="min-w-0">
+                              <p className="text-[11.5px] font-extrabold text-cream">
+                                {issue.title}
+                                <span
+                                  className={cn(
+                                    'ml-1.5 rounded-full px-1.5 py-0.5 align-middle text-[8.5px] font-extrabold uppercase tracking-[0.1em]',
+                                    issue.severity === 'high' ? 'bg-rose-400/15 text-rose-200' : 'bg-amber-400/15 text-amber-100',
+                                  )}
+                                >
+                                  {issue.severity === 'high' ? 'High' : 'Medium'}
+                                </span>
+                              </p>
+                              <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">{issue.detail}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      <label className="mt-2.5 flex cursor-pointer items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-amber-100">
+                        <input
+                          type="checkbox"
+                          checked={leakAcknowledged}
+                          onChange={(event) => setLeakAcknowledged(event.target.checked)}
+                          className="mt-0.5 size-3.5 shrink-0 accent-amber-400"
+                        />
+                        <span>
+                          Maine ye warnings padh li hain — main phir bhi {mode === 'post' ? 'Post publish' : 'Story share'} karna chahta/chahti hoon.
+                        </span>
+                      </label>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="rounded-2xl border border-primary/20 bg-primary/[0.08] p-3.5">
               <div className="flex items-start gap-2.5">
                 <div className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/20 text-primary-soft">
@@ -503,7 +601,13 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               )}
             >
               <Sparkles className="size-4" />
-              {mode === 'post' ? `Publish to ${activeMode?.name ?? 'Friends'}` : `Share Story to ${activeMode?.name ?? 'Friends'}`}
+              {mode === 'post'
+                ? leakIssues.length > 0
+                  ? 'Warnings confirm karke publish karo'
+                  : `Publish to ${activeMode?.name ?? 'Friends'}`
+                : leakIssues.length > 0
+                  ? 'Warnings confirm karke Story share karo'
+                  : `Share Story to ${activeMode?.name ?? 'Friends'}`}
             </button>
           </div>
         </div>

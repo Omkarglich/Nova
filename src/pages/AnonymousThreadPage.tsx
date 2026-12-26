@@ -30,6 +30,7 @@ export function AnonymousThreadPage() {
     toggleReplyUpvote,
     addReply,
     showToast,
+    openReport,
   } = useApp();
   const [draft, setDraft] = useState('');
 
@@ -187,7 +188,7 @@ export function AnonymousThreadPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => showToast('Report bhej di gayi. Moderator aur NOVA team is thread ko check karegi.', 'success')}
+                    onClick={() => openReport({ targetType: 'thread', targetId: thread.id, label: thread.title })}
                     className="tap inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.035] px-3.5 text-[11.5px] font-bold text-muted hover:border-rose-400/25 hover:text-rose-200"
                   >
                     <Flag className="size-3.5" /> Report
@@ -226,7 +227,13 @@ export function AnonymousThreadPage() {
                         reply={reply}
                         threadAlias={thread.alias}
                         onUpvote={() => toggleReplyUpvote(thread.id, reply.id)}
-                        onReport={() => showToast('Report bhej di gayi. Moderator is jawab ko check karega.', 'success')}
+                        onReport={() =>
+                          openReport({
+                            targetType: 'reply',
+                            targetId: reply.id,
+                            label: `Anonymous jawab — ${reply.alias}`,
+                          })
+                        }
                       />
                     ))}
                   </div>
