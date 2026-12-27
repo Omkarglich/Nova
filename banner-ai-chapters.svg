@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060a18"/>
+      <stop offset="50%" stop-color="#0a1024"/>
+      <stop offset="100%" stop-color="#0d0722"/>
+    </linearGradient>
+    <linearGradient id="neon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22e6ff"/>
+      <stop offset="50%" stop-color="#5b8cff"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2b6cff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#2b6cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22e6ff" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#22e6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violetGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect width="2560" height="1440" fill="url(#bg)"/>
+  <ellipse cx="1280" cy="720" rx="900" ry="520" fill="url(#centerGlow)"/>
+  <ellipse cx="220" cy="300" rx="600" ry="500" fill="url(#cyanGlow)"/>
+  <ellipse cx="2340" cy="1140" rx="600" ry="500" fill="url(#violetGlow)"/>
+
+  <!-- circuit traces left -->
+  <g stroke="#22e6ff" stroke-width="4" fill="none" opacity="0.55" filter="url(#softGlow)">
+    <path d="M0 340 L280 340 L360 420 L520 420"/>
+    <path d="M0 640 L200 640 L300 540 L470 540"/>
+    <path d="M0 1040 L260 1040 L360 940 L540 940"/>
+    <path d="M120 0 L120 180 L220 280 L220 400"/>
+  </g>
+  <g fill="#22e6ff" filter="url(#softGlow)">
+    <circle cx="520" cy="420" r="10"/>
+    <circle cx="470" cy="540" r="10"/>
+    <circle cx="540" cy="940" r="10"/>
+    <circle cx="220" cy="400" r="10"/>
+  </g>
+
+  <!-- circuit traces right -->
+  <g stroke="#a855f7" stroke-width="4" fill="none" opacity="0.55" filter="url(#softGlow)">
+    <path d="M2560 340 L2280 340 L2200 420 L2040 420"/>
+    <path d="M2560 640 L2360 640 L2260 540 L2090 540"/>
+    <path d="M2560 1040 L2300 1040 L2200 940 L2020 940"/>
+    <path d="M2440 0 L2440 180 L2340 280 L2340 400"/>
+  </g>
+  <g fill="#a855f7" filter="url(#softGlow)">
+    <circle cx="2040" cy="420" r="10"/>
+    <circle cx="2090" cy="540" r="10"/>
+    <circle cx="2020" cy="940" r="10"/>
+    <circle cx="2340" cy="400" r="10"/>
+  </g>
+
+  <!-- particles -->
+  <g fill="#ffffff" opacity="0.7">
+    <circle cx="640" cy="240" r="4"/><circle cx="880" cy="1180" r="5"/>
+    <circle cx="1720" cy="260" r="4"/><circle cx="1960" cy="1120" r="5"/>
+    <circle cx="420" cy="820" r="3"/><circle cx="2140" cy="720" r="3"/>
+    <circle cx="1500" cy="180" r="3"/><circle cx="1060" cy="1260" r="4"/>
+  </g>
+
+  <!-- emblem: neural node over open book (left of headline) -->
+  <g transform="translate(560,700) scale(0.52)" filter="url(#glow)">
+    <g stroke="url(#neon)" stroke-width="6" fill="none">
+      <path d="M0 -260 L-90 -180 M0 -260 L90 -180 M-90 -180 L0 -122 M90 -180 L0 -122 M-90 -180 L90 -180"/>
+    </g>
+    <circle cx="0" cy="-260" r="16" fill="#22e6ff"/>
+    <circle cx="-90" cy="-180" r="13" fill="#5b8cff"/>
+    <circle cx="90" cy="-180" r="13" fill="#a855f7"/>
+    <circle cx="0" cy="-122" r="10" fill="#ffffff"/>
+    <path d="M0 -60 C-45 -90 -115 -98 -175 -90 L-175 80 C-115 72 -45 80 0 110 Z"
+          fill="#123055" stroke="#8be9ff" stroke-width="6"/>
+    <path d="M0 -60 C45 -90 115 -98 175 -90 L175 80 C115 72 45 80 0 110 Z"
+          fill="#2a1a55" stroke="#c9a6ff" stroke-width="6"/>
+    <line x1="0" y1="-60" x2="0" y2="110" stroke="#ffffff" stroke-width="7"/>
+  </g>
+
+  <!-- headline (inside YouTube safe area) -->
+  <g text-anchor="middle" font-family="'Segoe UI', 'Arial Black', Arial, sans-serif" font-weight="800">
+    <text x="1400" y="700" font-size="176" letter-spacing="12" fill="url(#neon)" filter="url(#glow)">AI CHAPTERS</text>
+    <text x="1400" y="860" font-size="60" letter-spacing="18" fill="#cfe4ff" opacity="0.92">STORIES. EXPLAINED BY AI.</text>
+  </g>
+  <line x1="900" y1="760" x2="1900" y2="760" stroke="url(#neon)" stroke-width="5" opacity="0.85" filter="url(#softGlow)"/>
+
+  <!-- subtle frame -->
+  <rect x="30" y="30" width="2500" height="1380" rx="24" fill="none" stroke="url(#neon)" stroke-width="4" opacity="0.5"/>
+</svg>

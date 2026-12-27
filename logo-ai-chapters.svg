@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#101a33"/>
+      <stop offset="60%" stop-color="#0a0f1f"/>
+      <stop offset="100%" stop-color="#05070f"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22e6ff"/>
+      <stop offset="55%" stop-color="#5b8cff"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="pageL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22e6ff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.75"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect width="800" height="800" rx="160" fill="url(#bg)"/>
+  <rect width="800" height="800" rx="160" fill="none" stroke="url(#neon)" stroke-width="6" opacity="0.85" filter="url(#softGlow)"/>
+  <g opacity="0.28" stroke="#22e6ff" stroke-width="1.5">
+    <path d="M0 140 L160 140 M640 140 L800 140 M0 660 L160 660 M640 660 L800 660"/>
+    <path d="M140 0 L140 90 M660 0 L660 90 M140 710 L140 800 M660 710 L660 800"/>
+  </g>
+
+  <!-- neural network above the book -->
+  <g filter="url(#softGlow)" stroke="url(#neon)" stroke-width="4" fill="none" opacity="0.95">
+    <path d="M400 120 L310 200 M400 120 L490 200 M310 200 L400 258 M490 200 L400 258 M310 200 L490 200"/>
+    <path d="M240 150 L310 200 M560 150 L490 200 M240 150 L340 96 M560 150 L460 96"/>
+  </g>
+  <g filter="url(#glow)">
+    <circle cx="400" cy="120" r="16" fill="#22e6ff"/>
+    <circle cx="310" cy="200" r="13" fill="#5b8cff"/>
+    <circle cx="490" cy="200" r="13" fill="#a855f7"/>
+    <circle cx="240" cy="150" r="10" fill="#22e6ff"/>
+    <circle cx="560" cy="150" r="10" fill="#a855f7"/>
+    <circle cx="340" cy="96" r="8" fill="#5b8cff"/>
+    <circle cx="460" cy="96" r="8" fill="#5b8cff"/>
+    <circle cx="400" cy="258" r="11" fill="#ffffff"/>
+  </g>
+
+  <!-- open book / chapters -->
+  <g filter="url(#glow)">
+    <path d="M400 330 C355 300 285 292 225 300 L225 470 C285 462 355 470 400 500 Z"
+          fill="url(#pageL)" stroke="#8be9ff" stroke-width="4"/>
+    <path d="M400 330 C445 300 515 292 575 300 L575 470 C515 462 445 470 400 500 Z"
+          fill="url(#pageR)" stroke="#c9a6ff" stroke-width="4"/>
+    <line x1="400" y1="330" x2="400" y2="500" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- text lines on pages -->
+  <g stroke="#0a0f1f" stroke-width="7" stroke-linecap="round" opacity="0.55">
+    <path d="M262 350 L368 366 M262 386 L368 402 M262 422 L340 434"/>
+    <path d="M432 366 L538 350 M432 402 L538 386 M460 434 L538 422"/>
+  </g>
+
+  <!-- wordmark -->
+  <g filter="url(#softGlow)" text-anchor="middle" font-family="'Segoe UI', 'Arial Black', Arial, sans-serif" font-weight="800">
+    <text x="400" y="620" font-size="96" letter-spacing="6" fill="url(#neon)">AI</text>
+    <text x="400" y="716" font-size="76" letter-spacing="10" fill="url(#neon)">CHAPTERS</text>
+  </g>
+  <line x1="230" y1="646" x2="570" y2="646" stroke="url(#neon)" stroke-width="4" opacity="0.8" filter="url(#softGlow)"/>
+</svg>
