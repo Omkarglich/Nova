@@ -97,16 +97,94 @@ const NOTIFICATION_TYPES: Record<string, NotificationType> = {
 
 type LayerIdSource = string | Set<string> | string[];
 
+const LEGACY_CAMPUS_INTERESTS = new Set(['Campus', 'Study Together']);
+const LEGACY_CAMPUS_RE = /campus|college/i;
+const LEGACY_CAMPUS_DESCRIPTION = 'College, classmates, campus events aur student networking.';
+const LEGACY_CAMPUS_REPLACEMENT_DESCRIPTION = 'Apni pasand ki cheezein, apne log aur apni preferences.';
+const VALID_MODE_KINDS: LayerModeKind[] = ['friends', 'creator', 'secret', 'custom'];
+
 function isOwnLayerId(source: LayerIdSource, layerId: string): boolean {
   if (typeof source === 'string') return source === layerId;
   if (source instanceof Set) return source.has(layerId);
   return source.includes(layerId);
 }
 
+function sanitizeInterests(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(String).filter((item) => !LEGACY_CAMPUS_INTERESTS.has(item));
+}
+
+function sanitizeThreadTag(value: unknown): string {
+  const tag = String(value ?? 'General');
+  if (tag === 'Campus Life') return 'Life';
+  if (LEGACY_CAMPUS_RE.test(tag)) return 'General';
+  return tag;
+}
+
+function sanitizeLayer(layer: Layer): Layer {
+  const legacyCampusTagline = LEGACY_CAMPUS_RE.test(layer.tagline ?? '');
+  return {
+    ...layer,
+    emoji: legacyCampusTagline && layer.emoji === '🎓' ? '✨' : layer.emoji,
+    interests: sanitizeInterests(layer.interests),
+    tagline: legacyCampusTagline
+      ? layer.privacy === 'niji'
+        ? 'Private Profile'
+        : 'Public Profile'
+      : layer.tagline,
+  };
+}
+
+function sanitizeLifeMode(mode: LifeMode): LifeMode {
+  const rawKind = String(mode.kind ?? '');
+  const legacyCampus =
+    rawKind === 'campus' || LEGACY_CAMPUS_RE.test(mode.name ?? '') || LEGACY_CAMPUS_RE.test(mode.description ?? '');
+  const kind: LayerModeKind =
+    rawKind === 'campus' || !VALID_MODE_KINDS.includes(rawKind as LayerModeKind)
+      ? 'custom'
+      : (rawKind as LayerModeKind);
+  return {
+    ...mode,
+    kind,
+    name: LEGACY_CAMPUS_RE.test(mode.name ?? '') ? 'Personal' : mode.name,
+    icon: legacyCampus && mode.icon === '🎓' ? '✨' : mode.icon,
+    accent: legacyCampus && mode.accent === 'sky' ? 'violet' : mode.accent,
+    description:
+      legacyCampus || mode.description === LEGACY_CAMPUS_DESCRIPTION
+        ? LEGACY_CAMPUS_REPLACEMENT_DESCRIPTION
+        : mode.description,
+    preferences: {
+      ...mode.preferences,
+      discoveryInterests: sanitizeInterests(mode.preferences?.discoveryInterests),
+    },
+    isDefault: kind !== 'custom',
+  };
+}
+
+export function sanitizeNovaState(state: NovaState): NovaState {
+  const lifeModes = (state.lifeModes ?? []).map(sanitizeLifeMode);
+  const modeByLayer = new Map(lifeModes.map((mode) => [mode.layerId, mode]));
+  const layers = (state.layers ?? []).map((layer) => {
+    const mode = modeByLayer.get(layer.id);
+    return sanitizeLayer(mode ? { ...layer, modeKind: mode.kind, modeId: mode.id } : layer);
+  });
+  return {
+    ...state,
+    lifeModes,
+    layers,
+    posts: (state.posts ?? []).map((post) => ({ ...post, interests: sanitizeInterests(post.interests) })),
+    threads: (state.threads ?? []).map((thread) => ({ ...thread, tag: sanitizeThreadTag(thread.tag) })),
+    consents: (state.consents ?? []).filter((consent) => consent.purpose !== 'campus_verified'),
+  };
+}
+
 export function mapLayerRow(row: Row): Layer {
   const privacy = row.privacy === 'public' ? 'khula' : 'niji';
   const discoverable = Boolean(row.discoverable);
-  return {
+  const rawTagline = String(
+    row.tagline ?? (privacy === 'niji' ? 'Private Profile' : discoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile'),
+  );
+  return sanitizeLayer({
     id: String(row.id),
     name: String(row.name ?? 'NOVA User'),
     handle: String(row.handle ?? '@nova.user'),
@@ -121,37 +199,34 @@ export function mapLayerRow(row: Row): Layer {
     privacy,
     joinPolicy: row.join_policy === 'open' ? 'khula' : row.join_policy === 'invite' ? 'invite' : 'approval',
     discoverable,
-    interests: Array.isArray(row.interests) ? [...row.interests] : [],
+    interests: sanitizeInterests(row.interests),
     // layers_view never exposes user_id; ownership comes from the RPC-owned is_own flag.
     isOwn: Boolean(row.is_own),
     isDefault: Boolean(row.is_default),
-    tagline: row.tagline ?? (privacy === 'niji' ? 'Private Profile' : discoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile'),
-  };
+    tagline: rawTagline,
+  });
 }
 
-const VALID_MODE_KINDS: LayerModeKind[] = ['friends', 'creator', 'secret', 'custom'];
-
 export function mapLifeModeRow(row: Row): LifeMode {
-  const kind = VALID_MODE_KINDS.includes(row.kind) ? (row.kind as LayerModeKind) : 'custom';
   const raw = row.preferences && typeof row.preferences === 'object' ? (row.preferences as Record<string, unknown>) : {};
   const preferences: LifeModePreferences = {
     feedSort: raw.feedSort === 'latest' ? 'latest' : 'foryou',
     discovery: raw.discovery !== false,
     showFollowerCount: raw.showFollowerCount !== false,
-    discoveryInterests: Array.isArray(raw.discoveryInterests) ? raw.discoveryInterests.map(String) : [],
+    discoveryInterests: sanitizeInterests(raw.discoveryInterests),
   };
-  return {
+  return sanitizeLifeMode({
     id: String(row.id),
     layerId: String(row.layer_id),
-    kind,
+    kind: String(row.kind ?? 'custom') as LayerModeKind,
     name: String(row.name ?? 'Mode'),
     icon: String(row.icon ?? '✨'),
     accent: String(row.accent ?? 'violet'),
     description: String(row.description ?? ''),
     deactivated: Boolean(row.deactivated),
     preferences,
-    isDefault: kind !== 'custom',
-  };
+    isDefault: false,
+  });
 }
 
 export function mapPostRow(
@@ -173,7 +248,7 @@ export function mapPostRow(
     createdAt: ms(row.created_at),
     audience: row.audience === 'circle' ? 'circle' : 'sathi',
     circleId: row.circle_id ?? undefined,
-    interests: Array.isArray(row.interests) ? [...row.interests] : [],
+    interests: sanitizeInterests(row.interests),
     likes: Number(row.likes_count ?? 0),
     likedByMe: liked,
     comments,
@@ -659,7 +734,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
         createdAt: ms(row.created_at),
         upvotes: Number(row.upvotes_count ?? 0),
         upvoted: votedThreadIds.has(threadId),
-        tag: String(row.tag ?? 'General'),
+        tag: sanitizeThreadTag(row.tag),
         replies,
         isOwn,
       };
@@ -674,6 +749,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
 
     const consentOrder = ['Personalized recommendations', 'Product analytics', 'Contact sync'];
     const consents = consentRows
+      .filter((row) => row.purpose !== 'campus_verified')
       .map(mapConsentRow)
       .sort((a, b) => {
         const aIndex = consentOrder.indexOf(a.purpose);
@@ -805,7 +881,7 @@ export function mapThreadRow(row: Row, ownThread: boolean): Thread {
     createdAt: ms(row.created_at),
     upvotes: Number(row.upvotes_count ?? 0),
     upvoted: false,
-    tag: String(row.tag ?? 'General'),
+    tag: sanitizeThreadTag(row.tag),
     replies: [],
     isOwn: ownThread,
   };

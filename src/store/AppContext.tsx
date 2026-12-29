@@ -77,6 +77,7 @@ import {
   mapThreadRow,
   PRIVACY_COLUMNS,
   privacyColumnValue,
+  sanitizeNovaState,
 } from '../lib/supabaseData';
 
 const STORAGE_KEY = 'nova-store-v1';
@@ -294,7 +295,7 @@ function loadPersisted(): PersistedStore {
       return { state: null, signedIn: false };
     }
     return {
-      state: parsed.state,
+      state: sanitizeNovaState(parsed.state),
       signedIn: Boolean(parsed.signedIn),
       mode: parsed.mode === 'supabase' ? 'supabase' : 'demo',
     };

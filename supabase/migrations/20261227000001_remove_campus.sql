@@ -31,23 +31,29 @@ end $$;
 
 update public.layers l
    set tagline = case
-                   when l.tagline in ('Campus Profile', 'Campus · Public Profile') then 'Public Profile'
+                   when l.tagline ~* 'campus|college' then
+                     case when l.privacy = 'private' then 'Private Profile' else 'Public Profile' end
                    else l.tagline
                  end,
-       emoji = case when l.emoji = '🎓' then '✨' else l.emoji end
- where l.id in (select lm.layer_id from public.life_modes lm where lm.kind = 'campus');
+       emoji = case when l.emoji = '🎓' and l.tagline ~* 'campus|college' then '✨' else l.emoji end
+ where l.tagline ~* 'campus|college'
+    or l.id in (select lm.layer_id from public.life_modes lm where lm.kind = 'campus');
 
 update public.life_modes
-   set kind = 'custom',
-       name = case when name = 'Campus' then 'Personal' else name end,
+   set kind = case when kind = 'campus' then 'custom' else kind end,
+       name = case when name ~* 'campus|college' then 'Personal' else name end,
        icon = case when icon = '🎓' then '✨' else icon end,
        accent = case when accent = 'sky' then 'violet' else accent end,
        description = case
                        when description = 'College, classmates, campus events aur student networking.'
+                         or description ~* 'campus|college'
                          then 'Apni pasand ki cheezein, apne log aur apni preferences.'
                        else description
                      end
- where kind = 'campus';
+ where kind = 'campus'
+    or name ~* 'campus|college'
+    or description ~* 'campus|college'
+    or description = 'College, classmates, campus events aur student networking.';
 
 alter table public.life_modes
   drop constraint if exists life_modes_kind_check;
@@ -64,6 +70,14 @@ delete from public.interests where name in ('Campus', 'Study Together');
 update public.layers
    set interests = array_remove(array_remove(interests, 'Campus'), 'Study Together')
  where interests && array['Campus', 'Study Together'];
+
+update public.posts
+   set interests = array_remove(array_remove(interests, 'Campus'), 'Study Together')
+ where interests && array['Campus', 'Study Together'];
+
+update public.threads
+   set tag = case when tag = 'Campus Life' then 'Life' else 'General' end
+ where tag ~* 'campus|college';
 
 update public.life_modes
    set preferences = jsonb_set(
