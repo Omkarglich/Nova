@@ -12,8 +12,9 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
-import type { Circle, Layer, LayerModeKind, LifeMode, Post } from '../types';
+import type { Layer, LayerModeKind, LifeMode, Post, Story } from '../types';
 import { MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
+import { useUi } from '../store/UiContext';
 import { cn, formatCount } from '../lib/utils';
 import { Avatar } from './ui/Avatar';
 import { EmptyState } from './ui/EmptyState';
@@ -352,41 +353,101 @@ function PostTile({ post, onOpen }: { post: Post; onOpen: () => void }) {
   );
 }
 
-export function ProfileCirclesRow({ circles }: { circles: Circle[] }) {
+export function ProfileStoryHighlights({
+  stories,
+  isOwn,
+  canCreate = false,
+}: {
+  stories: Story[];
+  isOwn: boolean;
+  canCreate?: boolean;
+}) {
+  const { openComposer, openStory } = useUi();
+  const activeStories = stories.filter((story) => story.expiresAt > Date.now());
+
+  if (!isOwn && activeStories.length === 0) return null;
+
   return (
     <div className="no-scrollbar flex gap-4 overflow-x-auto border-t border-white/[0.06] px-4 py-4 sm:px-8">
-      <Link to="/circle" className="group flex w-[74px] shrink-0 flex-col items-center gap-1.5 text-center">
-        <span className="grid size-[68px] place-items-center rounded-full border border-dashed border-white/20 bg-white/[0.03] text-muted transition group-hover:border-primary/50 group-hover:text-cream">
-          <Plus className="size-5" />
-        </span>
-        <span className="max-w-full truncate text-[11px] font-semibold text-muted group-hover:text-cream">
-          New Circle
-        </span>
-      </Link>
-
-      {circles.map((circle) => (
-        <Link
-          key={circle.id}
-          to={`/circle/${circle.id}`}
-          className="group flex w-[74px] shrink-0 flex-col items-center gap-1.5 text-center"
+      {canCreate && (
+        <button
+          type="button"
+          onClick={() => openComposer({ mode: 'story' })}
+          aria-label="Nayi Story highlight banao"
+          className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
         >
-          <span className="story-ring rounded-full p-[2px]">
-            <span className="grid size-[64px] place-items-center rounded-full border-[3px] border-card bg-white/[0.04]">
-              <span
-                className={cn(
-                  'grid size-full place-items-center rounded-full bg-gradient-to-br text-2xl',
-                  circle.gradient,
+          <span className="grid size-[72px] place-items-center rounded-full border border-dashed border-white/20 bg-white/[0.03] text-muted transition group-hover:border-primary/50 group-hover:text-cream">
+            <span className="grid size-[58px] place-items-center rounded-full bg-white/[0.04]">
+              <Plus className="size-5" />
+            </span>
+          </span>
+          <span className="max-w-full truncate text-[10.5px] font-semibold text-muted group-hover:text-cream">
+            Nayi Story
+          </span>
+        </button>
+      )}
+
+      {activeStories.map((story) => (
+        <button
+          key={story.id}
+          type="button"
+          onClick={() => openStory(story.id)}
+          aria-label={`${story.caption || 'Story'} highlight dekho`}
+          className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
+        >
+          <span
+            className={cn(
+              'block rounded-full p-[2.5px] transition',
+              story.seen ? 'story-ring-seen' : 'story-ring',
+            )}
+          >
+            <span className="block rounded-full bg-ink p-[2px]">
+              <span className="relative block size-[62px] overflow-hidden rounded-full bg-card">
+                {story.image ? (
+                  <img
+                    src={story.image}
+                    alt={story.caption || 'Story highlight'}
+                    loading="lazy"
+                    className="size-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                ) : story.video ? (
+                  <video
+                    src={story.video}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <span
+                    className={cn(
+                      'grid size-full place-items-center bg-gradient-to-br text-white',
+                      story.gradient || 'from-violet-600 via-fuchsia-600 to-sky-500',
+                    )}
+                  >
+                    <Sparkles className="size-5" />
+                  </span>
                 )}
-              >
-                {circle.emoji}
+                {story.audience === 'circle' && (
+                  <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-black/55 text-white">
+                    <LockKeyhole className="size-2.5" />
+                  </span>
+                )}
               </span>
             </span>
           </span>
-          <span className="max-w-full truncate text-[11px] font-semibold text-cream/85 group-hover:text-cream">
-            {circle.name}
+          <span className="max-w-full truncate text-[10.5px] font-semibold text-cream/85 group-hover:text-cream">
+            {storyHighlightLabel(story)}
           </span>
-        </Link>
+        </button>
       ))}
     </div>
   );
+}
+
+function storyHighlightLabel(story: Story) {
+  const caption = story.caption?.trim();
+  if (!caption) return 'Story';
+  const words = caption.split(/\s+/).slice(0, 3).join(' ');
+  return words.length > 18 ? `${words.slice(0, 17)}…` : words;
 }

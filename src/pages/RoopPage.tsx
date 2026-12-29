@@ -15,7 +15,7 @@ import { useApp } from '../store/AppContext';
 import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { ModeSwitcher } from '../components/ModeSwitcher';
-import { ProfileCirclesRow, ProfilePostsGrid, ProfileScreen } from '../components/ProfileScreen';
+import { ProfilePostsGrid, ProfileScreen, ProfileStoryHighlights } from '../components/ProfileScreen';
 import { GRADIENTS, INTERESTS, MODE_KIND_META, modeAccent } from '../lib/brand';
 import { cn } from '../lib/utils';
 import type { JoinPolicy, LayerPrivacy } from '../types';
@@ -60,6 +60,7 @@ export function RoopPage() {
   const posts = state.posts
     .filter((post) => post.layerId === ownProfile.id && post.audience !== 'circle')
     .sort((a, b) => b.createdAt - a.createdAt);
+  const stories = state.stories.filter((story) => story.layerId === ownProfile.id);
 
   const openEdit = () => {
     setForm({
@@ -316,7 +317,11 @@ export function RoopPage() {
             <ModeSwitcher variant="profile" className="flex-1 justify-center sm:flex-none" />
           </>
         }
-        highlights={modeKind === 'friends' ? <ProfileCirclesRow circles={state.circles ?? []} /> : undefined}
+        highlights={
+          modeKind !== 'secret' ? (
+            <ProfileStoryHighlights stories={stories} isOwn canCreate />
+          ) : undefined
+        }
         grid={
           <ProfilePostsGrid
             posts={posts}

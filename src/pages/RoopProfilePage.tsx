@@ -20,7 +20,7 @@ import { useApp } from '../store/AppContext';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ModeSwitcher } from '../components/ModeSwitcher';
-import { ProfileCirclesRow, ProfilePostsGrid, ProfileScreen } from '../components/ProfileScreen';
+import { ProfilePostsGrid, ProfileScreen, ProfileStoryHighlights } from '../components/ProfileScreen';
 import { MODE_KIND_META } from '../lib/brand';
 import { cn } from '../lib/utils';
 
@@ -471,8 +471,12 @@ export function RoopProfilePage() {
         topRight={topRight}
         actions={actions}
         highlights={
-          isOwn && layer.id === activeLayer.id && layerModeKind === 'friends' ? (
-            <ProfileCirclesRow circles={state.circles ?? []} />
+          layerModeKind !== 'secret' && (!isOwn || layer.id === activeLayer.id) ? (
+            <ProfileStoryHighlights
+              stories={state.stories.filter((story) => story.layerId === layer.id)}
+              isOwn={isOwn}
+              canCreate={isOwn && layer.id === activeLayer.id}
+            />
           ) : undefined
         }
         grid={grid}
