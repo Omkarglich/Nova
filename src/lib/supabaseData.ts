@@ -67,14 +67,12 @@ export function privacyColumnValue<K extends keyof PrivacySettings>(key: K, valu
 }
 
 export const PURPOSE_TO_LABEL: Record<string, string> = {
-  campus_verified: 'Campus Verified',
   personalized_recommendations: 'Personalized recommendations',
   product_analytics: 'Product analytics',
   contact_sync: 'Contact sync',
 };
 
 export const LABEL_TO_PURPOSE: Record<string, string> = {
-  'Campus Verified': 'campus_verified',
   'Personalized recommendations': 'personalized_recommendations',
   'Product analytics': 'product_analytics',
   'Contact sync': 'contact_sync',
@@ -124,7 +122,6 @@ export function mapLayerRow(row: Row): Layer {
     joinPolicy: row.join_policy === 'open' ? 'khula' : row.join_policy === 'invite' ? 'invite' : 'approval',
     discoverable,
     interests: Array.isArray(row.interests) ? [...row.interests] : [],
-    verifiedCampus: Boolean(row.verified_campus),
     // layers_view never exposes user_id; ownership comes from the RPC-owned is_own flag.
     isOwn: Boolean(row.is_own),
     isDefault: Boolean(row.is_default),
@@ -132,7 +129,7 @@ export function mapLayerRow(row: Row): Layer {
   };
 }
 
-const VALID_MODE_KINDS: LayerModeKind[] = ['friends', 'campus', 'creator', 'secret', 'custom'];
+const VALID_MODE_KINDS: LayerModeKind[] = ['friends', 'creator', 'secret', 'custom'];
 
 export function mapLifeModeRow(row: Row): LifeMode {
   const kind = VALID_MODE_KINDS.includes(row.kind) ? (row.kind as LayerModeKind) : 'custom';
@@ -392,7 +389,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     const blockRows = unwrap<Row[]>('layer_blocks', blocksRes);
     const muteRows = unwrap<Row[]>('layer_mutes', mutesRes);
 
-    const modeOrder: Record<string, number> = { friends: 0, campus: 1, creator: 2, secret: 3, custom: 4 };
+    const modeOrder: Record<string, number> = { friends: 0, creator: 1, secret: 2, custom: 3 };
     const lifeModes = modeRows
       .map(mapLifeModeRow)
       .sort((a, b) => (modeOrder[a.kind] ?? 9) - (modeOrder[b.kind] ?? 9) || a.name.localeCompare(b.name));
@@ -675,7 +672,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
 
     /* ------------------------ Consents + sessions ------------------------ */
 
-    const consentOrder = ['Campus Verified', 'Personalized recommendations', 'Product analytics', 'Contact sync'];
+    const consentOrder = ['Personalized recommendations', 'Product analytics', 'Contact sync'];
     const consents = consentRows
       .map(mapConsentRow)
       .sort((a, b) => {
@@ -697,13 +694,11 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     /* ------------------------------ Assemble ----------------------------- */
 
     const state: NovaState = {
-      version: 3,
+      version: 4,
       onboarded: true,
       account: {
         name: String(acct.name ?? user.user_metadata?.name ?? 'NOVA User'),
         email: String(acct.email || user.email || ''),
-        college: String(acct.college ?? ''),
-        campusVerified: Boolean(acct.campus_verified),
         joinedAt: ms(acct.created_at),
         isModerator: Boolean(acct.is_moderator),
       },
@@ -773,7 +768,7 @@ export function friendlyAuthError(message: string | undefined) {
   if (/user already registered|already been registered/i.test(text)) return 'Ye email pehle se registered hai — “Login” karo.';
   if (/password should be at least|password.*6/i.test(text)) return 'Password kam se kam 6 characters ka rakho.';
   if (/unable to validate email|invalid email|email address .* is invalid/i.test(text)) {
-    return 'Sahi email address likho — jaise aarav@college.edu.';
+    return 'Sahi email address likho — jaise aarav@example.com.';
   }
   if (/rate limit|too many/i.test(text)) return 'Bahut zyada try ho gaye. Thodi der baad try karo.';
   if (/error sending|smtp|email address not authorized/i.test(text)) {

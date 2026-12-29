@@ -14,7 +14,7 @@ const db = new PGlite();
 
 const setup = `
 create schema if not exists auth;
-create table if not exists auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb);
+create table if not exists auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb, email_confirmed_at timestamptz default now());
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
@@ -72,14 +72,21 @@ async function expectPgError(sql, pattern, msg) {
   try { await db.exec(sql); ok(false, msg + ' (expected error, got success)'); }
   catch (e) { ok(pattern.test(e.message), msg + ' (wrong error: ' + e.message + ')'); }
 }
+async function activate(userId, kind) {
+  await as(userId);
+  const mode = (await q('select id, layer_id from public.life_modes where kind = $1', [kind]))[0];
+  if (!mode) throw new Error(`No ${kind} mode for ${userId}`);
+  await q('select public.switch_life_mode($1)', [mode.id]);
+  return (await q('select * from public.layers_view where id = $1', [mode.layer_id]))[0];
+}
 
 // ---------- 1. SIGNUP TRIGGER ----------
 {
   await pg();
   eq((await q('select count(*)::int c from public.profiles'))[0].c, 4, 'signup trigger creates 4 profiles');
   eq((await q('select count(*)::int c from public.privacy_settings'))[0].c, 4, 'signup trigger creates privacy settings');
-  eq((await q('select count(*)::int c from public.consents'))[0].c, 16, 'signup trigger creates 4 consents per user');
-  eq((await q('select count(*)::int c from public.consent_events'))[0].c, 16, 'consent insert is audited');
+  eq((await q('select count(*)::int c from public.consents'))[0].c, 12, 'signup trigger creates 3 consents per user');
+  eq((await q('select count(*)::int c from public.consent_events'))[0].c, 12, 'consent insert is audited');
   eq((await q('select name, email from public.profiles where id = $1', [A]))[0], { name: 'Aarav', email: 'aarav@example.com' }, 'profile seeded from auth.users');
 }
 
@@ -88,8 +95,8 @@ let layerA, layerB, layerC, layerD;
 {
   await as(A);
   const rows = await q(`select * from public.complete_onboarding(
-    p_name => 'Aarav', p_college => 'Delhi University', p_layer_name => 'Aarav', p_handle => '@aarav',
-    p_bio => 'Hello', p_privacy => 'private', p_interests => array['Campus','Music'])`);
+    p_name => 'Aarav', p_layer_name => 'Aarav', p_handle => '@aarav',
+    p_bio => 'Hello', p_privacy => 'private', p_interests => array['Chai','Music'])`);
   layerA = rows[0];
   eq([layerA.privacy, layerA.join_policy, layerA.discoverable, layerA.is_default, layerA.handle], ['private', 'approval', false, true, '@aarav'], 'onboarding creates private default Layer');
   const acct = await q('select * from public.my_account()');
@@ -97,38 +104,38 @@ let layerA, layerB, layerC, layerD;
 
   await as(B);
   layerB = (await q(`select * from public.complete_onboarding(
-    p_name => 'Bhavya', p_college => 'Mumbai University', p_layer_name => 'Bhavya', p_handle => '@bhavya',
+    p_name => 'Bhavya', p_layer_name => 'Bhavya', p_handle => '@bhavya',
     p_bio => 'Public layer', p_privacy => 'public', p_interests => array['Photography'])`))[0];
   eq([layerB.privacy, layerB.join_policy, layerB.discoverable, layerB.is_default], ['public', 'open', true, true], 'onboarding creates public open Layer');
 
   await as(C);
   layerC = (await q(`select * from public.complete_onboarding(
-    p_name => 'Chirag', p_college => 'IIT Delhi', p_layer_name => 'Chirag', p_handle => '@chirag',
+    p_name => 'Chirag', p_layer_name => 'Chirag', p_handle => '@chirag',
     p_bio => 'Hi', p_privacy => 'public', p_interests => array['Coding'])`))[0];
 
   await as(D);
   layerD = (await q(`select * from public.complete_onboarding(
-    p_name => 'Diya', p_college => 'Ashoka University', p_layer_name => 'Diya', p_handle => '@diya',
+    p_name => 'Diya', p_layer_name => 'Diya', p_handle => '@diya',
     p_bio => 'Hi', p_privacy => 'private', p_interests => array['Books'])`))[0];
 
   // one Profile per Account: re-onboarding updates the same row
   await as(C);
   const again = (await q(`select * from public.complete_onboarding(
-    p_name => 'Chirag', p_college => 'IIT Delhi', p_layer_name => 'Chirag Updated', p_handle => '@chirag',
+    p_name => 'Chirag', p_layer_name => 'Chirag Updated', p_handle => '@chirag',
     p_bio => 'Updated bio', p_privacy => 'public', p_interests => array['Coding'])`))[0];
   ok(again.id === layerC.id && again.name === 'Chirag Updated', 're-running onboarding updates the same Profile');
-  eq((await q('select count(*)::int c from public.layers where user_id = $1', [C]))[0].c, 1, 'Account still has exactly one Profile');
+  eq((await q('select count(*)::int c from public.layers_view where is_own'))[0].c, 3, 'Account has exactly three default Life Modes');
   layerC = again;
 
   await pg();
-  await expectPgError(`insert into public.layers (user_id, name, handle) values ('${C}', 'Extra', '@chirag.extra')`, /layers_user_id_key|duplicate key/, 'database rejects a second Profile for one Account');
+  await expectPgError(`insert into public.life_modes (user_id, layer_id, kind, name) values ('${C}', '${layerC.id}', 'custom', 'Dup')`, /life_modes_layer_id_key|duplicate key/, 'database rejects a second Life Mode for the same Profile');
 
   await as(D);
-  await expectError(`select * from public.complete_onboarding('Diya', 'Ashoka', 'Diya', '@aarav', '', 'private')`, [], /already liya/, 'duplicate handle rejected across Profiles');
+  await expectError(`select * from public.complete_onboarding('Diya', 'Diya', '@aarav', '', 'private')`, [], /already liya/, 'duplicate handle rejected across Profiles');
 
   // RLS on layers
   await as(A);
-  eq((await q('select count(*)::int c from public.layers'))[0].c, 4, 'all non-blocked Profiles visible to signed-in user');
+  eq((await q('select count(*)::int c from public.layers'))[0].c, 6, 'A sees own three modes plus three public Creator Profiles');
   await expectPgError(`select email from public.profiles`, /permission denied/, 'email column not readable by authenticated');
   const profs = await q('select id, name from public.profiles');
   eq(profs.length, 4, 'public profile columns readable');
@@ -137,8 +144,17 @@ let layerA, layerB, layerC, layerD;
   await expectPgError(`update public.layers set followers_count = 999 where id = '${layerA.id}'`, /permission denied/, 'counter columns are not directly updatable');
   const own = await q(`update public.layers set bio = 'Hello NOVA' where id = $1 returning bio`, [layerA.id]);
   eq(own[0]?.bio, 'Hello NOVA', 'owner can update own Layer bio');
-  await expectPgError(`update public.layers set privacy = 'private', join_policy = 'open', discoverable = false where id = '${layerA.id}'`, /layers_private_policy/, 'private layer constraint blocks open join policy');
+  const priv = await q(`update public.layers set privacy = 'private', join_policy = 'approval', discoverable = true where id = $1 returning discoverable`, [layerA.id]);
+  eq(priv[0]?.discoverable, true, 'private Profile can opt in to being discoverable');
+  await q(`update public.layers set discoverable = false where id = $1`, [layerA.id]);
 }
+
+// Every Default mode exists; switch everyone to Creator for the public flows.
+const friendsA = layerA, friendsB = layerB, friendsC = layerC, friendsD = layerD;
+layerA = await activate(A, 'creator');
+layerB = await activate(B, 'creator');
+layerC = await activate(C, 'creator');
+layerD = await activate(D, 'creator');
 
 // ---------- 3. FOLLOWS ----------
 {
@@ -147,8 +163,10 @@ let layerA, layerB, layerC, layerD;
   eq((await q('select public.follow_layer($1, $2) as s', [layerB.id, layerA.id]))[0].s, 'accepted', 'follow is idempotent');
   await expectError('select public.follow_layer($1, $2)', [layerA.id, layerA.id], /Apni hi Profile/, 'cannot follow own Profile');
 
+  await as(A);
+  await q(`update public.layers set join_policy = 'approval' where id = $1`, [layerA.id]);
   await as(B);
-  eq((await q('select public.follow_layer($1, $2) as s', [layerA.id, layerB.id]))[0].s, 'pending', 'follow private Layer creates request');
+  eq((await q('select public.follow_layer($1, $2) as s', [layerA.id, layerB.id]))[0].s, 'pending', 'follow approval-only Layer creates request');
   eq((await q('select followers_count, following_count from public.layers where id = $1', [layerA.id]))[0], { followers_count: 0, following_count: 1 }, 'pending request does not change counts (A still follows B, B follow is pending)');
   const pending = await q(`select * from public.layer_follows where follower_layer_id = $1 and followed_layer_id = $2`, [layerB.id, layerA.id]);
   eq(pending.length, 1, 'follower can see own pending request');
@@ -174,10 +192,10 @@ let layerA, layerB, layerC, layerD;
   eq((await q('select count(*)::int c from public.layer_follows where follower_layer_id = $1 and followed_layer_id = $2', [layerC.id, layerB.id]))[0].c, 0, 'unfollow removes follow');
 }
 // ---------- 4. POSTS / LIKES / COMMENTS / SAVES ----------
-let postB, postA, postCircle;
+let postB, postA, postPublicA, postCircle;
 {
   await as(B);
-  postB = (await q(`select * from public.create_post($1, 'Bhavya ka pehla Post', 'followers', null, array['Campus'])`, [layerB.id]))[0];
+  postB = (await q(`select * from public.create_post($1, 'Bhavya ka pehla Post', 'followers', null, array['Music'])`, [layerB.id]))[0];
   ok(postB && postB.likes_count === 0, 'create_post returns Post');
   eq((await q('select posts_count from public.layers where id = $1', [layerB.id]))[0].posts_count, 1, 'posts_count incremented');
   await expectError(`select * from public.create_post($1, '', 'followers')`, [layerB.id], /kuch content/, 'empty Post rejected');
@@ -230,21 +248,33 @@ let postB, postA, postCircle;
   eq((await q(`delete from public.posts where id = $1 returning id`, [postB.id])).length, 0, 'non-owner cannot delete Post');
   await expectPgError(`insert into public.posts (layer_id, caption, likes_count) values ('${layerC.id}', 'fake likes', 999)`, /permission denied/, 'cannot insert counter columns directly');
 
-  // private layer content gating
+  // private (Friends-mode) layer content gating
   await as(A);
-  postA = (await q(`select * from public.create_post($1, 'Secret sirf followers ke liye', 'followers')`, [layerA.id]))[0];
+  postPublicA = (await q(`select * from public.create_post($1, 'Public creator post', 'followers')`, [layerA.id]))[0];
+  await q(`select public.switch_life_mode((select id from public.life_modes where kind = 'friends'))`);
+  postA = (await q(`select * from public.create_post($1, 'Secret sirf followers ke liye', 'followers')`, [friendsA.id]))[0];
+  await q(`select public.switch_life_mode((select id from public.life_modes where kind = 'creator'))`);
+  // Make B an accepted follower of A's private Friends Profile directly.
+  await pg();
+  await q(`insert into public.layer_follows (follower_layer_id, followed_layer_id, status, responded_at) values ($1, $2, 'accepted', now())`, [layerB.id, friendsA.id]);
   await as(C);
-  eq((await q('select count(*)::int c from public.posts where id = $1', [postA.id]))[0].c, 0, 'non-follower cannot see private Layer Post');
+  eq((await q('select count(*)::int c from public.posts where id = $1', [postA.id]))[0].c, 0, 'non-follower cannot see private Friends-mode Post');
   await expectError('select public.toggle_post_like($1, $2)', [postA.id, layerC.id], /available nahi/, 'cannot like invisible Post');
   await as(B);
-  eq((await q('select count(*)::int c from public.posts where id = $1', [postA.id]))[0].c, 1, 'accepted follower sees private Layer Post');
+  eq((await q('select count(*)::int c from public.posts where id = $1', [postA.id]))[0].c, 1, 'accepted follower sees private Friends-mode Post');
 }
 
 // ---------- 5. CIRCLES + CIRCLE POSTS + CIRCLE CHAT ----------
 let circleId, convCircle;
 {
+  // Circles live in Friends mode.
+  await activate(A, 'friends');
+  await activate(B, 'friends');
+  await activate(C, 'friends');
+  await pg();
+  await q(`insert into public.layer_follows (follower_layer_id, followed_layer_id, status, responded_at) values ($1, $2, 'accepted', now())`, [friendsA.id, friendsB.id]);
   await as(A);
-  const circ = (await q(`select * from public.create_circle('Chai Squad', 'Sirf apne log', '☕', 'from-violet-500 via-fuchsia-500 to-pink-500', array[$1::uuid])`, [layerB.id]))[0];
+  const circ = (await q(`select * from public.create_circle('Chai Squad', 'Sirf apne log', '☕', 'from-violet-500 via-fuchsia-500 to-pink-500', array[$1::uuid])`, [friendsB.id]))[0];
   circleId = circ.id;
   ok(!!circleId, 'create_circle returns Circle');
   eq((await q('select layer_id, role from public.circle_members where circle_id = $1 order by role', [circleId])).map(r => r.role), ['member', 'owner'], 'Circle has owner + member');
@@ -252,21 +282,21 @@ let circleId, convCircle;
   await as(C);
   eq((await q('select count(*)::int c from public.circles'))[0].c, 0, 'non-member cannot see Circle');
   eq((await q('select count(*)::int c from public.circle_members'))[0].c, 0, 'non-member cannot see Circle members');
-  await expectPgError(`insert into public.circle_members (circle_id, layer_id, role) values ('${circleId}', '${layerC.id}', 'member')`, /permission denied/, 'direct circle_members writes are blocked');
-  await expectError('select * from public.add_circle_member($1, $2)', [circleId, layerC.id], /owner/, 'non-owner cannot add Circle members');
+  await expectPgError(`insert into public.circle_members (circle_id, layer_id, role) values ('${circleId}', '${friendsC.id}', 'member')`, /permission denied/, 'direct circle_members writes are blocked');
+  await expectError('select * from public.add_circle_member($1, $2)', [circleId, friendsC.id], /owner/, 'non-owner cannot add Circle members');
 
   await as(B);
   eq((await q('select count(*)::int c from public.circles'))[0].c, 1, 'Circle member sees Circle');
-  postCircle = (await q(`select * from public.create_post($1, 'Circle-only update', 'circle', $2)`, [layerB.id, circleId]))[0];
+  postCircle = (await q(`select * from public.create_post($1, 'Circle-only update', 'circle', $2)`, [friendsB.id, circleId]))[0];
   await as(C);
   eq((await q('select count(*)::int c from public.posts where id = $1', [postCircle.id]))[0].c, 0, 'non-member cannot see Circle Post');
-  await expectError('select * from public.create_post($1, $2, $3, $4)', [layerC.id, 'x', 'circle', circleId], /Circle ka member/, 'non-member cannot Post to Circle');
+  await expectError('select * from public.create_post($1, $2, $3, $4)', [friendsC.id, 'x', 'circle', circleId], /Circle ka member/, 'non-member cannot Post to Circle');
   await as(A);
-  await q('select public.add_circle_member($1, $2)', [circleId, layerC.id]);
+  await q('select public.add_circle_member($1, $2)', [circleId, friendsC.id]);
   await as(C);
   eq((await q('select count(*)::int c from public.posts where id = $1', [postCircle.id]))[0].c, 1, 'new Circle member sees Circle Post');
   await as(A);
-  await q('select public.remove_circle_member($1, $2)', [circleId, layerC.id]);
+  await q('select public.remove_circle_member($1, $2)', [circleId, friendsC.id]);
   await as(C);
   eq((await q('select count(*)::int c from public.circles'))[0].c, 0, 'removed member loses Circle access');
 
@@ -277,18 +307,22 @@ let circleId, convCircle;
   eq((await q('select public.create_circle_chat($1) as id', [circleId]))[0].id, convCircle, 'create_circle_chat is idempotent');
   await as(B);
   eq((await q('select count(*)::int c from public.conversations where id = $1', [convCircle]))[0].c, 1, 'Circle member sees Circle chat');
-  await q(`select * from public.send_message($1, $2, 'Chalo chai peete hain')`, [convCircle, layerB.id]);
+  await q(`select * from public.send_message($1, $2, 'Chalo chai peete hain')`, [convCircle, friendsB.id]);
   await as(C);
   eq((await q('select count(*)::int c from public.conversations where id = $1', [convCircle]))[0].c, 0, 'non-member cannot see Circle chat');
   await as(A);
-  await q('select public.add_circle_member($1, $2)', [circleId, layerC.id]);
+  await q('select public.add_circle_member($1, $2)', [circleId, friendsC.id]);
   await as(C);
   eq((await q('select count(*)::int c from public.conversations where id = $1', [convCircle]))[0].c, 1, 'new Circle member auto-added to Circle chat');
   eq((await q(`select count(*)::int c from public.messages where conversation_id = $1`, [convCircle]))[0].c, 1, 'new Circle member can read Circle chat history');
-  await q(`select * from public.send_message($1, $2, 'Hi sab')`, [convCircle, layerC.id]);
+  await q(`select * from public.send_message($1, $2, 'Hi sab')`, [convCircle, friendsC.id]);
   eq((await q(`select count(*)::int c from public.messages where conversation_id = $1`, [convCircle]))[0].c, 2, 'Circle member can send messages');
   await as(A);
-  await q('select public.remove_circle_member($1, $2)', [circleId, layerC.id]);
+  await q('select public.remove_circle_member($1, $2)', [circleId, friendsC.id]);
+  // Back to Creator mode for Stories/Chats.
+  await activate(A, 'creator');
+  await activate(B, 'creator');
+  await activate(C, 'creator');
 }
 
 // ---------- 6. STORIES + VIEW RECEIPTS ----------
@@ -389,30 +423,34 @@ let convBA, convCB, convCA, convDB;
 // ---------- 8. ANONYMOUS DISCUSSIONS (standalone) ----------
 let threadId, replyId;
 {
+  // Anonymous discussions live in Secret mode.
+  const secretA = await activate(A, 'secret');
+  const secretB = await activate(B, 'secret');
+  const secretC = await activate(C, 'secret');
   await as(B);
   eq((await q('select count(*)::int c from public.threads'))[0].c, 0, 'Anonymous feed starts empty for every signed-in user');
 
   await as(A);
-  const th = (await q(`select * from public.create_anonymous_thread($1, 'Placement season mein comparison kaise rokein?', 'Body text', 'Campus Life')`, [layerA.id]))[0];
+  const th = (await q(`select * from public.create_anonymous_thread($1, 'Social media par comparison kaise rokein?', 'Body text', 'Life')`, [secretA.id]))[0];
   threadId = th.id;
   ok(!!threadId && th.author_alias.length > 1, 'create_anonymous_thread returns thread with alias (no Community needed)');
   eq((await q('select count(*)::int c from public.thread_authors where thread_id = $1', [threadId]))[0].c, 1, 'author sees own private mapping row');
 
   await as(B);
   eq((await q('select count(*)::int c from public.thread_authors where thread_id = $1', [threadId]))[0].c, 0, 'other users cannot see thread_authors mapping');
-  eq((await q('select count(*)::int c from public.threads where id = $1', [threadId]))[0].c, 1, 'any signed-in user reads standalone Anonymous thread');
+  eq((await q('select count(*)::int c from public.threads where id = $1', [threadId]))[0].c, 1, 'any signed-in Secret-mode user reads standalone Anonymous thread');
   await expectPgError(`insert into public.threads (author_alias, title) values ('Fake', 'Direct insert')`, /permission denied/, 'threads cannot be inserted directly');
-  const rep = (await q('select * from public.create_anonymous_reply($1, $2, $3)', [threadId, layerB.id, 'Apna weekly goal likho.']))[0];
+  const rep = (await q('select * from public.create_anonymous_reply($1, $2, $3)', [threadId, secretB.id, 'Apna weekly goal likho.']))[0];
   replyId = rep.id;
   ok(rep.author_alias !== th.author_alias, 'reply gets a different alias from thread author', { thread: th.author_alias, reply: rep.author_alias });
   eq((await q('select replies_count from public.threads where id = $1', [threadId]))[0].replies_count, 1, 'replies_count incremented');
   eq((await q('select count(*)::int c from public.thread_reply_authors where reply_id = $1', [replyId]))[0].c, 1, 'reply author sees own private mapping row');
-  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, layerB.id]))[0].v, true, 'thread vote on');
+  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, secretB.id]))[0].v, true, 'thread vote on');
   eq((await q('select upvotes_count from public.threads where id = $1', [threadId]))[0].upvotes_count, 1, 'upvotes_count incremented');
-  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, layerB.id]))[0].v, false, 'thread vote off');
+  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, secretB.id]))[0].v, false, 'thread vote off');
   eq((await q('select upvotes_count from public.threads where id = $1', [threadId]))[0].upvotes_count, 0, 'upvotes_count decremented');
-  await q('select public.toggle_thread_vote($1, $2)', [threadId, layerB.id]);
-  eq((await q('select public.toggle_reply_vote($1, $2) as v', [replyId, layerB.id]))[0].v, true, 'reply vote on');
+  await q('select public.toggle_thread_vote($1, $2)', [threadId, secretB.id]);
+  eq((await q('select public.toggle_reply_vote($1, $2) as v', [replyId, secretB.id]))[0].v, true, 'reply vote on');
   eq((await q('select upvotes_count from public.thread_replies where id = $1', [replyId]))[0].upvotes_count, 1, 'reply upvotes_count incremented');
 
   await as(A);
@@ -422,20 +460,24 @@ let threadId, replyId;
   eq(discNote[0].c, 1, 'thread author notified of reply without revealing identity');
 
   await as(C);
-  eq((await q('select count(*)::int c from public.threads where id = $1', [threadId]))[0].c, 1, 'any signed-in user can read the thread');
-  eq((await q('select count(*)::int c from public.thread_replies where thread_id = $1', [threadId]))[0].c, 1, 'any signed-in user can read thread replies');
-  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, layerC.id]))[0].v, true, 'any signed-in user can vote on a thread');
-  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, layerC.id]))[0].v, false, 'thread vote toggles off');
-  eq((await q('select public.toggle_reply_vote($1, $2) as v', [replyId, layerC.id]))[0].v, true, 'any signed-in user can vote on a reply');
-  const repC = (await q('select * from public.create_anonymous_reply($1, $2, $3)', [threadId, layerC.id, 'Main bhi apna plan share karta hoon.']))[0];
-  ok(!!repC?.id && repC.author_alias !== th.author_alias, 'any signed-in user can reply without joining anything');
+  eq((await q('select count(*)::int c from public.threads where id = $1', [threadId]))[0].c, 1, 'any signed-in Secret-mode user can read the thread');
+  eq((await q('select count(*)::int c from public.thread_replies where thread_id = $1', [threadId]))[0].c, 1, 'any signed-in Secret-mode user can read thread replies');
+  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, secretC.id]))[0].v, true, 'any signed-in Secret-mode user can vote on a thread');
+  eq((await q('select public.toggle_thread_vote($1, $2) as v', [threadId, secretC.id]))[0].v, false, 'thread vote toggles off');
+  eq((await q('select public.toggle_reply_vote($1, $2) as v', [replyId, secretC.id]))[0].v, true, 'any signed-in Secret-mode user can vote on a reply');
+  const repC = (await q('select * from public.create_anonymous_reply($1, $2, $3)', [threadId, secretC.id, 'Main bhi apna plan share karta hoon.']))[0];
+  ok(!!repC?.id && repC.author_alias !== th.author_alias, 'any signed-in Secret-mode user can reply without joining anything');
   eq((await q('select replies_count from public.threads where id = $1', [threadId]))[0].replies_count, 2, 'replies_count incremented for every reply');
   await as(B);
-  await expectPgError(`insert into public.thread_votes (thread_id, layer_id) values ('${threadId}', '${layerC.id}')`, /permission denied/, 'votes cannot be inserted directly');
+  await expectPgError(`insert into public.thread_votes (thread_id, layer_id) values ('${threadId}', '${secretC.id}')`, /permission denied/, 'votes cannot be inserted directly');
   await pg();
   await q('update public.threads set locked = true where id = $1', [threadId]);
   await as(B);
-  await expectError('select * from public.create_anonymous_reply($1, $2, $3)', [threadId, layerB.id, 'Late reply'], /lock/, 'locked thread rejects new replies');
+  await expectError('select * from public.create_anonymous_reply($1, $2, $3)', [threadId, secretB.id, 'Late reply'], /lock/, 'locked thread rejects new replies');
+  // Back to Creator mode for the remaining sections.
+  await activate(A, 'creator');
+  await activate(B, 'creator');
+  await activate(C, 'creator');
 }
 // ---------- 9. NOTIFICATIONS / REPORTS / CONSENTS / SESSIONS / EXPORT ----------
 {
@@ -479,7 +521,7 @@ let threadId, replyId;
   // data export
   const data = (await q('select public.download_my_data() as d'))[0].d;
   eq(data.account.email, 'aarav@example.com', 'export contains private email');
-  ok(data.layers.length >= 1 && data.anonymous_threads.length === 1 && data.consents.length === 4 && data.consent_history.length >= 4, 'export contains layers, threads, consents');
+  ok(data.layers.length >= 1 && data.anonymous_threads.length === 1 && data.consents.length === 3 && data.consent_history.length >= 3, 'export contains layers, threads, consents');
   ok(data.chats.length >= 2 && data.chats.some(x => x.conversation.id === convBA), 'export contains chats');
   eq(data.anonymous_threads[0].thread.id, threadId, 'export contains own anonymous thread');
   await as(D);
@@ -497,7 +539,7 @@ let threadId, replyId;
   await expectError('select * from public.start_chat($1, $2)', [layerA.id, layerB.id], /message nahi bhej sakte/, 'blocked Layer cannot start chat');
   await as(B);
   eq((await q('select count(*)::int c from public.layers where id = $1', [layerA.id]))[0].c, 0, 'block works both directions');
-  eq((await q('select count(*)::int c from public.posts where id = $1', [postA.id]))[0].c, 0, 'blocked user cannot see blocker Posts');
+  eq((await q('select count(*)::int c from public.posts where id = $1', [postPublicA.id]))[0].c, 0, 'blocked user cannot see blocker Posts');
   eq((await q('select count(*)::int c from public.layer_blocks'))[0].c, 0, 'blocks are private to blocker');
   await as(A);
   await q('delete from public.layer_blocks where blocker_layer_id = $1 and blocked_layer_id = $2', [layerA.id, layerB.id]);
@@ -510,11 +552,11 @@ let threadId, replyId;
   await q('delete from public.layer_mutes where muter_layer_id = $1 and muted_layer_id = $2', [layerA.id, layerB.id]);
 }
 
-// ---------- 11. ONE PROFILE PER ACCOUNT + ACCOUNT DELETE + ANON ROLE ----------
+// ---------- 11. DEFAULT MODES + ACCOUNT DELETE + ANON ROLE ----------
 {
   await pg();
-  eq((await q('select count(*)::int c from public.layers'))[0].c, 4, 'onboarded Accounts hold exactly one Profile each');
-  await expectPgError(`insert into public.layers (user_id, name, handle) values ('${D}', 'Second', '@diya.second')`, /layers_user_id_key|duplicate key/, 'a second Profile for one Account is rejected');
+  eq((await q('select count(*)::int c from public.layers'))[0].c, 12, 'onboarded Accounts hold three default Profiles each');
+  await expectPgError(`insert into public.life_modes (user_id, layer_id, kind, name) values ('${D}', '${friendsD.id}', 'custom', 'Dup')`, /life_modes_layer_id_key|duplicate key/, 'a second Life Mode for one Profile is rejected');
   await expectPgError(`select * from public.create_layer('Extra', '@extra', '', 'public')`, /does not exist/, 'create_layer RPC removed');
   await as(D);
   await expectPgError(`select public.delete_layer('${layerD.id}')`, /does not exist/, 'delete_layer RPC removed');
@@ -530,14 +572,26 @@ let threadId, replyId;
   await db.query("select set_config('request.jwt.claim.sub', '', false)");
   await db.exec('set role anon');
   await expectError('select * from public.layers', [], /permission denied/, 'anon cannot read Profiles');
-  await expectError(`select * from public.complete_onboarding('X','Y','Z','@zzz','','public')`, [], /permission denied/, 'anon cannot call RPCs');
+  await expectError(`select * from public.complete_onboarding('X','Z','@zzz','','public')`, [], /permission denied/, 'anon cannot call RPCs');
   await db.exec('reset role');
 
   // signed-in but not onboarded: auth.uid() works, RPCs validate
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", ['eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee']);
   await db.exec('set role authenticated');
-  eq((await q('select count(*)::int c from public.layers'))[0].c, 3, 'new signed-in user can browse Profiles');
+  eq((await q('select count(*)::int c from public.layers'))[0].c, 0, 'mode-less user sees no Profiles until onboarding');
   await db.exec('reset role');
+}
+
+// ---------- 12. CAMPUS FEATURE REMOVED ----------
+{
+  await pg();
+  eq((await q("select count(*)::int c from information_schema.columns where table_schema = 'public' and ((table_name = 'layers' and column_name = 'verified_campus') or (table_name = 'profiles' and column_name in ('college', 'campus_verified')))"))[0].c, 0, 'campus columns are removed');
+  eq((await q("select count(*)::int c from public.interests where name in ('Campus', 'Study Together')"))[0].c, 0, 'campus Interests are removed');
+  eq((await q("select count(*)::int c from public.consents where purpose = 'campus_verified'"))[0].c, 0, 'campus consent is not created');
+  const kindDef = (await q("select pg_get_constraintdef(oid) as d from pg_constraint where conrelid = 'public.life_modes'::regclass and conname = 'life_modes_kind_check'"))[0].d;
+  ok(!/campus/i.test(kindDef), 'life_modes kind check no longer allows campus', kindDef);
+  await as(A);
+  eq((await q('select kind from public.life_modes order by kind')).map(r => r.kind), ['creator', 'friends', 'secret'], 'only Friends, Creator and Secret modes exist');
 }
 
 console.log('\n==== RESULT ====');

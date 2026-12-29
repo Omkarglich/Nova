@@ -15,11 +15,9 @@ function getPageMeta(pathname: string, modeName?: string, modeKind?: string) {
         ? `${modeName} mode ka feed — ${
             modeKind === 'friends'
               ? 'aapke logon ke Posts aur Stories'
-              : modeKind === 'campus'
-                ? 'college, classmates aur campus activities'
-                : modeKind === 'creator'
-                  ? 'public creator content aur discovery'
-                  : 'is pehchaan ke apne log, apna feed aur apni preferences'
+              : modeKind === 'creator'
+                ? 'public creator content aur discovery'
+                : 'is pehchaan ke apne log, apna feed aur apni preferences'
           }`
         : 'Aapke logon ke Posts aur Stories, ek hi jagah',
     };

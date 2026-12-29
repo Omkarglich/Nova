@@ -32,7 +32,7 @@ interface ModeManagerProps {
 
 type Screen = { kind: 'list' } | { kind: 'edit'; modeId: string } | { kind: 'create' };
 
-const KIND_ORDER: LayerModeKind[] = ['friends', 'campus', 'creator', 'secret', 'custom'];
+const KIND_ORDER: LayerModeKind[] = ['friends', 'creator', 'secret', 'custom'];
 
 function Toggle({
   checked,
@@ -492,7 +492,7 @@ function CreateModeForm({
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-extrabold text-cream">{name || 'Naya Mode'}</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-            {description || 'Apne liye ek nayi pehchaan — jaise College Club, Freelance ya Family.'}
+            {description || 'Apne liye ek nayi pehchaan — jaise Freelance, Work ya Family.'}
           </p>
         </div>
       </div>
@@ -506,7 +506,7 @@ function CreateModeForm({
             onChange={(event) => setName(event.target.value)}
             maxLength={32}
             required
-            placeholder="Jaise: Freelance / College Club"
+            placeholder="Jaise: Freelance / Work"
             className="field w-full rounded-xl px-3 py-2.5 text-[13px] font-semibold"
           />
         </label>

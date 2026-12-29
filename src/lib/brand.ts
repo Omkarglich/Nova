@@ -113,7 +113,7 @@ export function accentGradient(accent: string | undefined) {
 
 export const MODE_KIND_META: Record<
   LayerModeKind,
-  { label: string; icon: string; accent: string; blurb: string; audience: 'friends' | 'campus' | 'creator' | 'secret' | 'custom' }
+  { label: string; icon: string; accent: string; blurb: string; audience: 'friends' | 'creator' | 'secret' | 'custom' }
 > = {
   friends: {
     label: 'Friends',
@@ -121,13 +121,6 @@ export const MODE_KIND_META: Record<
     accent: 'violet',
     blurb: 'Personal posts, approved friends, private stories aur close-circle moments.',
     audience: 'friends',
-  },
-  campus: {
-    label: 'Campus',
-    icon: '🎓',
-    accent: 'sky',
-    blurb: 'College, classmates, campus events aur student networking.',
-    audience: 'campus',
   },
   creator: {
     label: 'Creator',
@@ -152,10 +145,9 @@ export const MODE_KIND_META: Record<
   },
 };
 
-export const MODE_ICON_OPTIONS = ['🌙', '🎓', '✨', '🎭', '📸', '💻', '🎧', '📚', '🏏', '🎬', '🌿', '🔥', '🎙️', '🧩', '💜', '🧋', '🎨', '🏡', '⚡', '🌍'];
+export const MODE_ICON_OPTIONS = ['🌙', '✨', '🎭', '📸', '💻', '🎧', '📚', '🏏', '🎬', '🌿', '🔥', '🎙️', '🧩', '💜', '🧋', '🎨', '🏡', '⚡', '🌍'];
 
 export const INTERESTS = [
-  { name: 'Campus', emoji: '🎓' },
   { name: 'Chai', emoji: '☕' },
   { name: 'Coding', emoji: '💻' },
   { name: 'Music', emoji: '🎧' },
@@ -168,7 +160,6 @@ export const INTERESTS = [
   { name: 'Art', emoji: '🎨' },
   { name: 'Poetry', emoji: '✍️' },
   { name: 'Fitness', emoji: '🏃' },
-  { name: 'Study Together', emoji: '📖' },
   { name: 'Films', emoji: '🎬' },
   { name: 'Food', emoji: '🍜' },
   { name: 'Gaming', emoji: '🎮' },
@@ -188,17 +179,6 @@ export const PSEUDONYM_POOL = [
   { alias: 'Kaali Raat', color: '#A78BFA' },
 ];
 
-export const PRIVACY_COLLEGES = [
-  'Delhi University',
-  'Mumbai University',
-  'Christ University, Bengaluru',
-  'Symbiosis, Pune',
-  'IIT Delhi',
-  'IIM Ahmedabad',
-  'Ashoka University',
-  'Other College',
-];
-
 export interface GlossaryEntry {
   term: string;
   english: string;
@@ -210,7 +190,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   // ---------- Core ----------
   { term: 'Profile', english: 'Profile', meaning: 'Ek mode ki pehchaan — naam, handle, bio aur interests. Har mode ka apna alag Profile hota hai.', group: 'Core' },
   { term: 'Account', english: 'Login', meaning: 'Aapki private login pehchaan. Yeh kisi ko dikhti nahi hai — sirf aapke login aur privacy settings se judi hoti hai.', group: 'Core' },
-  { term: 'Life Mode', english: 'Life Modes', meaning: 'Ek Account, kai pehchanaayein — Friends, Campus, Creator, Secret aur apne custom modes. Har mode ki apni Profile, Feed, Chat aur Notifications alag rehti hain.', group: 'Core' },
+  { term: 'Life Mode', english: 'Life Modes', meaning: 'Ek Account, kai pehchanaayein — Friends, Creator, Secret aur apne custom modes. Har mode ki apni Profile, Feed, Chat aur Notifications alag rehti hain.', group: 'Core' },
   { term: 'Home', english: 'Home Feed', meaning: 'Aapke Feed mein following Profiles aur Circles ke naye Posts aur Stories dikhte hain.', group: 'Core' },
   { term: 'Followers', english: 'Followers', meaning: 'Log jo aapke Profile ko follow karte hain. Kisi ko follow karne ke liye “Follow” dabao.', group: 'Core' },
   { term: 'Following', english: 'Following', meaning: 'Profiles jinhe aap follow karte ho — unke naye Posts aapke Home feed mein aate hain.', group: 'Core' },
@@ -229,7 +209,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   // ---------- Social ----------
   { term: 'Circles', english: 'Private Circles', meaning: 'Sirf invite se jude bharosemand logon ka private group. Circle ke Posts aur Chat bahar kabhi nahi jaate.', group: 'Social' },
   { term: 'Discover', english: 'Discover & Search', meaning: 'Naye Profiles, Posts aur Anonymous threads dhoondo — sirf public content.', group: 'Social' },
-  { term: 'Interests', english: 'Interests', meaning: 'Aapko kya pasand hai — Campus, Chai, Coding, Music aur more. Isse Discover better hota hai.', group: 'Social' },
+  { term: 'Interests', english: 'Interests', meaning: 'Aapko kya pasand hai — Chai, Coding, Music aur more. Isse Discover better hota hai.', group: 'Social' },
   { term: 'Trending', english: 'Trending Today', meaning: 'Aaj jo topics aur Anonymous threads sabse zyada discuss ho rahe hain.', group: 'Social' },
   { term: 'Anonymous', english: 'Anonymous Discussions', meaning: 'Bina naam ke khule discussions. Har thread mein naya Anonymous Name milta hai.', group: 'Social' },
   { term: 'Anonymous Name', english: 'Anonymous Alias', meaning: 'Sirf ek thread ke liye mila temporary naam. Dusre thread se link nahi hota.', group: 'Social' },
@@ -237,7 +217,6 @@ export const GLOSSARY: GlossaryEntry[] = [
   // ---------- Privacy ----------
   { term: 'Privacy', english: 'Privacy Center', meaning: 'Aapki privacy ka control room — settings, Consent History, data download aur devices, sab ek jagah.', group: 'Privacy' },
   { term: 'Privacy Score', english: 'Privacy Score', meaning: 'Aapki privacy settings ka 0–100 score. Zyada cheezein private rakhoge, score utna hi badhega.', group: 'Privacy' },
-  { term: 'Campus Verified', english: 'College Verification', meaning: 'College email se verify hone par mila Campus badge.', group: 'Privacy' },
   { term: 'Consent History', english: 'Consent Receipts', meaning: 'Kis cheez ki permission kab di ya wapas li — uska poora record.', group: 'Privacy' },
   { term: 'Block', english: 'Block', meaning: 'Kisi Profile ko poori tarah block karo — na content, na Chat, na Followers.', group: 'Privacy' },
   { term: 'Mute', english: 'Mute', meaning: 'Unka content dikhna band karo bina unhe bataye.', group: 'Privacy' },

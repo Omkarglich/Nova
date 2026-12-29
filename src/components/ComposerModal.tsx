@@ -51,8 +51,7 @@ interface ComposerModalProps {
 
 const DEMO_MEDIA = [
   { src: IMAGES.sunset, label: 'Sunset' },
-  { src: IMAGES.campus, label: 'Campus' },
-  { src: IMAGES.fest, label: 'Fest' },
+  { src: IMAGES.event, label: 'Event' },
   { src: IMAGES.street, label: 'Street' },
 ];
 
@@ -65,7 +64,6 @@ const AUDIENCE_META: Record<AudienceType, { label: string; hint: string; icon: t
 
 const MODE_AUDIENCE_COPY: Record<string, { label: string; hint: string }> = {
   friends: { label: 'Friends', hint: 'Aapke approved friends aur followers' },
-  campus: { label: 'Campus', hint: 'Campus ke classmates aur followers' },
   creator: { label: 'Public followers', hint: 'Public creator profile ke followers' },
   custom: { label: 'Followers', hint: 'Is mode ki Profile ke followers' },
 };
@@ -209,7 +207,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
 
   const previewText = () => {
     if (audience === 'sathi') {
-      if (modeKind === 'creator' || modeKind === 'campus' || (modeKind === 'custom' && ownProfile.privacy === 'khula')) {
+      if (modeKind === 'creator' || (modeKind === 'custom' && ownProfile.privacy === 'khula')) {
         return `${ownProfile.followers} followers (public) dekh payenge`;
       }
       return ownProfile.privacy === 'niji'
@@ -339,7 +337,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               Band karo — doosra mode chunna hai
             </button>
           </div>
-          <p className="mt-4 text-[10.5px] text-muted/70">Topbar ke mode switcher se Friends, Campus ya Creator mode on karo.</p>
+          <p className="mt-4 text-[10.5px] text-muted/70">Topbar ke mode switcher se Friends, Creator ya Secret mode on karo.</p>
         </div>
       ) : (
       <div className="px-4 pb-5 pt-4 sm:px-6 sm:pb-6">

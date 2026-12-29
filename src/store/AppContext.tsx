@@ -290,7 +290,7 @@ function loadPersisted(): PersistedStore {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { state: null, signedIn: false };
     const parsed = JSON.parse(raw) as PersistedStore;
-    if (!parsed.state || parsed.state.version !== 3 || !Array.isArray(parsed.state.lifeModes)) {
+    if (!parsed.state || parsed.state.version !== 4 || !Array.isArray(parsed.state.lifeModes)) {
       return { state: null, signedIn: false };
     }
     return {
@@ -337,34 +337,11 @@ function createFreshState(input: OnboardingInput): NovaState {
     joinPolicy: input.privacy === 'niji' ? 'approval' : 'khula',
     discoverable: input.privacy === 'khula',
     interests: [...interests],
-    verifiedCampus: false,
     isOwn: true,
     isDefault: true,
     tagline: input.privacy === 'niji' ? 'Private Profile' : 'Public Profile · Discover mein dikhta hai',
     modeKind: 'friends',
     modeId: 'mode-me-friends',
-  };
-  const campusLayer: Layer = {
-    id: 'layer-me-campus',
-    name: displayName,
-    handle: `@${handleBase}.campus`,
-    bio: 'Campus life, classes aur events. 🎓',
-    emoji: '🎓',
-    initials: initialsOf(displayName),
-    avatarGradient: GRADIENTS.ocean,
-    coverGradient: 'from-sky-500/70 via-blue-500/40 to-indigo-500/30',
-    followers: 0,
-    following: 0,
-    postsCount: 0,
-    privacy: 'khula',
-    joinPolicy: 'khula',
-    discoverable: true,
-    interests: [...interests],
-    verifiedCampus: false,
-    isOwn: true,
-    tagline: 'Campus · Public Profile',
-    modeKind: 'campus',
-    modeId: 'mode-me-campus',
   };
   const creatorLayer: Layer = {
     id: 'layer-me-creator',
@@ -382,7 +359,6 @@ function createFreshState(input: OnboardingInput): NovaState {
     joinPolicy: 'khula',
     discoverable: true,
     interests: [...interests],
-    verifiedCampus: false,
     isOwn: true,
     tagline: 'Creator · Discover mein dikhta hai',
     modeKind: 'creator',
@@ -404,14 +380,13 @@ function createFreshState(input: OnboardingInput): NovaState {
     joinPolicy: 'invite',
     discoverable: false,
     interests: [],
-    verifiedCampus: false,
     isOwn: true,
     tagline: 'Secret · Anonymous',
     modeKind: 'secret',
     modeId: 'mode-me-secret',
   };
 
-  const layers = [friendsLayer, campusLayer, creatorLayer, secretLayer, ...base.layers.filter((layer) => !layer.isOwn)];
+  const layers = [friendsLayer, creatorLayer, secretLayer, ...base.layers.filter((layer) => !layer.isOwn)];
   const lifeModes: LifeMode[] = [
     {
       id: 'mode-me-friends',
@@ -424,18 +399,6 @@ function createFreshState(input: OnboardingInput): NovaState {
       deactivated: false,
       isDefault: true,
       preferences: { feedSort: 'foryou', discovery: input.privacy === 'khula', showFollowerCount: true, discoveryInterests: [...interests] },
-    },
-    {
-      id: 'mode-me-campus',
-      layerId: campusLayer.id,
-      kind: 'campus',
-      name: 'Campus',
-      icon: '🎓',
-      accent: 'sky',
-      description: MODE_KIND_META.campus.blurb,
-      deactivated: false,
-      isDefault: true,
-      preferences: { feedSort: 'foryou', discovery: true, showFollowerCount: true, discoveryInterests: [...interests] },
     },
     {
       id: 'mode-me-creator',
@@ -477,20 +440,18 @@ function createFreshState(input: OnboardingInput): NovaState {
       {
         id: 'm-nova-1',
         sender: 'them',
-        text: `Namaste ${firstName}! Main NOVA hoon. Aapka Friends mode ready hai — upar mode switcher se Campus, Creator ya Secret mode bhi try karo. Har mode ki apni Profile, Feed aur Chats alag rehti hain. ✨`,
+        text: `Namaste ${firstName}! Main NOVA hoon. Aapka Friends mode ready hai — upar mode switcher se Creator ya Secret mode bhi try karo. Har mode ki apni Profile, Feed aur Chats alag rehti hain. ✨`,
         createdAt: now,
       },
     ],
   };
 
   return {
-    version: 3,
+    version: 4,
     onboarded: true,
     account: {
       name: input.name.trim() || 'NOVA User',
       email: input.email.trim() || 'hello@nova.app',
-      college: input.college,
-      campusVerified: false,
       joinedAt: now,
     },
     layers,
@@ -514,7 +475,7 @@ function createFreshState(input: OnboardingInput): NovaState {
         id: 'n-welcome',
         type: 'nijta',
         title: `Swagat hai, ${firstName}! 🎉`,
-        body: 'Aapka Account aur 4 Life Modes ready hain — Friends, Campus, Creator aur Secret. Mode switcher se apni pehchaan badlo.',
+        body: 'Aapka Account aur 3 Life Modes ready hain — Friends, Creator aur Secret. Mode switcher se apni pehchaan badlo.',
         createdAt: now,
         read: false,
         recipientLayerId: friendsLayer.id,
@@ -830,7 +791,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (draft: SignupDraft, successMessage: string): Promise<OnboardingResult> => {
       const { error } = await supabase.rpc('complete_onboarding', {
         p_name: draft.name,
-        p_college: draft.college,
         p_layer_name: (draft.layerName?.trim() || draft.name).slice(0, 60),
         p_handle: normalizeHandle(draft.handle) || '@mera.profile',
         p_bio: draft.bio,
@@ -1476,7 +1436,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         joinPolicy: privacy === 'khula' ? 'khula' : 'approval',
         discoverable: privacy === 'khula' ? preferences.discovery !== false : false,
         interests: [...(preferences.discoveryInterests ?? [])],
-        verifiedCampus: false,
         isOwn: true,
         tagline: privacy === 'khula' ? 'Custom mode · Public Profile' : 'Custom mode · Private Profile',
         modeKind: 'custom',
@@ -3083,19 +3042,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         if (!prev) return prev;
         let privacy = prev.privacy;
-        let account = prev.account;
-        let layers = prev.layers;
         if (receipt.purpose === 'Personalized recommendations') privacy = { ...privacy, personalizedRecs: granted };
         if (receipt.purpose === 'Contact sync') privacy = { ...privacy, contactSync: granted };
-        if (receipt.purpose === 'Campus Verified') {
-          account = { ...account, campusVerified: granted };
-          layers = layers.map((layer) => (layer.isOwn ? { ...layer, verifiedCampus: granted } : layer));
-        }
         return {
           ...prev,
           privacy,
-          account,
-          layers,
           consents: prev.consents.map((consent) =>
             consent.id === consentId ? { ...consent, granted, updatedAt: now } : consent,
           ),

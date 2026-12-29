@@ -25,7 +25,6 @@ type FeedTab = 'aapke' | 'sathi';
 
 const MODE_CREATE_PROMPT: Record<string, string> = {
   friends: 'Kya chal raha hai',
-  campus: 'Campus mein kya naya hai',
   creator: 'Aaj kya bana rahe ho',
   custom: 'Kya chal raha hai',
   secret: 'Anonymous mein kya poochhna hai',
@@ -33,7 +32,6 @@ const MODE_CREATE_PROMPT: Record<string, string> = {
 
 const MODE_LABELS: Record<string, { foryou: string; following: string; hint: string }> = {
   friends: { foryou: 'Aapke Liye', following: 'Following', hint: 'Friends aur close-circle moments' },
-  campus: { foryou: 'Campus Feed', following: 'Following', hint: 'Classmates, campus events aur discussions' },
   creator: { foryou: 'Discover', following: 'Following', hint: 'Public content, projects aur nayi inspiration' },
   custom: { foryou: 'Aapke Liye', following: 'Following', hint: 'Is mode ke log aur content' },
   secret: { foryou: 'Anonymous', following: 'Following', hint: 'Bina naam ke discussions' },
@@ -72,9 +70,8 @@ export function FeedPage() {
       const layer = state.layers.find((item) => item.id === post.layerId);
       if (following.has(post.layerId)) return true;
       if (modeKind === 'friends') return !layer?.isOwn;
-      if (modeKind === 'campus') return layer?.modeKind === 'campus' || Boolean(layer?.verifiedCampus);
       if (modeKind === 'creator') return layer?.privacy === 'khula';
-      return layer?.privacy === 'khula' || Boolean(layer?.verifiedCampus);
+      return layer?.privacy === 'khula';
     });
 
     if (feedSort === 'latest') {
@@ -107,7 +104,6 @@ export function FeedPage() {
     .filter((layer) => {
       if (layer.isOwn || hiddenIds.has(layer.id) || state.followingLayerIds.includes(layer.id)) return false;
       if (layer.privacy !== 'khula' || layer.discoverable === false) return false;
-      if (modeKind === 'campus') return layer.modeKind === 'campus' || Boolean(layer.verifiedCampus);
       if (modeKind === 'creator') return layer.modeKind === 'creator' || layer.privacy === 'khula';
       return layer.privacy === 'khula';
     })
@@ -246,7 +242,7 @@ export function FeedPage() {
               <h3 className="font-display text-sm font-bold text-cream">Secret mode ke rules</h3>
               <ul className="mt-3 space-y-2.5 text-[11.5px] leading-relaxed text-muted">
                 <li className="flex gap-2"><span className="text-slate-300">🎭</span> Har thread ka apna naya alias — aapke threads aapas mein linked nahi dikhte.</li>
-                <li className="flex gap-2"><span className="text-slate-300">🚫</span> Yahan named Post, Story ya Chat nahi hoti — wo Friends, Campus ya Creator mode ki cheez hai.</li>
+                <li className="flex gap-2"><span className="text-slate-300">🚫</span> Yahan named Post, Story ya Chat nahi hoti — wo Friends ya Creator mode ki cheez hai.</li>
                 <li className="flex gap-2"><span className="text-slate-300">🛡️</span> Aapki doosri modes ki identity kisi ko dikhti nahi — NOVA ye relationship expose nahi karta.</li>
               </ul>
             </section>
@@ -296,7 +292,7 @@ export function FeedPage() {
               className="tap h-11 min-w-0 flex-1 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 text-left text-sm text-muted transition hover:border-primary/35 hover:bg-white/[0.055] hover:text-cream"
             >
               {MODE_CREATE_PROMPT[modeKind] ?? MODE_CREATE_PROMPT.friends}, {activeLayer.name.split(' ')[0] || firstName}?{' '}
-              <span className="text-muted/65">{modeKind === 'campus' ? 'Campus Post ya Story...' : modeKind === 'creator' ? 'Naya project ya creation...' : 'Post ya Story banao...'}</span>
+              <span className="text-muted/65">{modeKind === 'creator' ? 'Naya project ya creation...' : 'Post ya Story banao...'}</span>
             </button>
           </div>
           <div className="no-scrollbar mt-3.5 flex gap-2 overflow-x-auto">
@@ -304,9 +300,6 @@ export function FeedPage() {
             <QuickAction icon={<Sparkles className="size-4 text-amber-300" />} label="Story" onClick={() => openComposer({ mode: 'story' })} />
             {modeKind === 'friends' && (
               <QuickAction icon={<LockKeyhole className="size-4 text-primary-soft" />} label="Circles" onClick={() => openComposer({ mode: 'post', audience: 'circle' })} />
-            )}
-            {modeKind === 'campus' && (
-              <QuickAction icon={<UserCheck className="size-4 text-sky-300" />} label="Campus classmates" onClick={() => navigate('/khoj')} />
             )}
             {modeKind === 'creator' && (
               <QuickAction icon={<TrendingUp className="size-4 text-pink-300" />} label="Creator discovery" onClick={() => navigate('/khoj')} />
@@ -327,7 +320,6 @@ export function FeedPage() {
           </div>
           <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-muted/70">
             {modeKind === 'friends' && 'Friends mode: sirf aapke approved friends, close-circle moments aur private stories.'}
-            {modeKind === 'campus' && 'Campus mode: college communities, classmates, campus events aur student networking.'}
             {modeKind === 'creator' && 'Creator mode: public creator profile, photos, videos, projects aur nayi discovery.'}
             {modeKind === 'custom' && `${activeModeName} mode: is pehchaan ke apne log, apna feed aur apni preferences.`}
             {' '}Doosre modes ki identity yahan nahi dikhti.
@@ -388,11 +380,9 @@ export function FeedPage() {
             text={
               tab === 'sathi'
                 ? 'Discover mein jaake is mode ke naye Profiles dhoondo aur Follow dabao — ya khud pehla Post likho.'
-                : modeKind === 'campus'
-                  ? 'Apne campus ke classmates ko follow karo ya pehli Campus Post likho.'
-                  : modeKind === 'creator'
-                    ? 'Pehli public creation publish karo ya Discover mein naye creators dhoondo.'
-                    : 'Pehla Post aapka ho sakta hai — photo, video ya sirf ek line.'
+                : modeKind === 'creator'
+                  ? 'Pehli public creation publish karo ya Discover mein naye creators dhoondo.'
+                  : 'Pehla Post aapka ho sakta hai — photo, video ya sirf ek line.'
             }
             action={
               <button
@@ -504,14 +494,12 @@ export function FeedPage() {
           {discoveryEnabled && suggestions.length > 0 && (
             <section className="surface-card rounded-[24px] p-4">
               <h3 className="font-display text-sm font-bold text-cream">
-                {modeKind === 'campus' ? 'Campus ke log' : modeKind === 'creator' ? 'Naye creators' : 'Shayad aapko pasand aayein'}
+                {modeKind === 'creator' ? 'Naye creators' : 'Shayad aapko pasand aayein'}
               </h3>
               <p className="mt-0.5 text-[10px] text-muted">
-                {modeKind === 'campus'
-                  ? 'Classmates aur campus profiles'
-                  : modeKind === 'creator'
-                    ? 'Public creators, aapki interests ke hisaab se'
-                    : 'Public Profiles, aapki interests ke hisaab se'}
+                {modeKind === 'creator'
+                  ? 'Public creators, aapki interests ke hisaab se'
+                  : 'Public Profiles, aapki interests ke hisaab se'}
               </p>
               <div className="mt-3 space-y-2.5">
                 {suggestions.map((layer) => (
@@ -531,7 +519,7 @@ export function FeedPage() {
                     >
                       <span className="block truncate text-xs font-bold text-cream">{layer.name}</span>
                       <span className="block truncate text-[10px] text-muted">
-                        {layer.handle} · {layer.modeKind === 'campus' ? 'Campus' : layer.modeKind === 'creator' ? 'Creator' : 'Public'} ·{' '}
+                        {layer.handle} · {layer.modeKind === 'creator' ? 'Creator' : 'Public'} ·{' '}
                         {layer.followers} {activeMode?.preferences.showFollowerCount === false ? '' : 'Followers'}
                       </span>
                     </button>

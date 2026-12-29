@@ -6,7 +6,6 @@ export type VerificationMethod = 'confirm' | 'magiclink';
 export interface SignupDraft {
   name: string;
   email: string;
-  college: string;
   handle: string;
   bio: string;
   privacy: LayerPrivacy;
@@ -46,7 +45,6 @@ export function toSignupDraft(input: OnboardingInput): SignupDraft {
   return {
     name: input.name.trim(),
     email: input.email.trim(),
-    college: input.college.trim(),
     handle: input.handle,
     bio: input.bio.trim(),
     privacy: input.privacy,
@@ -61,7 +59,6 @@ export function sanitizeSignupDraft(value: unknown): SignupDraft | null {
   const name = typeof raw.name === 'string' ? raw.name.trim() : '';
   const email = typeof raw.email === 'string' ? raw.email.trim() : '';
   if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  const college = typeof raw.college === 'string' ? raw.college.trim().slice(0, 120) : '';
   const handle = typeof raw.handle === 'string' ? raw.handle : '@mera.profile';
   const bio = typeof raw.bio === 'string' ? raw.bio.trim().slice(0, 240) : '';
   const privacy: LayerPrivacy = raw.privacy === 'khula' ? 'khula' : 'niji';
@@ -69,7 +66,7 @@ export function sanitizeSignupDraft(value: unknown): SignupDraft | null {
     ? raw.interests.filter((item): item is string => typeof item === 'string').slice(0, 6)
     : [];
   const layerName = typeof raw.layerName === 'string' ? raw.layerName.trim().slice(0, 60) : undefined;
-  return { name, email, college, handle, bio, privacy, interests, layerName };
+  return { name, email, handle, bio, privacy, interests, layerName };
 }
 
 export function makeSignupNonce(): string {

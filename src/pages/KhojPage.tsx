@@ -360,7 +360,6 @@ export function KhojPage() {
                           >
                             {layer.name}
                           </button>
-                          {layer.verifiedCampus && <span className="shrink-0 rounded-full bg-sky-400/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">Campus ✓</span>}
                         </div>
                         <p className="text-[11px] text-muted">{layer.handle} · {formatCount(layer.followers)} Followers</p>
                         <p className="mt-2 line-clamp-2 min-h-[36px] text-[12px] leading-relaxed text-cream/75">{layer.bio}</p>

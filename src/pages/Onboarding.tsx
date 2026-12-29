@@ -5,7 +5,6 @@ import {
   Check,
   EyeOff,
   Globe2,
-  GraduationCap,
   LockKeyhole,
   MailCheck,
   RefreshCw,
@@ -16,7 +15,7 @@ import {
 import { Logo } from '../components/ui/Logo';
 import { Avatar } from '../components/ui/Avatar';
 import { useApp } from '../store/AppContext';
-import { GRADIENTS, INTERESTS, PRIVACY_COLLEGES } from '../lib/brand';
+import { GRADIENTS, INTERESTS } from '../lib/brand';
 import { SEED_PUBLIC_LAYERS } from '../data/seed';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { cn, initialsOf, normalizeHandle } from '../lib/utils';
@@ -34,8 +33,6 @@ const STEPS = [
   { id: 4, title: 'Email Verify', hint: 'Inbox check karo' },
 ];
 
-const CUSTOM_COLLEGE = '__custom_college__';
-
 export function Onboarding({ onBack }: { onBack: () => void }) {
   const {
     completeOnboarding,
@@ -45,7 +42,6 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
     cancelPendingSignup,
   } = useApp();
   const initialDraft = pendingSignup?.draft;
-  const initialCollegeIsCustom = Boolean(initialDraft?.college && !PRIVACY_COLLEGES.includes(initialDraft.college));
   const [step, setStep] = useState(pendingSignup ? 4 : 1);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -58,10 +54,6 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
   const [email, setEmail] = useState(initialDraft?.email ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [collegeChoice, setCollegeChoice] = useState(
-    initialCollegeIsCustom ? CUSTOM_COLLEGE : initialDraft?.college || PRIVACY_COLLEGES[0],
-  );
-  const [customCollege, setCustomCollege] = useState(initialCollegeIsCustom ? initialDraft?.college ?? '' : '');
 
   const [layerName, setLayerName] = useState(initialDraft?.layerName ?? '');
   const [handle, setHandle] = useState(initialDraft?.handle?.replace(/^@/, '') ?? '');
@@ -70,12 +62,11 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
   const [privacy, setPrivacy] = useState<LayerPrivacy>(initialDraft?.privacy ?? 'niji');
 
   const [interests, setInterests] = useState<string[]>(
-    initialDraft?.interests?.length ? initialDraft.interests : ['Campus', 'Chai', 'Music'],
+    initialDraft?.interests?.length ? initialDraft.interests : ['Chai', 'Music', 'Coding'],
   );
 
   const editingPending = Boolean(pendingSignup);
   const visibleSteps = EMAIL_VERIFICATION_ENABLED ? STEPS : STEPS.slice(0, 3);
-  const college = collegeChoice === CUSTOM_COLLEGE ? customCollege.trim() : collegeChoice;
   const effectiveHandle = useMemo(() => {
     const source = handleTouched ? handle : layerName || name.split(' ')[0] || 'mera.profile';
     return normalizeHandle(source) || '@mera.profile';
@@ -87,7 +78,6 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
   const buildDraft = (): SignupDraft => ({
     name: name.trim(),
     email: pendingSignup?.draft.email ?? email.trim(),
-    college,
     handle: effectiveHandle,
     bio: bio.trim(),
     privacy,
@@ -101,16 +91,10 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
     setInfo('');
     if (step === 1) {
       if (name.trim().length < 2) return setError('Apna naam likho (kam se kam 2 letters).');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Sahi email address likho — jaise aarav@college.edu.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Sahi email address likho — jaise aarav@example.com.');
       if (isSupabaseConfigured && !editingPending) {
         if (password.length < 6) return setError('Password kam se kam 6 characters ka rakho.');
         if (password !== confirmPassword) return setError('Dono passwords match nahi kar rahe. Dobara check karo.');
-      }
-      if (collegeChoice === CUSTOM_COLLEGE) {
-        if (customCollege.trim().length < 2) return setError('Custom college ka naam likho (kam se kam 2 letters).');
-        if (customCollege.trim().length > 120) return setError('College ka naam 120 characters se chhota rakho.');
-      } else if (!collegeChoice) {
-        return setError('Apna college chuno.');
       }
       if (!layerName.trim()) setLayerName(name.trim().split(/\s+/)[0]);
       setStep(2);
@@ -142,7 +126,6 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
       const result = await completeOnboarding({
         name: name.trim(),
         email: email.trim(),
-        college,
         handle: effectiveHandle,
         bio: bio.trim(),
         privacy,
@@ -316,21 +299,20 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                       <input
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
-                        placeholder="ananya@college.edu"
+                        placeholder="ananya@example.com"
                         type="email"
                         autoComplete="email"
                         disabled={editingPending}
                         className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50 disabled:cursor-not-allowed disabled:opacity-65"
                       />
-                      <p className="mt-1.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
-                        <GraduationCap className="mt-0.5 size-3.5 shrink-0 text-sky-300" />
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
                         {editingPending
                           ? 'Email verification se juda hai, isliye abhi badal nahi sakte. Badalna ho to “Email galat hai? Wapas badlo” dabao.'
                           : isSupabaseConfigured
                             ? EMAIL_VERIFICATION_ENABLED
-                              ? 'Isi email par verification link aayega. College email se baad mein “Campus Verified” badge mil sakta hai.'
+                              ? 'Isi email par verification link aayega.'
                               : 'Isi email se NOVA login hoga. Email verification abhi off hai — profile turant ban jayega.'
-                            : 'College email se baad mein “Campus Verified” badge mil sakta hai. Demo mode mein email verify nahi hota.'}
+                            : 'Demo mode mein email verify nahi hota.'}
                       </p>
                     </Field>
                     {isSupabaseConfigured && !editingPending && (
@@ -366,43 +348,6 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         </p>
                       </>
                     )}
-                    <Field label="Aapka college">
-                      <select
-                        value={collegeChoice}
-                        onChange={(event) => {
-                          setCollegeChoice(event.target.value);
-                          setError('');
-                        }}
-                        className="h-12 w-full appearance-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream transition focus:border-primary/50"
-                      >
-                        {PRIVACY_COLLEGES.map((item) => (
-                          <option key={item} value={item} className="bg-[#1B1B2B]">
-                            {item}
-                          </option>
-                        ))}
-                        <option value={CUSTOM_COLLEGE} className="bg-[#1B1B2B]">
-                          Other — apna college likho
-                        </option>
-                      </select>
-                      {collegeChoice === CUSTOM_COLLEGE && (
-                        <div className="mt-2.5 animate-fade-up">
-                          <input
-                            value={customCollege}
-                            onChange={(event) => {
-                              setCustomCollege(event.target.value);
-                              setError('');
-                            }}
-                            placeholder="Apne college ka naam likho — jaise IIT Bombay"
-                            aria-label="Custom college ka naam"
-                            maxLength={120}
-                            autoFocus
-                            className="h-12 w-full rounded-xl border border-primary/35 bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/60"
-                          />
-                          <p className="mt-1.5 text-[11px] text-muted">List mein nahi mila? Apne college ka poora naam yahan likho.</p>
-                        </div>
-                      )}
-                      <p className="mt-1.5 text-[11px] text-muted">College aapke public Profile par tabhi dikhega jab aap khud batayenge.</p>
-                    </Field>
                   </div>
                 </div>
               )}
@@ -560,7 +505,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         <StepTitle
                           eyebrow="Step 4 · Email verified"
                           title="Email verify ho gaya! ✓"
-                          text={`${verifyEmail} verify ho gaya. Bas ek click — aapki NOVA Profile aur chaaron Life Modes ban jayenge.`}
+                          text={`${verifyEmail} verify ho gaya. Bas ek click — aapki NOVA Profile aur teeno Life Modes ban jayenge.`}
                         />
                       </div>
                       <div className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4">
@@ -574,7 +519,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-display text-base font-bold text-cream">{layerName.trim() || name || 'Aapka Profile'}</p>
-                            <p className="truncate text-xs text-muted">{effectiveHandle} · {college}</p>
+                            <p className="truncate text-xs text-muted">{effectiveHandle}</p>
                             <p className="mt-1 truncate text-[11px] text-muted">{verifyEmail}</p>
                           </div>
                         </div>

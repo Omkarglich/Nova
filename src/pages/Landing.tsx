@@ -308,12 +308,12 @@ export function Landing() {
                     <div className="flex items-center gap-2 px-4 py-3">
                       <Avatar name="Aarav" gradient="from-violet-500 via-fuchsia-500 to-pink-500" initials="A" size="sm" />
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-bold text-cream">Aarav <span className="ml-1 rounded-full bg-sky-400/15 px-1.5 py-0.5 text-[7.5px] text-sky-200">Campus Verified</span></p>
+                        <p className="text-[11px] font-bold text-cream">Aarav</p>
                         <p className="text-[9px] text-muted">@aarav · 2h pehle</p>
                       </div>
                       <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[8px] font-semibold text-amber-200">Public Profile</span>
                     </div>
-                    <ImageWithFallback src={IMAGES.campus} alt="Campus ki shaam" className="aspect-[4/3] w-full" eager />
+                    <ImageWithFallback src={IMAGES.sunset} alt="Terrace se shaam ka sunset" className="aspect-[4/3] w-full" eager />
                     <div className="px-4 pb-4 pt-3">
                       <div className="flex items-center gap-3 text-[10px] font-bold text-muted">
                         <span className="inline-flex items-center gap-1 text-pink-300"><Heart className="size-3.5 fill-pink-400 text-pink-400" /> 124</span>
@@ -321,7 +321,7 @@ export function Landing() {
                         <span className="ml-auto inline-flex items-center gap-1"><LockKeyhole className="size-3 text-emerald-300" /> Followers</span>
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-cream/90">
-                        <span className="font-bold">Aarav</span> Hostel ke terrace se aaj ka sunset. Campus, tum bahut sundar ho. 🧡
+                        <span className="font-bold">Aarav</span> Chhat se aaj ka sunset. Dil khush ho gaya. 🧡
                       </p>
                     </div>
                   </div>
@@ -410,7 +410,7 @@ export function Landing() {
                   <span className="text-gradient">Zero confusion.</span>
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-muted pretty">
-                  Aapke college ke dost, family aur photography clients — sab ek hi jagah, par ek hi Profile ke andar. Jo dikhana chahte ho, sirf wahi dikhta hai.
+                  Aapke dost, family aur photography clients — sab ek hi jagah, par ek hi Profile ke andar. Jo dikhana chahte ho, sirf wahi dikhta hai.
                 </p>
               </div>
               <div className="space-y-3">
@@ -588,7 +588,7 @@ export function Landing() {
                   }}
                   type="email"
                   autoComplete="email"
-                  placeholder="ananya@college.edu"
+                  placeholder="ananya@example.com"
                   className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                 />
               </label>
@@ -627,7 +627,7 @@ export function Landing() {
               onChange={(event) => setLoginEmail(event.target.value)}
               type="email"
               autoComplete="email"
-              placeholder="ananya@college.edu"
+              placeholder="ananya@example.com"
               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
             />
           </label>

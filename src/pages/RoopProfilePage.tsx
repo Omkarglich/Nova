@@ -161,11 +161,6 @@ export function RoopProfilePage() {
               <div className="pb-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <h2 className="font-display text-xl font-extrabold tracking-tight text-cream sm:text-2xl">{layer.name}</h2>
-                  {layer.verifiedCampus && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-400/15 px-2 py-0.5 text-[10px] font-bold text-sky-200">
-                      <Check className="size-2.5" strokeWidth={3} /> Campus Verified
-                    </span>
-                  )}
                 </div>
                 <p className="mt-0.5 text-[12.5px] text-muted">
                   {layer.handle} {layer.tagline ? `· ${layer.tagline}` : ''}

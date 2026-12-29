@@ -20,7 +20,6 @@ export function StoryBar() {
       if (story.expiresAt <= Date.now()) return false;
       const layer = state.layers.find((item) => item.id === story.layerId);
       if (!layer || layer.modeKind === 'secret') return false;
-      if (modeKind === 'campus') return layer.modeKind === 'campus' || Boolean(layer.verifiedCampus);
       if (modeKind === 'creator') return layer.modeKind === 'creator' || layer.privacy === 'khula';
       return true;
     });

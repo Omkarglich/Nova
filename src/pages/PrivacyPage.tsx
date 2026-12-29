@@ -126,12 +126,6 @@ const SMART_TOGGLES: ToggleMeta[] = [
 ];
 
 const CONSENT_COPY: Record<string, { title: string; sub: string; icon: ReactNode; tone: string }> = {
-  'Campus Verified': {
-    title: 'Campus Verified',
-    sub: 'College email verify karke Campus badge dikhana',
-    icon: <ShieldCheck className="size-4" />,
-    tone: 'bg-sky-400/15 text-sky-300',
-  },
   'Personalized recommendations': {
     title: 'Aapke liye suggestions',
     sub: 'Personalized recommendations',
@@ -628,7 +622,7 @@ export function PrivacyPage() {
                 </div>
                 <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
                   Ye ek receipt hai — kis kaam ke liye aapne haan kaha, kab kaha, aur kya badla. Jab aap consent wapas lete ho, wo feature turant band ho jaata
-                  hai (jaise Campus badge hat jaata hai ya personalized suggestions band ho jaate hain).
+                  hai (jaise personalized suggestions band ho jaate hain).
                 </p>
               </section>
 
@@ -942,7 +936,7 @@ export function PrivacyPage() {
                 <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
                   {state.account.name} · {state.account.email}
                   <br />
-                  {state.account.college || 'College add nahi kiya'} · {timeAgo(state.account.joinedAt)} joined
+                  {timeAgo(state.account.joinedAt)} joined
                 </p>
               </section>
             </div>

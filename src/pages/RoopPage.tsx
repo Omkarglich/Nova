@@ -19,7 +19,7 @@ import { GRADIENTS, INTERESTS, MODE_KIND_META, accentGradient, modeAccent } from
 import { cn, formatCount } from '../lib/utils';
 import type { JoinPolicy, LayerPrivacy } from '../types';
 
-const EMOJI_OPTIONS = ['✨', '🌙', '🎓', '📸', '💻', '🎧', '📚', '🏏', '🎬', '🌿', '🔥', '🎙️', '💜', '🧋'];
+const EMOJI_OPTIONS = ['✨', '🌙', '📸', '💻', '🎧', '📚', '🏏', '🎬', '🌿', '🔥', '🎙️', '💜', '🧋'];
 
 interface ProfileForm {
   name: string;
@@ -146,7 +146,6 @@ export function RoopPage() {
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
               {modeKind === 'friends' && 'Friends mode ki apni Profile — personal Posts, approved friends, private Stories aur Circles. Doosre modes ko ye relationship dikhta nahi.'}
-              {modeKind === 'campus' && 'Campus mode ki apni Profile — college classmates, campus discussions aur student networking ke liye.'}
               {modeKind === 'creator' && 'Creator mode ki apni Profile — public creator identity, photos, videos aur projects ke liye.'}
               {modeKind === 'secret' && 'Secret mode ki alias identity — yahan koi named Profile feed ya Chat nahi hoti, sirf Anonymous discussions.'}
               {modeKind === 'custom' && 'Is custom mode ki apni alag Profile, apa audience aur apni preferences.'}
@@ -195,9 +194,6 @@ export function RoopPage() {
                       {activeMode?.icon ?? ownProfile.emoji} {activeMode?.name ?? kindMeta.label}
                     </span>
                   </h3>
-                  {ownProfile.verifiedCampus && (
-                    <span className="rounded-full bg-sky-400/15 px-2 py-0.5 text-[9.5px] font-bold text-sky-200">Campus Verified</span>
-                  )}
                 </div>
                 <p className="text-xs text-muted">
                   {ownProfile.handle} ·{' '}

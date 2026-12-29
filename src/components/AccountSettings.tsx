@@ -98,7 +98,7 @@ export function AccountSettings() {
           </span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted">
-          {state.account.name} · {state.account.college || 'College add nahi kiya'}
+          {state.account.name} · NOVA Account
         </p>
       </div>
 
@@ -155,7 +155,7 @@ export function AccountSettings() {
                   }}
                   type="email"
                   autoComplete="email"
-                  placeholder="naya.email@college.edu"
+                  placeholder="naya.email@example.com"
                   className="h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-cream placeholder:text-muted/55 focus:border-primary/50"
                 />
               </label>

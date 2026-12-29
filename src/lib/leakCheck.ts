@@ -23,8 +23,8 @@ const PHONE_PATTERN = /(?:\+?91[\s-]?)?[6-9]\d{9}\b/;
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s]+/i;
 const SOCIAL_HANDLE_PATTERN = /\b(?:instagram|insta|ig|snapchat|snap|telegram|whatsapp|twitter|x)\.com\/[^\s]+|@[a-z0-9._]{3,}/i;
 const PERSONAL_CUES: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /\b(?:hostel|room\s*(?:no\.?|number)?|flat\s*(?:no\.?|number)?|address)\b/i, label: 'ghar/hostel ka address' },
-  { pattern: /\b(?:roll\s*(?:no\.?|number)?|enrollment|registration\s*(?:no\.?|number)?)\b/i, label: 'college roll number' },
+  { pattern: /\b(?:room\s*(?:no\.?|number)?|flat\s*(?:no\.?|number)?|address)\b/i, label: 'ghar ka address' },
+  { pattern: /\b(?:roll\s*(?:no\.?|number)?|enrollment|registration\s*(?:no\.?|number)?)\b/i, label: 'roll number / ID' },
   { pattern: /\b(?:whatsapp|phone\s*number|mobile\s*number|call\s*me\s*on)\b/i, label: 'phone/WhatsApp number' },
 ];
 

@@ -1,7 +1,7 @@
 export type LayerPrivacy = 'niji' | 'khula';
 export type JoinPolicy = 'khula' | 'approval' | 'invite';
 export type AudienceType = 'sathi' | 'circle';
-export type LayerModeKind = 'friends' | 'campus' | 'creator' | 'secret' | 'custom';
+export type LayerModeKind = 'friends' | 'creator' | 'secret' | 'custom';
 
 export interface LifeModePreferences {
   feedSort?: 'foryou' | 'latest';
@@ -39,7 +39,6 @@ export interface Layer {
   joinPolicy: JoinPolicy;
   discoverable: boolean;
   interests: string[];
-  verifiedCampus?: boolean;
   isOwn: boolean;
   isDefault?: boolean;
   tagline?: string;
@@ -270,8 +269,6 @@ export interface AppLockConfig {
 export interface Account {
   name: string;
   email: string;
-  college: string;
-  campusVerified: boolean;
   joinedAt: number;
   /** True when the account was granted the moderator role (Supabase only). */
   isModerator?: boolean;
@@ -305,7 +302,6 @@ export interface NovaState {
 export interface OnboardingInput {
   name: string;
   email: string;
-  college: string;
   handle: string;
   bio: string;
   privacy: LayerPrivacy;

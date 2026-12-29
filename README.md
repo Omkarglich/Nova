@@ -1,14 +1,14 @@
 # NOVA
 
-A privacy-first social platform for Gen Z and college students, built with
+A privacy-first social platform for Gen Z, built with
 **React 19 + Vite 8 + TypeScript 7 + Tailwind v4 + React Router 7**, with a
 production PostgreSQL/Supabase schema under `supabase/`.
 
 NOVA is built around three ideas:
 
 1. **One Account, many Life Modes** - your Account (private login) holds
-   independent identities for Friends, Campus, Creator, Secret and custom
-   modes. Each mode has its own profile, posts, stories, chats and
+   independent identities for Friends, Creator, Secret and custom modes.
+   Each mode has its own profile, posts, stories, chats and
    notifications, and nothing leaks between modes unless you explicitly cross-post.
 2. **Privacy is the default** - a private Profile is hidden from Discover,
    Circles are invite-only, and Message Requests, off-by-default receipts and
@@ -27,8 +27,7 @@ npm run build    # typecheck + production build
 
 **Demo mode:** without Supabase credentials the app runs entirely in your
 browser. With `.env.local` present, new signups go through Supabase Auth
-(email + password + email verification), and the signup form also lets you type
-a custom college name when yours is not in the list. All demo state is stored
+(email + password + email verification). All demo state is stored
 in `localStorage` under `nova-store-v1` and starts from seeded demo data
 (Profile, Posts, Stories, Circles, Chats, anonymous threads, notifications).
 To reset, clear the `nova-store-v1` key in DevTools (or run
@@ -38,8 +37,8 @@ To reset, clear the `nova-store-v1` key in DevTools (or run
 
 | Area | What you get |
 | --- | --- |
-| Account + Profile | Onboarding with custom college option, one Account with many Life Modes, email verification before Profile creation, public/private Profile, follow requests, Campus Verified badge, Profile editor |
-| Life Modes | Friends, Campus, Creator, Secret and up to 8 custom identities; per-mode profiles, feeds, chats and notifications; explicit cross-posting; Secret-mode anonymous threads; server-side isolation |
+| Account + Profile | One Account with many Life Modes, email verification before Profile creation, public/private Profile, follow requests, Profile editor |
+| Life Modes | Friends, Creator, Secret and up to 8 custom identities; per-mode profiles, feeds, chats and notifications; explicit cross-posting; Secret-mode anonymous threads; server-side isolation |
 | Home / Feed | Text, image and video Posts, Stories with 24h TTL, Like, Comment, Share, Save, audience picker (Followers / Circle) |
 | Discover | Search, Interests, Trending, suggested Profiles |
 | Circles | Private groups with their own Posts, Stories and group Chat |
@@ -76,9 +75,10 @@ supabase/
   with a Supabase auth stub. The React app connects to Supabase when
   `.env.local` has `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`, and falls
   back to local demo mode otherwise.
-- **Required migration:** `supabase/migrations/20261224000001_life_modes.sql`
-  (Life Modes + latest `complete_onboarding`) must be applied to the remote
-  project via the Supabase SQL Editor / CLI; editing the file does not apply it.
+- **Required migrations:** apply the `supabase/migrations/*.sql` files in order
+  through `20261227000001_remove_campus.sql` (Life Modes, moderation/media/push
+  and campus removal) to the remote project via the Supabase SQL Editor / CLI;
+  editing the files does not apply them.
 - **Email verification setup:** enable *Confirm email* and configure SMTP +
   Redirect URLs in Supabase Auth for real inbox delivery and strict server-side
   enforcement. See [`supabase/README.md`](./supabase/README.md#signup-email-verification).

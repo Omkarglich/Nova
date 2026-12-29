@@ -9,7 +9,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { GRADIENTS } from '../lib/brand';
 import { cn } from '../lib/utils';
 
-const EMOJI_OPTIONS = ['☕', '🏡', '🎬', '💜', '🎓', '🎧', '📚', '🏏', '✈️', '🍜', '🌙', '🔥'];
+const EMOJI_OPTIONS = ['☕', '🏡', '🎬', '💜', '🎧', '📚', '🏏', '✈️', '🍜', '🌙', '🔥', '🎨'];
 const GRADIENT_OPTIONS = Object.entries(GRADIENTS).slice(0, 10);
 
 export function CirclePage() {
@@ -129,7 +129,7 @@ export function CirclePage() {
               Sirf apne log. <span className="text-gradient-warm">Bilkul private.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Hostel ke dost, cousins ya film club — chhote bharosemand groups jinme aap bina soche kuch bhi share kar sakte ho. Circle ke Posts aur Chat na Discover mein
+              Close friends, cousins ya film club — chhote bharosemand groups jinme aap bina soche kuch bhi share kar sakte ho. Circle ke Posts aur Chat na Discover mein
               aate hain, na kisi aur ko dikhte hain.
             </p>
           </div>

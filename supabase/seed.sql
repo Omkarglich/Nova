@@ -13,24 +13,22 @@
 -- 1. INTERESTS ----------------------------------------------------------------
 
 insert into public.interests (name, emoji, sort_order) values
-  ('Campus', '🎓', 1),
-  ('Chai', '☕', 2),
-  ('Coding', '💻', 3),
-  ('Music', '🎧', 4),
-  ('Photography', '📷', 5),
-  ('Travel', '🧳', 6),
-  ('Books', '📚', 7),
-  ('Cricket', '🏏', 8),
-  ('Fashion', '👗', 9),
-  ('Startups', '🚀', 10),
-  ('Art', '🎨', 11),
-  ('Poetry', '✍️', 12),
-  ('Fitness', '🏃', 13),
-  ('Study Together', '📖', 14),
-  ('Films', '🎬', 15),
-  ('Food', '🍜', 16),
-  ('Gaming', '🎮', 17),
-  ('Debate', '🎙️', 18)
+  ('Chai', '☕', 1),
+  ('Coding', '💻', 2),
+  ('Music', '🎧', 3),
+  ('Photography', '📷', 4),
+  ('Travel', '🧳', 5),
+  ('Books', '📚', 6),
+  ('Cricket', '🏏', 7),
+  ('Fashion', '👗', 8),
+  ('Startups', '🚀', 9),
+  ('Art', '🎨', 10),
+  ('Poetry', '✍️', 11),
+  ('Fitness', '🏃', 12),
+  ('Films', '🎬', 13),
+  ('Food', '🍜', 14),
+  ('Gaming', '🎮', 15),
+  ('Debate', '🎙️', 16)
 on conflict (name) do update
   set emoji = excluded.emoji,
       sort_order = excluded.sort_order;

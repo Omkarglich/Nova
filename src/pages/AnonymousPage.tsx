@@ -20,7 +20,7 @@ import type { Thread } from '../types';
 
 type AnonymousTab = 'sab' | 'trending' | 'mere';
 
-const THREAD_TAGS = ['Campus Life', 'Exams', 'Hostel', 'Placement', 'Relationships', 'Events', 'General'];
+const THREAD_TAGS = ['Life', 'Career', 'Relationships', 'Mental Health', 'Events', 'General'];
 
 export function AnonymousPage() {
   const { state, activeMode, switchMode, createThread } = useApp();
@@ -153,7 +153,7 @@ export function AnonymousPage() {
               Naam chhupa. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Chat sacchi.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Placement stress, hostel mess, situationships ya 2 AM ke overthinking — jo cheez dil mein hai, woh bina pehchaan ke poochho. Aur
+              Career stress, dosti, situationships ya 2 AM ke overthinking — jo cheez dil mein hai, woh bina pehchaan ke poochho. Aur
               har thread mein ek naya <span className="font-semibold text-cream">Anonymous Name</span>.
             </p>
           </div>
@@ -348,7 +348,7 @@ export function AnonymousPage() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={120}
-              placeholder="Jaise: Placement season mein comparison kaise rokein?"
+              placeholder="Jaise: Social media par comparison kaise rokein?"
               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-emerald-400/45"
             />
             <span className="mt-1 block text-right text-[10px] text-muted/70">{title.length}/120</span>

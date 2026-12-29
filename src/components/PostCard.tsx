@@ -118,8 +118,8 @@ export function PostCard({ post }: { post: Post }) {
   const audienceLabel = () => {
     if (post.audience === 'circle') return circle ? `Circle · ${circle.name}` : 'Circles';
     const modeName = state.lifeModes?.find((mode) => mode.layerId === post.layerId)?.name;
-    if (sourceModeKind === 'creator' || sourceModeKind === 'campus') {
-      return `${modeName ?? (sourceModeKind === 'campus' ? 'Campus' : 'Creator')} · Public`;
+    if (sourceModeKind === 'creator') {
+      return `${modeName ?? 'Creator'} · Public`;
     }
     return layer.privacy === 'niji' ? 'Private Followers' : 'Followers';
   };
@@ -138,11 +138,6 @@ export function PostCard({ post }: { post: Post }) {
             <button type="button" onClick={openProfile} className="truncate text-left font-display text-[14.5px] font-bold text-cream hover:underline">
               {layer.name}
             </button>
-            {layer.verifiedCampus && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-400/15 px-1.5 py-0.5 text-[9px] font-bold text-sky-200">
-                <Check className="size-2.5" strokeWidth={3} /> Campus
-              </span>
-            )}
             <span className="text-[12px] text-muted">· {timeAgo(post.createdAt)}</span>
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted">

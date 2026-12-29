@@ -183,7 +183,7 @@ export function Sidebar() {
           <Avatar name={state.account.name} gradient="from-slate-500 via-slate-600 to-slate-800" initials={state.account.name.slice(0, 1)} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-cream">{state.account.name}</p>
-            <p className="truncate text-[10px] text-muted">Account · {state.account.college}</p>
+            <p className="truncate text-[10px] text-muted">Account · {state.account.email || 'Private login'}</p>
           </div>
           <button
             type="button"

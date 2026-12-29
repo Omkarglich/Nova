@@ -364,7 +364,7 @@ export function AnonymousThreadPage() {
               </p>
               <div className="mt-3 flex items-start gap-2 rounded-xl bg-black/15 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
-                Apne thread ya jawab mein apna college, hostel, phone number ya kisi aur ki personal info mat likho.
+                Apne thread ya jawab mein apna address, phone number ya kisi aur ki personal info mat likho.
               </div>
             </section>
 

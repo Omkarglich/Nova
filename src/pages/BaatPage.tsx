@@ -442,7 +442,6 @@ export function BaatPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-bold text-cream">
                         <span className="truncate">{layer.name}</span>
-                        {layer.verifiedCampus && <span className="shrink-0 text-[10px] text-sky-300">✓</span>}
                       </span>
                       <span className="mt-0.5 block truncate text-[11px] text-muted">
                         {layer.handle} · {following ? 'Following' : 'Naya Profile'}
@@ -612,7 +611,6 @@ function ChatPane({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <h2 className="truncate font-display text-[15px] font-extrabold text-cream">{conversation.title}</h2>
-            {layer?.verifiedCampus && <span className="shrink-0 text-[10px] font-bold text-sky-300">✓</span>}
           </div>
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-muted">
             {online && <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />}

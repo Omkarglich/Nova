@@ -38,7 +38,6 @@ The in-app **Feature Guide** (`Feature Guide` button in the sidebar, topbar, lan
 | Read receipts | **Read Receipts** | Privacy page |
 | Shabdavali | **Feature Guide** (was Glossary) | Sidebar, Topbar, Landing, Privacy |
 | "Abhi Yahan" | **Active Now** | Presence labels |
-| Campus verified | **Campus Verified** | Profile badges, Privacy page |
 
 ## 2. What intentionally kept its old internal name
 
@@ -47,7 +46,7 @@ Only **internal identifiers** were left untouched so routes, state and persisted
 - Route paths: `/roop`, `/roop/:handle`, `/khoj`, `/gumnaam`, `/gumnaam/:id`, `/baat`, `/nijta`, `/sanket`, `/circle`, `/circle/:id`. (The old `/toli` and `/toli/:toliId` routes were removed.)
 - Components/files: `RoopPage.tsx`, `RoopProfilePage.tsx`, `KhojPage.tsx`, `AnonymousPage.tsx`, `AnonymousThreadPage.tsx`, `BaatPage.tsx`, `PrivacyPage.tsx`, `SanketPage.tsx`, `GlossaryModal.tsx` (UI title: "NOVA Feature Guide").
 - Data/model names: the `layers` array holds identity records (one own entry per active Life Mode, selected through `lifeModes` + `activeLayerId`), and `layerId` foreign keys still point at the publishing identity; `activeLayer`, `followLayer`, `updateLayer` are kept. `LayerPrivacy = 'niji' | 'khula'`, `JoinPolicy = 'khula' | 'approval' | 'invite'`, `AudienceType = 'sathi' | 'circle'`, notification type ids `'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta'`, Privacy tab ids `'settings' | 'sahmati' | 'suraksha' | 'data'`.
-- localStorage key: `nova-store-v1`; the seed is `version: 3` with `lifeModes`; older demo data is discarded on load.
+- localStorage key: `nova-store-v1`; the seed is `version: 4` with `lifeModes`; older demo data (including the removed Campus mode) is discarded on load.
 - Seed ids such as `layer-aarav`, `thread-1`.
 - The anonymous alias pool (`Neela Pankh`, `Sunehra Tara`, ...) is content, not a feature name, so it stays.
 
@@ -60,7 +59,7 @@ The production schema in `supabase/` follows the same common-name rule. Hinglish
 | UI concept | Table(s) | Enum-like values (English) |
 | --- | --- | --- |
 | Account | `profiles`, `privacy_settings`, `consents`, `consent_events`, `device_sessions` | — |
-| Life Mode | `life_modes` (kind `friends` / `campus` / `creator` / `secret` / `custom`) | `deactivated` boolean |
+| Life Mode | `life_modes` (kind `friends` / `creator` / `secret` / `custom`) | `deactivated` boolean |
 | Profile (per Life Mode) | `layers` (internal name kept; one row per mode identity, unique `layer_id` via `life_modes`) | `privacy`: `private` / `public` (UI: Private Profile / Public Profile) |
 | Follow / Follow request | `layer_follows` | `status`: `pending` / `accepted` |
 | Block / Mute | `layer_blocks`, `layer_mutes` | — |

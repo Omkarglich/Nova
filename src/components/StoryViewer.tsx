@@ -28,7 +28,6 @@ export function StoryViewer({
       if (story.expiresAt <= Date.now()) return false;
       const storyLayer = state.layers.find((item) => item.id === story.layerId);
       if (!storyLayer || storyLayer.modeKind === 'secret') return false;
-      if (modeKind === 'campus') return storyLayer.modeKind === 'campus' || Boolean(storyLayer.verifiedCampus);
       if (modeKind === 'creator') return storyLayer.modeKind === 'creator' || storyLayer.privacy === 'khula';
       return true;
     });
@@ -132,7 +131,6 @@ export function StoryViewer({
               <p className="truncate text-sm font-bold text-white">{layer.name}</p>
               <p className="flex items-center gap-1 text-[11px] text-white/70">
                 <Sparkles className="size-3" /> {activeMode?.name ?? 'Friends'} mode · Story · {timeAgo(story.createdAt)}
-                {layer.verifiedCampus && <span className="ml-1 text-sky-300">· Campus verified</span>}
               </p>
             </div>
             {isOwn && (
