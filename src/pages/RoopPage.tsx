@@ -15,11 +15,12 @@ import { useApp } from '../store/AppContext';
 import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { ModeSwitcher } from '../components/ModeSwitcher';
-import { GRADIENTS, INTERESTS, MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
-import { cn, formatCount } from '../lib/utils';
+import { ProfileCirclesRow, ProfilePostsGrid, ProfileScreen } from '../components/ProfileScreen';
+import { GRADIENTS, INTERESTS, MODE_KIND_META, modeAccent } from '../lib/brand';
+import { cn } from '../lib/utils';
 import type { JoinPolicy, LayerPrivacy } from '../types';
 
-const EMOJI_OPTIONS = ['✨', '🌙', '📸', '💻', '🎧', '📚', '🏏', '🎬', '🌿', '🔥', '🎙️', '💜', '🧋'];
+const EMOJI_OPTIONS = ['✨', '🌙', '🎨', '🌿', '🎧', '📷', '🚀', '🎭', '🌊', '💜', '🧩', '🪐', '⭐'];
 
 interface ProfileForm {
   name: string;
@@ -56,6 +57,9 @@ export function RoopPage() {
   const kindMeta = MODE_KIND_META[modeKind] ?? MODE_KIND_META.custom;
   const modeMeta = modeAccent(activeMode?.accent ?? kindMeta.accent);
   const hideFollowers = activeMode?.preferences.showFollowerCount === false;
+  const posts = state.posts
+    .filter((post) => post.layerId === ownProfile.id && post.audience !== 'circle')
+    .sort((a, b) => b.createdAt - a.createdAt);
 
   const openEdit = () => {
     setForm({
@@ -123,119 +127,14 @@ export function RoopPage() {
     closeModal();
   };
 
-  return (
-    <div className="mx-auto max-w-[1080px] space-y-5">
-      <section className="relative overflow-hidden rounded-[30px] border border-white/[0.07] bg-gradient-to-br from-[#21183d] via-[#151527] to-[#101c2c] p-5 sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-primary/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-1/4 size-56 rounded-full bg-sky/10 blur-3xl" />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em]', modeMeta.border, modeMeta.chip)}>
-                <span className={cn('grid size-4 place-items-center rounded bg-gradient-to-br text-[9px]', accentGradient(activeMode?.accent))}>
-                  {activeMode?.icon ?? ownProfile.emoji}
-                </span>
-                {activeMode?.name ?? kindMeta.label} · {kindMeta.label} mode
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-                <UserRound className="size-3" /> Profile · Ek Account, kai pehchanaayein
-              </span>
-            </div>
-            <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
-              Ye rahi aapki <span className="text-gradient">{activeMode?.name ?? kindMeta.label} Profile.</span>
-            </h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              {modeKind === 'friends' && 'Friends mode ki apni Profile — personal Posts, approved friends, private Stories aur Circles. Doosre modes ko ye relationship dikhta nahi.'}
-              {modeKind === 'creator' && 'Creator mode ki apni Profile — public creator identity, photos, videos aur projects ke liye.'}
-              {modeKind === 'secret' && 'Secret mode ki alias identity — yahan koi named Profile feed ya Chat nahi hoti, sirf Anonymous discussions.'}
-              {modeKind === 'custom' && 'Is custom mode ki apni alag Profile, apa audience aur apni preferences.'}
-              {' '}Naam, handle, bio aur privacy sirf isi mode par badalte hain.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <ModeSwitcher variant="profile" />
-            <button
-              type="button"
-              onClick={() => navigate(`/roop/${ownProfile.handle.replace('@', '')}`)}
-              className="tap inline-flex h-11 items-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 text-xs font-bold text-cream hover:bg-white/[0.08]"
-            >
-              <Eye className="size-4" /> Public profile dekho
-            </button>
-            {modeKind !== 'secret' && (
-              <button
-                type="button"
-                onClick={openEdit}
-                className="tap inline-flex h-11 items-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 text-xs font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110"
-              >
-                <Pencil className="size-4" /> Edit Profile
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="relative mt-6 overflow-hidden rounded-[24px] border border-white/[0.08] bg-black/20">
-          <div className={cn('h-24 bg-gradient-to-r sm:h-28', ownProfile.coverGradient)}>
-            <div className="size-full dot-grid opacity-35" />
-          </div>
-          <div className="flex flex-col gap-4 px-4 pb-4 sm:flex-row sm:items-end sm:justify-between sm:px-5">
-            <div className="-mt-9 flex items-end gap-3">
-              <Avatar
-                name={ownProfile.name}
-                gradient={ownProfile.avatarGradient}
-                initials={ownProfile.initials}
-                size="xl"
-                className="rounded-full ring-4 ring-[#171726]"
-              />
-              <div className="pb-0.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <h3 className="font-display text-lg font-extrabold text-cream">
-                    {ownProfile.name}{' '}
-                    <span className={cn('ml-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 align-middle text-[9.5px] font-bold', modeMeta.border, modeMeta.chip)}>
-                      {activeMode?.icon ?? ownProfile.emoji} {activeMode?.name ?? kindMeta.label}
-                    </span>
-                  </h3>
-                </div>
-                <p className="text-xs text-muted">
-                  {ownProfile.handle} ·{' '}
-                  {ownProfile.privacy === 'niji' ? 'Private Profile' : ownProfile.discoverable ? 'Public Profile · Discover mein' : 'Public Profile'}
-                </p>
-              </div>
-            </div>
-            <span
-              className={cn(
-                'inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold',
-                ownProfile.privacy === 'niji'
-                  ? 'border-primary/25 bg-primary/10 text-primary-soft'
-                  : 'border-sky-400/25 bg-sky-400/10 text-sky-200',
-              )}
-            >
-              {ownProfile.privacy === 'niji' ? <LockKeyhole className="size-3" /> : <Globe2 className="size-3" />}
-              {ownProfile.privacy === 'niji' ? 'Private Profile' : 'Public Profile'}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 border-t border-white/[0.06] px-4 py-4 sm:grid-cols-4 sm:px-5">
-            <Stat
-              label="Followers"
-              value={hideFollowers ? 'Hidden' : formatCount(ownProfile.followers)}
-              hint={hideFollowers ? 'Followers count chhupa hua hai' : 'Log jo aapko follow karte hain'}
-            />
-            <Stat label="Following" value={formatCount(ownProfile.following)} hint="Aap jinko follow karte ho" />
-            <Stat label="Posts" value={formatCount(ownProfile.postsCount)} hint="Ab tak ke Posts" />
-            <Stat
-              label="Privacy"
-              value={ownProfile.privacy === 'niji' ? 'Private' : 'Public'}
-              hint={ownProfile.privacy === 'niji' ? 'Sirf approved followers' : ownProfile.discoverable ? 'Discover mein dikhta hai' : 'Discover mein nahi'}
-            />
-          </div>
-        </div>
-      </section>
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="surface-card h-fit rounded-[26px] p-5">
+  const about = (
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg font-extrabold text-cream">Profile ki details</h3>
-              <p className="mt-0.5 text-xs text-muted">Yahi dikhta hai jab log aapka Profile kholete hain.</p>
+              <h3 className="font-display text-base font-extrabold text-cream">Profile details</h3>
+              <p className="mt-0.5 text-xs text-muted">Yahi dikhta hai jab log aapka profile kholete hain.</p>
             </div>
             <button
               type="button"
@@ -249,7 +148,12 @@ export function RoopPage() {
           <dl className="mt-4 divide-y divide-white/[0.06]">
             <DetailRow label="Naam">
               <span className="inline-flex items-center gap-2">
-                <Avatar name={ownProfile.name} gradient={ownProfile.avatarGradient} initials={ownProfile.initials} size="xs" />
+                <Avatar
+                  name={ownProfile.name}
+                  gradient={ownProfile.avatarGradient}
+                  initials={ownProfile.initials}
+                  size="xs"
+                />
                 <span className="font-semibold text-cream">{ownProfile.name}</span>
               </span>
             </DetailRow>
@@ -257,19 +161,16 @@ export function RoopPage() {
               <span className="font-semibold text-cream">{ownProfile.handle}</span>
             </DetailRow>
             <DetailRow label="Bio">
-              <span className="text-cream/85">{ownProfile.bio || <span className="text-muted">Abhi koi bio nahi — Edit se add karo.</span>}</span>
+              <span className="text-cream/85">
+                {ownProfile.bio || <span className="text-muted">Abhi koi bio nahi — Edit se add karo.</span>}
+              </span>
             </DetailRow>
-            <DetailRow label="Profile privacy">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-cream">
-                {ownProfile.privacy === 'niji' ? (
-                  <>
-                    <LockKeyhole className="size-3.5 text-primary-soft" /> Private — sirf approved followers
-                  </>
-                ) : (
-                  <>
-                    <Globe2 className="size-3.5 text-sky-300" /> Public — {ownProfile.discoverable ? 'Discover mein dikhta hai' : 'Discover mein nahi dikhta'}
-                  </>
-                )}
+            <DetailRow label="Mode">
+              <span className="inline-flex items-center gap-1.5">
+                <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-bold', modeMeta.border, modeMeta.chip)}>
+                  {activeMode?.icon ?? ownProfile.emoji} {activeMode?.name ?? kindMeta.label}
+                </span>
+                <span className="text-[11px] text-muted">{kindMeta.label}</span>
               </span>
             </DetailRow>
             <DetailRow label="Interests">
@@ -288,59 +189,152 @@ export function RoopPage() {
           </dl>
         </section>
 
-        <aside className="space-y-4">
-          <div className="sticky top-[84px] space-y-4">
-            <section className="surface-card rounded-[24px] p-4">
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-2xl bg-primary/15 text-primary-soft">
-                  <ShieldCheck className="size-4.5" />
-                </span>
-                <div>
-                  <h3 className="font-display text-sm font-extrabold text-cream">Life Modes kaise kaam karte hain?</h3>
-                  <p className="text-[10.5px] text-muted">30 second mein samjho</p>
-                </div>
+        <div className="space-y-4">
+          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-2xl bg-primary/15 text-primary-soft">
+                <ShieldCheck className="size-4.5" />
+              </span>
+              <div>
+                <h3 className="font-display text-sm font-extrabold text-cream">Visibility & safety</h3>
+                <p className="text-[10.5px] text-muted">Kaun aapka profile dekh sakta hai</p>
               </div>
-              <ol className="mt-3.5 space-y-2.5">
-                {[
-                  { n: '1', t: 'Ek Account, kai pehchanaayein', d: 'Har Life Mode ki apni Profile hoti hai — naam, handle, bio aur followers alag. Aap kaunse mode mein ho, wahi identity dikhti hai.' },
-                  { n: '2', t: 'Audience khud chuno', d: 'Private Profile sirf approved followers ko dikhti hai. Public Profile Discover mein aa sakta hai — har mode ki apni visibility.' },
-                  { n: '3', t: 'Modes aapas mein mix nahi hote', d: 'Post, Story, Chat aur Notifications sirf active mode ki hote hain. Doosre mode mein share karna ho toh explicit “Share to another mode” confirm karo.' },
-                ].map((step) => (
-                  <li key={step.n} className="flex items-start gap-2.5 rounded-2xl bg-white/[0.028] px-3 py-2.5">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[10px] font-extrabold text-primary-soft">{step.n}</span>
-                    <div>
-                      <p className="text-xs font-bold text-cream">{step.t}</p>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{step.d}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            </div>
 
-            <section className="rounded-[24px] border border-emerald-400/15 bg-emerald-400/[0.05] p-4">
-              <div className="flex items-center gap-2 text-emerald-200">
-                <ShieldCheck className="size-4" />
-                <h3 className="text-xs font-extrabold">Private vs Public — farak kya hai?</h3>
-              </div>
-              <div className="mt-3 space-y-2.5 text-[11.5px] leading-relaxed text-muted">
-                <p>
-                  <span className="font-bold text-cream">Private Profile:</span> sirf approved followers content dekhte hain. Na Discover mein dikhta hai, na naye log bina approval ke jud sakte hain.
-                </p>
-                <p>
-                  <span className="font-bold text-cream">Public Profile:</span> Discover mein dikh sakta hai (agar aapne on rakha ho) aur koi bhi follow request bhej sakta hai. Aap ise kabhi bhi Private bana sakte ho.
-                </p>
-              </div>
+            <div className="mt-3.5 space-y-2">
+              <StatusRow
+                icon={ownProfile.privacy === 'niji' ? <LockKeyhole className="size-4" /> : <Globe2 className="size-4" />}
+                title="Profile privacy"
+                value={ownProfile.privacy === 'niji' ? 'Private' : 'Public'}
+                detail={
+                  ownProfile.privacy === 'niji'
+                    ? 'Sirf approved followers content dekh sakte hain.'
+                    : ownProfile.discoverable
+                      ? 'Discover mein dikhta hai aur naye log jud sakte hain.'
+                      : 'Discover mein nahi dikhta, sirf link se khulta hai.'
+                }
+              />
+              <StatusRow
+                icon={<UserRound className="size-4" />}
+                title="Naye followers"
+                value={
+                  ownProfile.joinPolicy === 'khula'
+                    ? 'Khud jud sakte hain'
+                    : ownProfile.joinPolicy === 'invite'
+                      ? 'Sirf invite se'
+                      : 'Approval se'
+                }
+                detail={
+                  ownProfile.joinPolicy === 'khula'
+                    ? 'Koi bhi profile follow kar sakta hai.'
+                    : 'Follow request pehle aapke paas aayegi.'
+                }
+              />
+              <StatusRow
+                icon={<Sparkles className="size-4" />}
+                title="Follower count"
+                value={hideFollowers ? 'Hidden' : 'Visible'}
+                detail={hideFollowers ? 'Is mode ne count chhupaya hua hai.' : 'Profile par count dikhta hai.'}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/nijta')}
+              className="tap mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-primary-soft hover:text-cream"
+            >
+              Privacy Center kholo <ArrowRight className="size-3.5" />
+            </button>
+          </section>
+
+          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+            <h3 className="font-display text-sm font-extrabold text-cream">Life Modes kaise kaam karte hain?</h3>
+            <ol className="mt-3 space-y-2">
+              {[
+                { n: '1', t: 'Ek Account, kai pehchanaayein', d: 'Har mode ki apni profile — naam, handle, bio aur followers alag.' },
+                { n: '2', t: 'Audience khud chuno', d: 'Private profile sirf approved followers ko dikhti hai. Public profile Discover mein aa sakta hai.' },
+                { n: '3', t: 'Modes mix nahi hote', d: 'Post, Story aur Chat sirf active mode ki hote hain.' },
+              ].map((step) => (
+                <li key={step.n} className="flex items-start gap-2.5">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[9.5px] font-extrabold text-primary-soft">
+                    {step.n}
+                  </span>
+                  <div>
+                    <p className="text-[12px] font-bold text-cream">{step.t}</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{step.d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </div>
+
+      <p className="text-center text-[10.5px] text-muted/70">
+        Naam, handle, bio aur privacy sirf isi mode par badalte hain — doosre modes ki identity alag rehti hai.
+      </p>
+    </div>
+  );
+
+  return (
+    <>
+      <ProfileScreen
+        layer={ownProfile}
+        mode={activeMode}
+        modeKind={modeKind}
+        hideFollowers={hideFollowers}
+        postsCount={posts.length}
+        isOwn
+        topSubtitle={`Profile · ${activeMode?.name ?? kindMeta.label} mode`}
+        topRight={
+          <button
+            type="button"
+            onClick={() => navigate('/nijta')}
+            aria-label="Privacy Center kholo"
+            title="Privacy Center"
+            className="tap grid size-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-muted hover:bg-white/[0.07] hover:text-cream"
+          >
+            <ShieldCheck className="size-4" />
+          </button>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={openEdit}
+              className="tap inline-flex h-10 min-w-[132px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 text-xs font-extrabold text-white shadow-[0_12px_30px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 sm:flex-none sm:px-5"
+            >
+              <Pencil className="size-3.5" /> Edit profile
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/roop/${ownProfile.handle.replace('@', '')}`)}
+              className="tap inline-flex h-10 min-w-[132px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.045] px-4 text-xs font-bold text-cream hover:bg-white/[0.08] sm:flex-none sm:px-5"
+            >
+              <Eye className="size-4" /> View public
+            </button>
+            <ModeSwitcher variant="profile" className="flex-1 justify-center sm:flex-none" />
+          </>
+        }
+        highlights={modeKind === 'friends' ? <ProfileCirclesRow circles={state.circles ?? []} /> : undefined}
+        grid={
+          <ProfilePostsGrid
+            posts={posts}
+            emptyTitle="Is profile se abhi koi post nahi"
+            emptyText="Home kholo aur apne profile se pehla post ya story share karo."
+            emptyAction={
               <button
                 type="button"
-                onClick={() => navigate('/nijta')}
-                className="tap mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-emerald-200 hover:text-cream"
+                onClick={() => navigate('/')}
+                className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
               >
-                Privacy Center kholo <ArrowRight className="size-3.5" />
+                Home kholo
               </button>
-            </section>
-          </div>
-        </aside>
-      </div>
+            }
+          />
+        }
+        about={about}
+      />
 
       <Modal
         open={modalOpen}
@@ -565,25 +559,40 @@ export function RoopPage() {
           </div>
         </form>
       </Modal>
-    </div>
-  );
-}
-
-function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <div className="rounded-2xl bg-white/[0.03] px-3 py-2.5">
-      <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted/70">{label}</p>
-      <p className="mt-0.5 truncate font-display text-base font-extrabold text-cream">{value}</p>
-      <p className="truncate text-[10px] text-muted/70">{hint}</p>
-    </div>
+    </>
   );
 }
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-      <dt className="w-32 shrink-0 text-[11px] font-bold uppercase tracking-[0.12em] text-muted/80">{label}</dt>
-      <dd className="min-w-0 flex-1 text-[13px] leading-relaxed">{children}</dd>
+      <dt className="w-28 shrink-0 text-[10.5px] font-bold uppercase tracking-[0.12em] text-muted/80">{label}</dt>
+      <dd className="min-w-0 flex-1 text-[12.5px] leading-relaxed">{children}</dd>
+    </div>
+  );
+}
+
+function StatusRow({
+  icon,
+  title,
+  value,
+  detail,
+}: {
+  icon: ReactNode;
+  title: string;
+  value: string;
+  detail: string;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl bg-white/[0.03] px-3 py-2.5">
+      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-primary-soft">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted/80">{title}</p>
+        <p className="mt-0.5 text-[12.5px] font-bold text-cream">{value}</p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{detail}</p>
+      </div>
     </div>
   );
 }
