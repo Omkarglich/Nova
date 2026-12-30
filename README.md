@@ -46,7 +46,7 @@ To reset, clear the `nova-store-v1` key in DevTools (or run
 | Chat | Private Messages, Message Request flow, Circle chats, read receipts that respect privacy settings |
 | Privacy Center | Privacy Score, policy controls (DM / Comment / Discoverable), Active Status, Read Receipts, Story Receipts, Consent History, Blocked & Muted, device sessions, Download Data, Delete Account |
 | Notifications | Likes, Comments, Follows, Stories, Discussions, Privacy alerts, mark all as read |
-| Feature Guide | In-app guide explaining every feature in simple Hinglish |
+| Feature Guide | In-app guide explaining every feature in simple English |
 
 Feature names are common social-media names; see [`NAMING.md`](./NAMING.md) for
 the full mapping and the internal names that were intentionally kept.

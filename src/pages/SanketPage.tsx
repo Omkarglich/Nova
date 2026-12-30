@@ -61,7 +61,7 @@ export function SanketPage() {
 
   const filters: Array<{ id: SanketFilter; label: string; count: number }> = [
     { id: 'sab', label: 'All', count: notifications.length },
-    { id: 'unread', label: 'Naye', count: unread.length },
+    { id: 'unread', label: 'New', count: unread.length },
     { id: 'dil', label: 'Like', count: countByType('dil') },
     { id: 'boli', label: 'Comment', count: countByType('boli') },
     { id: 'sathi', label: 'Follows', count: countByType('sathi') },
@@ -95,9 +95,9 @@ export function SanketPage() {
 
   const today = Date.now();
   const groups: Array<{ label: string; items: AppNotification[] }> = [
-    { label: 'Aaj', items: filtered.filter((item) => today - item.createdAt < 24 * 60 * 60 * 1000) },
-    { label: 'Is hafte', items: filtered.filter((item) => today - item.createdAt >= 24 * 60 * 60 * 1000 && today - item.createdAt < 7 * 24 * 60 * 60 * 1000) },
-    { label: 'Pehle', items: filtered.filter((item) => today - item.createdAt >= 7 * 24 * 60 * 60 * 1000) },
+    { label: 'Today', items: filtered.filter((item) => today - item.createdAt < 24 * 60 * 60 * 1000) },
+    { label: 'This week', items: filtered.filter((item) => today - item.createdAt >= 24 * 60 * 60 * 1000 && today - item.createdAt < 7 * 24 * 60 * 60 * 1000) },
+    { label: 'Earlier', items: filtered.filter((item) => today - item.createdAt >= 7 * 24 * 60 * 60 * 1000) },
   ];
 
   return (
@@ -119,11 +119,11 @@ export function SanketPage() {
               </span>
             </div>
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
-              Aapki <span className="text-gradient">Notifications.</span>
+              Your <span className="text-gradient">Notifications.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Naye Like, Comments, Follow requests, Anonymous discussions aur Privacy alerts — sab ek jagah. Ye list sirf{' '}
-              <span className="font-semibold text-cream">{activeMode?.name ?? 'active'} mode</span> ki identity ke notifications dikhati hai — doosre modes ki private information yahan nahi aati.
+              New Likes, Comments, Follow requests, Anonymous discussions and Privacy alerts — all in one place. This list only shows notifications for your{' '}
+              <span className="font-semibold text-cream">{activeMode?.name ?? 'active'} mode</span> identity — private information from other modes never appears here.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -151,9 +151,9 @@ export function SanketPage() {
         </div>
 
         <div className="relative mt-6 grid grid-cols-3 gap-2.5">
-          <SanketStat icon={<BellRing className="size-4" />} value={`${unread.length}`} label="Unread" hint="Abhi padhne hain" />
-          <SanketStat icon={<Heart className="size-4" />} value={`${countByType('dil') + countByType('boli')}`} label="Likes & Comments" hint="Aapke Posts par" />
-          <SanketStat icon={<LockKeyhole className="size-4" />} value={state.privacy.notificationPreview ? 'Preview ON' : 'Preview OFF'} label="Lock screen" hint="Privacy mein badlo" />
+          <SanketStat icon={<BellRing className="size-4" />} value={`${unread.length}`} label="Unread" hint="Still to read" />
+          <SanketStat icon={<Heart className="size-4" />} value={`${countByType('dil') + countByType('boli')}`} label="Likes & Comments" hint="On your Posts" />
+          <SanketStat icon={<LockKeyhole className="size-4" />} value={state.privacy.notificationPreview ? 'Preview ON' : 'Preview OFF'} label="Lock screen" hint="Change in Privacy" />
         </div>
       </section>
 
@@ -180,11 +180,11 @@ export function SanketPage() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<Bell className="size-6" />}
-          title={filter === 'unread' ? 'Sab notifications padh liye! 🎉' : 'Is filter mein koi notification nahi'}
+          title={filter === 'unread' ? "You've read all notifications! 🎉" : 'No notifications in this filter'}
           text={
             filter === 'unread'
-              ? 'Abhi koi nayi notification nahi hai. Jab koi aapke Posts par Like karega, Comment likhega ya Follow request bhejega, yahan dikhega.'
-              : 'Filter badlo ya “All” chuno. Nayi notifications aate hi yahan dikhenge.'
+              ? 'No new notifications right now. When someone Likes your Posts, writes a Comment or sends a Follow request, it will show up here.'
+              : 'Change the filter or choose “All”. New notifications will appear here as soon as they arrive.'
           }
           action={
             filter !== 'sab' ? (
@@ -193,7 +193,7 @@ export function SanketPage() {
                 onClick={() => setFilter('sab')}
                 className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
               >
-                Saare notifications dekho
+                See all notifications
               </button>
             ) : undefined
           }
@@ -225,9 +225,9 @@ export function SanketPage() {
             <ShieldCheck className="size-4.5" />
           </span>
           <div>
-            <p className="text-xs font-extrabold text-cream">Lock screen par kya dikhega?</p>
+            <p className="text-xs font-extrabold text-cream">What shows on the lock screen?</p>
             <p className="mt-0.5 max-w-xl text-[11.5px] leading-relaxed text-muted">
-              “Notification preview” off hai toh sirf “New notification” dikhega — Post ya Chat ka text nahi. Isse aapki Privacy lock screen par bhi safe rehti hai.
+              If “Notification preview” is off, only “New notification” will show — not the Post or Chat text. This keeps your Privacy safe on the lock screen too.
             </p>
           </div>
         </div>
@@ -236,7 +236,7 @@ export function SanketPage() {
           onClick={() => navigate('/nijta')}
           className="tap inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 text-xs font-bold text-cream hover:bg-white/[0.08]"
         >
-          Privacy mein badlo
+          Change in Privacy
         </button>
       </section>
     </div>
@@ -261,7 +261,7 @@ function NotificationRow({ notification, onOpen }: { notification: AppNotificati
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-muted">{meta.label}</span>
-          {!notification.read && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-extrabold text-primary-soft">Naya</span>}
+          {!notification.read && <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[9px] font-extrabold text-primary-soft">New</span>}
           <span className="ml-auto text-[10px] font-medium text-muted/70">{timeAgo(notification.createdAt)}</span>
         </div>
         <p className={cn('mt-1.5 text-[13.5px] leading-snug', notification.read ? 'font-semibold text-cream/80' : 'font-extrabold text-cream')}>{notification.title}</p>

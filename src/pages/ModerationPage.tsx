@@ -65,7 +65,7 @@ const FILTERS: Array<{ id: ReportFilter; label: string }> = [
   { id: 'reviewing', label: 'Reviewing' },
   { id: 'resolved', label: 'Resolved' },
   { id: 'dismissed', label: 'Dismissed' },
-  { id: 'all', label: 'Sab' },
+  { id: 'all', label: 'All' },
 ];
 
 function SnapshotBlock({ report }: { report: ReportRecord }) {
@@ -78,17 +78,17 @@ function SnapshotBlock({ report }: { report: ReportRecord }) {
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-black/20 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Report ke waqt ka snapshot</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">Snapshot at the time of report</p>
         {missing && (
           <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[9.5px] font-bold text-muted">
-            Content ab nahi hai
+            Content is no longer available
           </span>
         )}
       </div>
 
       {missing ? (
         <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-          Report ke waqt content ka snapshot save nahi ho paya — ho sakta hai content pehle hi delete ho chuka ho.
+          Couldn't save a snapshot of the content at the time of report — the content may have already been deleted.
         </p>
       ) : (
         <div className="mt-2 space-y-2">
@@ -115,13 +115,13 @@ function SnapshotBlock({ report }: { report: ReportRecord }) {
           {snapshot.text ? (
             <p className="whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-cream/90">{snapshot.text}</p>
           ) : (
-            <p className="text-[11.5px] italic text-muted/70">Koi text nahi tha.</p>
+            <p className="text-[11.5px] italic text-muted/70">No text.</p>
           )}
           {snapshot.imageUrl && (
             <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-black/30">
               <img
                 src={snapshot.imageUrl}
-                alt="Reported media ka snapshot"
+                alt="Snapshot of reported media"
                 loading="lazy"
                 className="max-h-56 w-full object-contain"
               />
@@ -168,7 +168,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
     const result = await reviewReport(report.id, action, isClosed ? '' : note);
     setBusy(null);
     if (!result.ok) {
-      setError(result.error ?? 'Moderation action nahi hua. Dobara try karo.');
+      setError(result.error ?? 'Moderation action failed. Please try again.');
       return;
     }
     setConfirmRemove(false);
@@ -209,7 +209,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
 
       {report.note && (
         <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3">
-          <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted/70">Reporter ki detail</p>
+          <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted/70">Reporter details</p>
           <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-relaxed text-cream/90">{report.note}</p>
         </div>
       )}
@@ -245,7 +245,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
               rows={2}
               maxLength={500}
               disabled={Boolean(busy)}
-              placeholder="Kya dekha, kaunsa rule lagu hua, kya action liya..."
+              placeholder="What you saw, which rule was broken, what action you took..."
               className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-3.5 py-2.5 text-[12px] leading-relaxed text-cream placeholder:text-muted/45 focus:border-primary/50 disabled:opacity-60"
             />
           </label>
@@ -254,7 +254,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
         {!isClosed && !canRemove && (
           <p className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-sky-400/15 bg-sky-400/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-sky-100/90">
             <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-sky-300" />
-            <span>Profile ko is queue se delete nahi kiya ja sakta — resolve ya dismiss karo. Profile par alag action lene ke liye Supabase dashboard use karo.</span>
+            <span>A Profile can't be deleted from this queue — resolve or dismiss the report. Use the Supabase dashboard to take separate action on the Profile.</span>
           </p>
         )}
 
@@ -274,7 +274,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
                 className="tap inline-flex h-9 items-center gap-1.5 rounded-xl border border-sky-400/25 bg-sky-400/[0.08] px-3.5 text-[11.5px] font-bold text-sky-100 hover:bg-sky-400/[0.15] disabled:cursor-wait disabled:opacity-55"
               >
                 {busy === 'reviewing' ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />}
-                {busy === 'reviewing' ? 'Reviewing mein...' : 'Reviewing mein daalo'}
+                {busy === 'reviewing' ? 'Marking as reviewing...' : 'Mark as reviewing'}
               </button>
             )}
             <button
@@ -284,7 +284,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
               className="tap inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 text-[11.5px] font-bold text-emerald-100 hover:bg-emerald-400/[0.15] disabled:cursor-wait disabled:opacity-55"
             >
               {busy === 'resolve' ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
-              {busy === 'resolve' ? 'Resolve ho raha hai...' : 'Resolve karo'}
+              {busy === 'resolve' ? 'Resolving...' : 'Resolve'}
             </button>
             <button
               type="button"
@@ -293,7 +293,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
               className="tap inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.09] bg-white/[0.035] px-3.5 text-[11.5px] font-bold text-muted hover:bg-white/[0.07] hover:text-cream disabled:cursor-wait disabled:opacity-55"
             >
               {busy === 'dismiss' ? <Loader2 className="size-3.5 animate-spin" /> : <XCircle className="size-3.5" />}
-              {busy === 'dismiss' ? 'Dismiss ho raha hai...' : 'Dismiss karo'}
+              {busy === 'dismiss' ? 'Dismissing...' : 'Dismiss'}
             </button>
             {canRemove && !confirmRemove && (
               <button
@@ -302,7 +302,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
                 disabled={Boolean(busy)}
                 className="tap inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/[0.08] px-3.5 text-[11.5px] font-bold text-rose-200 hover:bg-rose-500/[0.16] disabled:cursor-wait disabled:opacity-55"
               >
-                <Trash2 className="size-3.5" /> Content remove karo
+                <Trash2 className="size-3.5" /> Remove content
               </button>
             )}
           </div>
@@ -312,10 +312,10 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
           <div className="mt-3 rounded-2xl border border-rose-400/25 bg-rose-500/[0.08] p-3.5">
             <p className="flex items-start gap-2 text-[11.5px] font-extrabold text-rose-100">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-rose-300" />
-              Pakka {targetLabel.toLowerCase()} remove karna hai?
+              Are you sure you want to remove this {targetLabel.toLowerCase()}?
             </p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-rose-100/80">
-              Ye content hamesha ke liye delete ho jayega aur isi content ki baaki open reports bhi resolve mark ho jayengi. Ye wapas nahi aayega.
+              This content will be permanently deleted, and other open reports on it will also be marked as resolved. This can't be undone.
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <button
@@ -325,7 +325,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
                 className="tap inline-flex h-9 items-center gap-1.5 rounded-xl bg-rose-500 px-3.5 text-[11.5px] font-extrabold text-white hover:bg-rose-400 disabled:cursor-wait disabled:opacity-60"
               >
                 {busy === 'remove' ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-                {busy === 'remove' ? 'Remove ho raha hai...' : 'Haan, remove karo'}
+                {busy === 'remove' ? 'Removing...' : 'Yes, remove'}
               </button>
               <button
                 type="button"
@@ -348,7 +348,7 @@ function ReportCard({ report, reporterName, reporterHandle }: ReportCardProps) {
               className="tap inline-flex h-9 items-center gap-1.5 rounded-xl border border-sky-400/25 bg-sky-400/[0.08] px-3.5 text-[11.5px] font-bold text-sky-100 hover:bg-sky-400/[0.15] disabled:cursor-wait disabled:opacity-55"
             >
               {busy === 'reviewing' ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />}
-              {busy === 'reviewing' ? 'Wapas la rahe hain...' : 'Wapas reviewing mein daalo'}
+              {busy === 'reviewing' ? 'Moving back...' : 'Move back to reviewing'}
             </button>
           </div>
         )}
@@ -381,17 +381,17 @@ export function ModerationPage() {
             <LockKeyhole className="size-6" />
           </span>
           <h1 className="mt-4 font-display text-xl font-extrabold tracking-tight text-cream sm:text-2xl">
-            Ye queue sirf moderators ke liye hai
+            This queue is for moderators only
           </h1>
           <p className="mx-auto mt-2 max-w-sm text-[12.5px] leading-relaxed text-muted">
-            Aapke Account ke paas moderation permission nahi hai. Agar aap moderator ho, toh Supabase mein apne Profile par{' '}
-            <span className="font-bold text-cream">is_moderator = true</span> set karwao aur dobara login karo.
+            Your Account doesn't have moderation permission. If you are a moderator, get{' '}
+            <span className="font-bold text-cream">is_moderator = true</span> set on your Profile in Supabase and log in again.
           </p>
           <Link
             to="/"
             className="tap mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-xs font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110"
           >
-            <ArrowLeft className="size-4" /> Home par wapas jao
+            <ArrowLeft className="size-4" /> Back to Home
           </Link>
         </section>
       </div>
@@ -413,14 +413,14 @@ export function ModerationPage() {
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-amber-200">
-                <ShieldAlert className="size-3" /> Moderation · Sirf moderators
+                <ShieldAlert className="size-3" /> Moderation · Moderators only
               </span>
             </div>
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
               Report review <span className="text-gradient">queue.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              User reports yahan aati hain. Har report ke saath report ke waqt ka snapshot dikhta hai, isliye author baad mein edit ya delete kare toh bhi review ho sakta hai. Anonymous threads aur replies ki asli pehchaan moderator ko bhi nahi dikhti.
+              User reports arrive here. Each report shows a snapshot from the time it was submitted, so it can still be reviewed even if the author edits or deletes the content later. The real identity of Anonymous threads and replies isn't visible to moderators either.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -436,10 +436,10 @@ export function ModerationPage() {
         <div className="relative mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {(
             [
-              ['Open', openCount, 'Abhi dekhne hain', 'text-amber-200', 'bg-amber-400/15 text-amber-300'],
-              ['Reviewing', reviewingCount, 'Check chal raha hai', 'text-sky-200', 'bg-sky-400/15 text-sky-300'],
-              ['Resolved', resolvedCount, 'Action ho gaya', 'text-emerald-200', 'bg-emerald-400/15 text-emerald-300'],
-              ['Dismissed', dismissedCount, 'Rule nahi tuta', 'text-cream', 'bg-white/[0.07] text-muted'],
+              ['Open', openCount, 'Needs attention', 'text-amber-200', 'bg-amber-400/15 text-amber-300'],
+              ['Reviewing', reviewingCount, 'Under review', 'text-sky-200', 'bg-sky-400/15 text-sky-300'],
+              ['Resolved', resolvedCount, 'Action taken', 'text-emerald-200', 'bg-emerald-400/15 text-emerald-300'],
+              ['Dismissed', dismissedCount, 'No rule broken', 'text-cream', 'bg-white/[0.07] text-muted'],
             ] as const
           ).map(([label, value, hint, tone, iconTone]) => (
             <div key={label} className="rounded-2xl border border-white/[0.06] bg-black/20 p-3.5">
@@ -490,11 +490,11 @@ export function ModerationPage() {
       {visibleReports.length === 0 ? (
         <EmptyState
           icon={<ShieldAlert className="size-6" />}
-          title={filter === 'open' ? 'Koi open report nahi hai 🎉' : 'Is filter mein koi report nahi hai'}
+          title={filter === 'open' ? 'No open reports 🎉' : 'No reports in this filter'}
           text={
             filter === 'open'
-              ? 'Abhi review karne ke liye koi nayi report pending nahi hai. Nayi report aate hi yahan dikhegi aur queue realtime mein update hogi.'
-              : 'Doosra filter chuno ya “Sab” par click karke saari reports dekho.'
+              ? 'There are no new reports pending review. New reports will show up here as soon as they arrive, and the queue updates in real time.'
+              : 'Choose another filter or click “All” to see all reports.'
           }
           action={
             filter !== 'all' ? (
@@ -503,7 +503,7 @@ export function ModerationPage() {
                 onClick={() => setFilter('all')}
                 className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
               >
-                Saari reports dekho
+                See all reports
               </button>
             ) : undefined
           }

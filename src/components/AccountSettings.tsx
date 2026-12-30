@@ -42,7 +42,7 @@ export function AccountSettings() {
     const result = await changeEmail(currentPassword, newEmail);
     setBusy(false);
     if (!result.ok) {
-      setError(result.error ?? 'Email change nahi hua. Dobara try karo.');
+      setError(result.error ?? 'Could not change email. Please try again.');
       return;
     }
     setCurrentPassword('');
@@ -54,11 +54,11 @@ export function AccountSettings() {
     event.preventDefault();
     if (busy) return;
     if (newPassword.length < MIN_PASSWORD) {
-      setError(`Naya password kam se kam ${MIN_PASSWORD} characters ka rakho.`);
+      setError(`New password must be at least ${MIN_PASSWORD} characters long.`);
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Naya password aur confirm password match nahi kar rahe.');
+      setError('New password and confirm password do not match.');
       return;
     }
     setBusy(true);
@@ -66,7 +66,7 @@ export function AccountSettings() {
     const result = await changePassword(currentForPassword, newPassword);
     setBusy(false);
     if (!result.ok) {
-      setError(result.error ?? 'Password change nahi hua. Dobara try karo.');
+      setError(result.error ?? 'Could not change password. Please try again.');
       return;
     }
     setCurrentForPassword('');
@@ -84,7 +84,7 @@ export function AccountSettings() {
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-base font-extrabold text-cream">Account &amp; Login</h3>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-            Aapka Account email aur password. Email badalne par naye address par confirm link jaata hai; password badalne ke liye current password maangta hai.
+            Your Account email and password. Changing your email sends a confirmation link to the new address; changing your password asks for your current password.
           </p>
         </div>
       </div>
@@ -92,7 +92,7 @@ export function AccountSettings() {
       <div className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted/75">Account email</span>
-          <span className="min-w-0 break-all text-[13px] font-extrabold text-cream">{state.account.email || 'Email add nahi hai'}</span>
+          <span className="min-w-0 break-all text-[13px] font-extrabold text-cream">{state.account.email || 'No email added'}</span>
           <span className="ml-auto rounded-full bg-white/[0.05] px-2.5 py-0.5 text-[10px] font-semibold text-muted">
             Joined {timeAgo(state.account.joinedAt)}
           </span>
@@ -106,8 +106,8 @@ export function AccountSettings() {
         <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-3.5 text-[11.5px] leading-relaxed text-amber-100">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-200" />
           <p>
-            Abhi aap Demo mode mein ho — ye data sirf is browser mein hai, isliye email/password change yahan nahi hota. Real Account (Supabase) login karo toh
-            yahin se email aur password badal sakte ho.
+            You are in Demo mode right now — this data is only in this browser, so email/password cannot be changed here. Log in to a real Account (Supabase) to
+            change your email and password from here.
           </p>
         </div>
       )}
@@ -126,7 +126,7 @@ export function AccountSettings() {
                   : 'border-white/[0.08] bg-white/[0.035] text-muted hover:text-cream',
               )}
             >
-              <Mail className="size-4" /> Email badlo
+              <Mail className="size-4" /> Change email
             </button>
             <button
               type="button"
@@ -139,14 +139,14 @@ export function AccountSettings() {
                   : 'border-white/[0.08] bg-white/[0.035] text-muted hover:text-cream',
               )}
             >
-              <KeyRound className="size-4" /> Password badlo
+              <KeyRound className="size-4" /> Change password
             </button>
           </div>
 
           {panel === 'email' && (
             <form onSubmit={(event) => void submitEmail(event)} className="mt-3 space-y-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3.5">
               <label className="block">
-                <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Naya email</span>
+                <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">New email</span>
                 <input
                   value={newEmail}
                   onChange={(event) => {
@@ -155,12 +155,12 @@ export function AccountSettings() {
                   }}
                   type="email"
                   autoComplete="email"
-                  placeholder="naya.email@example.com"
+                  placeholder="new.email@example.com"
                   className="h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-cream placeholder:text-muted/55 focus:border-primary/50"
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Current password (confirm ke liye)</span>
+                <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Current password (to confirm)</span>
                 <input
                   value={currentPassword}
                   onChange={(event) => {
@@ -184,7 +184,7 @@ export function AccountSettings() {
                   disabled={busy}
                   className="tap inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-[12px] font-extrabold text-white hover:bg-primary-strong disabled:cursor-wait disabled:opacity-60"
                 >
-                  <Check className="size-3.5" /> {busy ? 'Bhej raha hai...' : 'Confirm link bhejo'}
+                  <Check className="size-3.5" /> {busy ? 'Sending...' : 'Send confirmation link'}
                 </button>
                 <button
                   type="button"
@@ -219,7 +219,7 @@ export function AccountSettings() {
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Naya password</span>
+                  <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">New password</span>
                   <input
                     value={newPassword}
                     onChange={(event) => {
@@ -233,7 +233,7 @@ export function AccountSettings() {
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Naya password dobara</span>
+                  <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Confirm new password</span>
                   <input
                     value={confirmPassword}
                     onChange={(event) => {
@@ -242,7 +242,7 @@ export function AccountSettings() {
                     }}
                     type="password"
                     autoComplete="new-password"
-                    placeholder="Wahi password dobara"
+                    placeholder="Re-enter the same password"
                     className="h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-cream placeholder:text-muted/55 focus:border-primary/50"
                   />
                 </label>
@@ -258,7 +258,7 @@ export function AccountSettings() {
                   disabled={busy}
                   className="tap inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-[12px] font-extrabold text-white hover:bg-primary-strong disabled:cursor-wait disabled:opacity-60"
                 >
-                  <KeyRound className="size-3.5" /> {busy ? 'Save ho raha hai...' : 'Password badlo'}
+                  <KeyRound className="size-3.5" /> {busy ? 'Saving...' : 'Change password'}
                 </button>
                 <button
                   type="button"

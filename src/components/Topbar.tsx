@@ -8,31 +8,31 @@ import { cn } from '../lib/utils';
 
 function getPageMeta(pathname: string, modeName?: string, modeKind?: string) {
   if (pathname === '/') {
-    if (modeKind === 'secret') return { title: 'Secret', subtitle: 'Anonymous discussions — bina naam ke, secret mode mein' };
+    if (modeKind === 'secret') return { title: 'Secret', subtitle: 'Anonymous discussions — no name, in Secret mode' };
     return {
       title: 'Home',
       subtitle: modeName
-        ? `${modeName} mode ka feed — ${
+        ? `Feed for ${modeName} mode — ${
             modeKind === 'friends'
-              ? 'aapke logon ke Posts aur Stories'
+              ? 'Posts and Stories from your people'
               : modeKind === 'creator'
-                ? 'public creator content aur discovery'
-                : 'is pehchaan ke apne log, apna feed aur apni preferences'
+                ? 'public creator content and discovery'
+                : 'your people, feed and preferences for this identity'
           }`
-        : 'Aapke logon ke Posts aur Stories, ek hi jagah',
+        : 'Posts and Stories from your people, all in one place',
     };
   }
-  if (pathname.startsWith('/khoj')) return { title: 'Discover', subtitle: modeName ? `${modeName} mode ki identity se search — alag preferences, alag results` : 'New Profiles, Interests aur Posts dhoondo' };
-  if (pathname.startsWith('/sanket')) return { title: 'Notifications', subtitle: modeName ? `Sirf ${modeName} mode ki notifications — doosre modes ki private info hidden` : 'Likes, Comments, Followers aur Privacy ke updates' };
-  if (pathname.startsWith('/baat')) return { title: 'Chat', subtitle: modeName ? `${modeName} mode ki identity se private chats — doosre modes ki chats yahan nahi` : 'Private messages — sirf aapke aur unke beech' };
-  if (pathname.startsWith('/circle/')) return { title: 'Circles', subtitle: 'Circle ke Posts, Chat aur members' };
-  if (pathname.startsWith('/circle')) return { title: 'Circles', subtitle: 'Sirf apne logon ke liye private groups — Friends mode' };
-  if (pathname.startsWith('/gumnaam/')) return { title: 'Anonymous', subtitle: 'Ek thread, ek naya Anonymous Name — Secret mode' };
-  if (pathname.startsWith('/gumnaam')) return { title: 'Anonymous', subtitle: 'Bina naam ke discussions — sirf Secret mode mein' };
-  if (pathname.startsWith('/nijta')) return { title: 'Privacy', subtitle: 'Aapka data, aapki marzi — har mode ki apni privacy' };
-  if (pathname.startsWith('/moderation')) return { title: 'Moderation', subtitle: 'Report review queue — sirf moderators ke liye' };
-  if (pathname.startsWith('/roop')) return { title: 'Profile', subtitle: 'Har mode ki apni Profile — bio, privacy aur settings' };
-  return { title: 'NOVA', subtitle: 'Apni marzi se social' };
+  if (pathname.startsWith('/khoj')) return { title: 'Discover', subtitle: modeName ? `Search as your ${modeName} mode identity — separate preferences, separate results` : 'Find new Profiles, Interests and Posts' };
+  if (pathname.startsWith('/sanket')) return { title: 'Notifications', subtitle: modeName ? `Only ${modeName} mode notifications — other modes' private info stays hidden` : 'Updates for Likes, Comments, Followers and Privacy' };
+  if (pathname.startsWith('/baat')) return { title: 'Chat', subtitle: modeName ? `Private chats as your ${modeName} mode identity — other modes' chats are not here` : 'Private messages — just between you and them' };
+  if (pathname.startsWith('/circle/')) return { title: 'Circles', subtitle: 'Circle posts, Chat and members' };
+  if (pathname.startsWith('/circle')) return { title: 'Circles', subtitle: 'Private groups just for your people — Friends mode' };
+  if (pathname.startsWith('/gumnaam/')) return { title: 'Anonymous', subtitle: 'One thread, one new Anonymous Name — Secret mode' };
+  if (pathname.startsWith('/gumnaam')) return { title: 'Anonymous', subtitle: 'Discussions without a name — only in Secret mode' };
+  if (pathname.startsWith('/nijta')) return { title: 'Privacy', subtitle: 'Your data, your choice — each mode has its own privacy' };
+  if (pathname.startsWith('/moderation')) return { title: 'Moderation', subtitle: 'Report review queue — for moderators only' };
+  if (pathname.startsWith('/roop')) return { title: 'Profile', subtitle: 'Each mode has its own Profile — bio, privacy and settings' };
+  return { title: 'NOVA', subtitle: 'Social, on your own terms' };
 }
 
 export function Topbar() {
@@ -73,7 +73,7 @@ export function Topbar() {
             type="button"
             onClick={openGlossary}
             aria-label="Open feature guide"
-            title="Feature Guide — NOVA features, simple matlab"
+            title="Feature Guide — NOVA features, in simple words"
             className="tap hidden h-10 items-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-3 text-xs font-semibold text-muted hover:border-primary/35 hover:text-cream sm:inline-flex"
           >
             <BookOpen className="size-4" />

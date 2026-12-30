@@ -29,4 +29,4 @@
 
 - One Profile per Account: `layers` state array holds one own entry (internal `layers` naming kept intentionally).
 - `C:\Users\Omkar\OneDrive\Documents\GitHub\Nova` is another clone of the same GitHub repo; push updates from here, and pull there if needed.
-- Local demo mode ("Demo dekho") uses browser localStorage only; real signup/login writes to Supabase.
+- Local demo mode ("See Demo") uses browser localStorage only; real signup/login writes to Supabase.

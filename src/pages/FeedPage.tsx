@@ -24,17 +24,17 @@ import { cn, formatCount, timeAgo } from '../lib/utils';
 type FeedTab = 'aapke' | 'sathi';
 
 const MODE_CREATE_PROMPT: Record<string, string> = {
-  friends: 'Kya chal raha hai',
-  creator: 'Aaj kya bana rahe ho',
-  custom: 'Kya chal raha hai',
-  secret: 'Anonymous mein kya poochhna hai',
+  friends: 'What is happening',
+  creator: 'What are you making today',
+  custom: 'What is happening',
+  secret: 'What do you want to ask anonymously',
 };
 
 const MODE_LABELS: Record<string, { foryou: string; following: string; hint: string }> = {
-  friends: { foryou: 'Aapke Liye', following: 'Following', hint: 'Friends aur close-circle moments' },
-  creator: { foryou: 'Discover', following: 'Following', hint: 'Public content, projects aur nayi inspiration' },
-  custom: { foryou: 'Aapke Liye', following: 'Following', hint: 'Is mode ke log aur content' },
-  secret: { foryou: 'Anonymous', following: 'Following', hint: 'Bina naam ke discussions' },
+  friends: { foryou: 'For You', following: 'Following', hint: 'Friends and close-circle moments' },
+  creator: { foryou: 'Discover', following: 'Following', hint: 'Public content, projects and fresh inspiration' },
+  custom: { foryou: 'For You', following: 'Following', hint: 'People and content from this mode' },
+  secret: { foryou: 'Anonymous', following: 'Following', hint: 'Discussions without a name' },
 };
 
 export function FeedPage() {
@@ -119,7 +119,7 @@ export function FeedPage() {
 
   const tabs: Array<{ id: FeedTab; label: string; hint: string; icon: typeof Sparkles }> = [
     { id: 'aapke', label: copy.foryou, hint: copy.hint, icon: Sparkles },
-    { id: 'sathi', label: copy.following, hint: 'Aapne jinhe follow kiya', icon: UserCheck },
+    { id: 'sathi', label: copy.following, hint: 'People you follow', icon: UserCheck },
   ];
 
   const switchSort = (next: 'foryou' | 'latest') => {
@@ -148,8 +148,8 @@ export function FeedPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-[12px] leading-relaxed text-muted">
-                    Yahan koi naam nahi dikhta. Is mode mein sirf Anonymous discussions hoti hain — har thread par aapka apna
-                    naya alias hota hai, jo doosre threads se juda nahi hota.
+                    No names are shown here. This mode only has Anonymous discussions — every thread gets its own new
+                    alias for you, not linked to other threads.
                   </p>
                 </div>
               </div>
@@ -159,19 +159,19 @@ export function FeedPage() {
                   onClick={() => navigate('/gumnaam')}
                   className="tap inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg hover:brightness-110"
                 >
-                  <Plus className="size-4" /> Naya Anonymous thread
+                  <Plus className="size-4" /> New Anonymous thread
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/gumnaam')}
                   className="tap inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-xs font-bold text-cream hover:bg-white/[0.06]"
                 >
-                  <EyeOff className="size-4" /> Anonymous kholo
+                  <EyeOff className="size-4" /> Open Anonymous
                 </button>
               </div>
               <div className="relative mt-3.5 flex items-start gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-muted">
                 <LockKeyhole className="mt-0.5 size-3.5 shrink-0 text-slate-300" />
-                Secret mode mein named Post, Story, Like ya Chat nahi hoti. Doosre modes ki identity yahan kabhi expose nahi hoti.
+                Secret mode has no named Posts, Stories, Likes or Chat. Other modes' identities are never exposed here.
               </div>
             </div>
           </section>
@@ -180,7 +180,7 @@ export function FeedPage() {
             <div className="flex items-center justify-between px-1">
               <div>
                 <h3 className="font-display text-sm font-bold text-cream">Anonymous discussions</h3>
-                <p className="text-[10.5px] text-muted">Puche hue sawaal, chhupi hui baatein — sab bina naam ke</p>
+                <p className="text-[10.5px] text-muted">Asked questions, hidden talks — all without a name</p>
               </div>
               <span className="rounded-full bg-white/[0.05] px-2.5 py-1 text-[10px] font-bold text-muted">
                 {state.threads.length} threads
@@ -189,15 +189,15 @@ export function FeedPage() {
             {allThreads.length === 0 ? (
               <EmptyState
                 icon={<EyeOff className="size-6" />}
-                title="Abhi koi Anonymous discussion nahi"
-                text="Secret mode mein pehla sawaal aap poochh sakte ho — koi naam nahi, sirf ek naya alias."
+                title="No Anonymous discussions yet"
+                text="You can ask the first question in Secret mode — no name, just a new alias."
                 action={
                   <button
                     type="button"
                     onClick={() => navigate('/gumnaam')}
                     className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
                   >
-                    Anonymous kholo <ArrowRight className="size-3.5" />
+                    Open Anonymous <ArrowRight className="size-3.5" />
                   </button>
                 }
               />
@@ -226,7 +226,7 @@ export function FeedPage() {
                       <span>▲ {formatCount(thread.upvotes)} support</span>
                       <span>💬 {thread.replies.length} replies</span>
                       <span className="ml-auto inline-flex items-center gap-1 font-bold text-primary-soft">
-                        Thread kholo <ArrowRight className="size-3" />
+                        Open thread <ArrowRight className="size-3" />
                       </span>
                     </div>
                   </button>
@@ -239,11 +239,11 @@ export function FeedPage() {
         <aside className="hidden space-y-4 xl:block">
           <div className="sticky top-[84px] space-y-4">
             <section className="surface-card rounded-[24px] p-4">
-              <h3 className="font-display text-sm font-bold text-cream">Secret mode ke rules</h3>
+              <h3 className="font-display text-sm font-bold text-cream">Secret mode rules</h3>
               <ul className="mt-3 space-y-2.5 text-[11.5px] leading-relaxed text-muted">
-                <li className="flex gap-2"><span className="text-slate-300">🎭</span> Har thread ka apna naya alias — aapke threads aapas mein linked nahi dikhte.</li>
-                <li className="flex gap-2"><span className="text-slate-300">🚫</span> Yahan named Post, Story ya Chat nahi hoti — wo Friends ya Creator mode ki cheez hai.</li>
-                <li className="flex gap-2"><span className="text-slate-300">🛡️</span> Aapki doosri modes ki identity kisi ko dikhti nahi — NOVA ye relationship expose nahi karta.</li>
+                <li className="flex gap-2"><span className="text-slate-300">🎭</span> Every thread gets its own new alias — your threads are not shown as linked to each other.</li>
+                <li className="flex gap-2"><span className="text-slate-300">🚫</span> There are no named Posts, Stories or Chat here — that belongs to Friends or Creator mode.</li>
+                <li className="flex gap-2"><span className="text-slate-300">🛡️</span> Your identities in other modes are not shown to anyone — NOVA does not expose that connection.</li>
               </ul>
             </section>
             <section className="surface-card rounded-[24px] p-4">
@@ -292,11 +292,11 @@ export function FeedPage() {
               className="tap h-11 min-w-0 flex-1 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 text-left text-sm text-muted transition hover:border-primary/35 hover:bg-white/[0.055] hover:text-cream"
             >
               {MODE_CREATE_PROMPT[modeKind] ?? MODE_CREATE_PROMPT.friends}, {activeLayer.name.split(' ')[0] || firstName}?{' '}
-              <span className="text-muted/65">{modeKind === 'creator' ? 'Naya project ya creation...' : 'Post ya Story banao...'}</span>
+              <span className="text-muted/65">{modeKind === 'creator' ? 'New project or creation...' : 'Create a Post or Story...'}</span>
             </button>
           </div>
           <div className="no-scrollbar mt-3.5 flex gap-2 overflow-x-auto">
-            <QuickAction icon={<ImagePlus className="size-4 text-pink-300" />} label="Tasveer / Video" onClick={() => openComposer({ mode: 'post' })} />
+            <QuickAction icon={<ImagePlus className="size-4 text-pink-300" />} label="Photo / Video" onClick={() => openComposer({ mode: 'post' })} />
             <QuickAction icon={<Sparkles className="size-4 text-amber-300" />} label="Story" onClick={() => openComposer({ mode: 'story' })} />
             {modeKind === 'friends' && (
               <QuickAction icon={<LockKeyhole className="size-4 text-primary-soft" />} label="Circles" onClick={() => openComposer({ mode: 'post', audience: 'circle' })} />
@@ -315,14 +315,14 @@ export function FeedPage() {
               {activeLayer.privacy === 'niji' ? 'Private Profile' : 'Public Profile'}
             </span>
             <button type="button" onClick={() => navigate('/roop')} className="ml-auto font-bold text-primary-soft hover:text-cream">
-              Profile dekho
+              View Profile
             </button>
           </div>
           <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-muted/70">
-            {modeKind === 'friends' && 'Friends mode: sirf aapke approved friends, close-circle moments aur private stories.'}
-            {modeKind === 'creator' && 'Creator mode: public creator profile, photos, videos, projects aur nayi discovery.'}
-            {modeKind === 'custom' && `${activeModeName} mode: is pehchaan ke apne log, apna feed aur apni preferences.`}
-            {' '}Doosre modes ki identity yahan nahi dikhti.
+            {modeKind === 'friends' && 'Friends mode: only your approved friends, close-circle moments and private stories.'}
+            {modeKind === 'creator' && 'Creator mode: public creator profile, photos, videos, projects and new discovery.'}
+            {modeKind === 'custom' && `${activeModeName} mode: your people, feed and preferences for this identity.`}
+            {' '}Other modes' identities are not shown here.
           </p>
         </section>
 
@@ -374,15 +374,15 @@ export function FeedPage() {
             icon={<Sparkles className="size-6" />}
             title={
               tab === 'sathi'
-                ? `${activeModeName} mode mein abhi koi following nahi`
-                : `${activeModeName} mode ka feed abhi khaali hai`
+                ? `You are not following anyone in ${activeModeName} mode yet`
+                : `The ${activeModeName} mode feed is empty right now`
             }
             text={
               tab === 'sathi'
-                ? 'Discover mein jaake is mode ke naye Profiles dhoondo aur Follow dabao — ya khud pehla Post likho.'
+                ? 'Go to Discover to find new Profiles in this mode and tap Follow — or write the first Post yourself.'
                 : modeKind === 'creator'
-                  ? 'Pehli public creation publish karo ya Discover mein naye creators dhoondo.'
-                  : 'Pehla Post aapka ho sakta hai — photo, video ya sirf ek line.'
+                  ? 'Publish your first public creation or find new creators in Discover.'
+                  : 'The first Post can be yours — a photo, a video or just one line.'
             }
             action={
               <button
@@ -390,7 +390,7 @@ export function FeedPage() {
                 onClick={() => (tab === 'aapke' ? openComposer() : navigate('/khoj'))}
                 className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
               >
-                {tab === 'aapke' ? 'Naya Post banao' : 'Open Discover'} <ArrowRight className="size-3.5" />
+                {tab === 'aapke' ? 'Create a new Post' : 'Open Discover'} <ArrowRight className="size-3.5" />
               </button>
             }
           />
@@ -403,9 +403,9 @@ export function FeedPage() {
               <span className="grid size-9 place-items-center rounded-full bg-white/[0.04] text-muted">
                 <RefreshCw className="size-4" />
               </span>
-              <p className="text-xs font-semibold text-muted">Is mode ka sab dekh liya. Aur explore karna hai?</p>
+              <p className="text-xs font-semibold text-muted">You have seen everything in this mode. Want to explore more?</p>
               <button type="button" onClick={() => navigate('/khoj')} className="text-xs font-bold text-primary-soft hover:text-cream">
-                Discover mein aur dhoondo →
+                Find more in Discover →
               </button>
             </div>
           </div>
@@ -421,7 +421,7 @@ export function FeedPage() {
               </span>
               <div className="min-w-0">
                 <h3 className="font-display text-sm font-bold leading-tight text-cream">{activeModeName} mode</h3>
-                <p className="text-[10px] text-muted">Abhi active · {activeLayer.handle}</p>
+                <p className="text-[10px] text-muted">Active now · {activeLayer.handle}</p>
               </div>
             </div>
             <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">{activeMode?.description || kindMeta.blurb}</p>
@@ -430,7 +430,7 @@ export function FeedPage() {
               onClick={() => navigate('/roop')}
               className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary-soft hover:text-cream"
             >
-              Is mode ki Profile dekho <ArrowRight className="size-3" />
+              View this mode's Profile <ArrowRight className="size-3" />
             </button>
           </section>
 
@@ -439,7 +439,7 @@ export function FeedPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-display text-sm font-bold text-cream">Circles</h3>
-                  <p className="text-[10px] text-muted">Sirf apne log, bilkul private</p>
+                  <p className="text-[10px] text-muted">Just your people, completely private</p>
                 </div>
                 <button type="button" onClick={() => navigate('/circle')} className="text-[11px] font-bold text-primary-soft hover:text-cream">
                   View all
@@ -451,7 +451,7 @@ export function FeedPage() {
                   onClick={() => navigate('/circle')}
                   className="tap mt-3 flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-white/12 px-3 py-3 text-left text-xs text-muted hover:border-primary/35 hover:text-cream"
                 >
-                  <Plus className="size-4 text-primary-soft" /> Apna pehla Circle banao
+                  <Plus className="size-4 text-primary-soft" /> Create your first Circle
                 </button>
               ) : (
                 <div className="mt-3 space-y-1.5">
@@ -479,14 +479,14 @@ export function FeedPage() {
             <section className="surface-card rounded-[24px] p-4">
               <h3 className="font-display text-sm font-bold text-cream">Anonymous corner</h3>
               <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Kuch poochhna hai bina naam ke? Anonymous discussions sirf Secret mode mein hoti hain.
+                Want to ask something without a name? Anonymous discussions are only in Secret mode.
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/gumnaam')}
                 className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[11.5px] font-bold text-cream hover:bg-white/[0.06]"
               >
-                <EyeOff className="size-3.5 text-emerald-300" /> Secret mode kholo
+                <EyeOff className="size-3.5 text-emerald-300" /> Open Secret mode
               </button>
             </section>
           )}
@@ -494,12 +494,12 @@ export function FeedPage() {
           {discoveryEnabled && suggestions.length > 0 && (
             <section className="surface-card rounded-[24px] p-4">
               <h3 className="font-display text-sm font-bold text-cream">
-                {modeKind === 'creator' ? 'Naye creators' : 'Shayad aapko pasand aayein'}
+                {modeKind === 'creator' ? 'New creators' : 'You might like these'}
               </h3>
               <p className="mt-0.5 text-[10px] text-muted">
                 {modeKind === 'creator'
-                  ? 'Public creators, aapki interests ke hisaab se'
-                  : 'Public Profiles, aapki interests ke hisaab se'}
+                  ? 'Public creators, based on your interests'
+                  : 'Public Profiles, based on your interests'}
               </p>
               <div className="mt-3 space-y-2.5">
                 {suggestions.map((layer) => (
@@ -508,7 +508,7 @@ export function FeedPage() {
                       type="button"
                       onClick={() => navigate(`/roop/${layer.handle.replace('@', '')}`)}
                       className="tap shrink-0 rounded-full"
-                      aria-label={`${layer.name} ki profile`}
+                      aria-label={`${layer.name}'s profile`}
                     >
                       <Avatar name={layer.name} gradient={layer.avatarGradient} initials={layer.initials} size="sm" />
                     </button>
@@ -526,7 +526,7 @@ export function FeedPage() {
                     <button
                       type="button"
                       onClick={() => followLayer(layer.id)}
-                      aria-label={`${layer.name} ko follow karo`}
+                      aria-label={`Follow ${layer.name}`}
                       className="tap grid size-8 shrink-0 place-items-center rounded-full bg-primary/15 text-primary-soft hover:bg-primary hover:text-white"
                     >
                       <UserPlus className="size-3.5" />
@@ -539,9 +539,9 @@ export function FeedPage() {
 
           {!discoveryEnabled && (
             <section className="surface-card rounded-[24px] p-4">
-              <h3 className="font-display text-sm font-bold text-cream">Discovery off hai</h3>
+              <h3 className="font-display text-sm font-bold text-cream">Discovery is off</h3>
               <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Is mode ki preferences mein discovery band hai. Mode switcher → Manage Life Modes se kabhi bhi on kar sakte ho.
+                Discovery is turned off in this mode's preferences. You can turn it on anytime from Mode switcher → Manage Life Modes.
               </p>
             </section>
           )}

@@ -92,7 +92,7 @@ export function ModeSwitcher({ variant = 'topbar', className }: ModeSwitcherProp
         onClick={toggleOpen}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Active mode: ${modeName}. Mode switch karo`}
+        aria-label={`Active mode: ${modeName}. Switch mode`}
         className={cn(
           'tap group flex w-full items-center gap-2.5 rounded-2xl border bg-white/[0.03] px-2.5 py-2 text-left transition hover:bg-white/[0.06]',
           meta.border,
@@ -114,7 +114,7 @@ export function ModeSwitcher({ variant = 'topbar', className }: ModeSwitcherProp
         onClick={toggleOpen}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Active mode: ${modeName}. Mode switch karo`}
+        aria-label={`Active mode: ${modeName}. Switch mode`}
         className={cn(
           'tap inline-flex items-center gap-2 rounded-2xl border bg-white/[0.04] px-3 py-2 text-left transition hover:bg-white/[0.07]',
           meta.border,
@@ -136,8 +136,8 @@ export function ModeSwitcher({ variant = 'topbar', className }: ModeSwitcherProp
         onClick={toggleOpen}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Active mode: ${modeName}. Mode switch karo`}
-        title={`${modeKindLabel} mode — switch karne ke liye click karo`}
+        aria-label={`Active mode: ${modeName}. Switch mode`}
+        title={`${modeKindLabel} mode — click to switch`}
         className={cn(
           'tap inline-flex h-10 items-center gap-1.5 rounded-2xl border bg-white/[0.035] px-2 text-muted transition hover:text-cream sm:gap-2 sm:px-2.5',
           meta.border,
@@ -165,7 +165,7 @@ export function ModeSwitcher({ variant = 'topbar', className }: ModeSwitcherProp
             style={menuStyle}
             className="mode-pop thin-scrollbar rounded-2xl border border-white/[0.09] bg-[#141421]/98 p-1.5 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
           >
-          <p className="px-2.5 pb-1 pt-1.5 text-[9.5px] font-bold uppercase tracking-[0.18em] text-muted/65">Apna mode chuno</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-[9.5px] font-bold uppercase tracking-[0.18em] text-muted/65">Choose your mode</p>
           <div className="space-y-0.5">
             {selectable.map((mode) => {
               const isActive = mode.layerId === state.activeLayerId;
@@ -232,7 +232,7 @@ export function ModeSwitcher({ variant = 'topbar', className }: ModeSwitcherProp
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block">Manage Life Modes</span>
-                <span className="block text-[10px] font-medium text-muted/70">Naya banao, edit karo ya preferences badlo</span>
+                <span className="block text-[10px] font-medium text-muted/70">Create a new one, edit or change preferences</span>
               </span>
             </button>
           </div>

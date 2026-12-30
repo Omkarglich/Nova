@@ -64,8 +64,8 @@ export function RoopProfilePage() {
       <div className="mx-auto max-w-2xl">
         <EmptyState
           icon={<UsersRound className="size-6" />}
-          title="Ye Profile nahi mila"
-          text="Ho sakta hai handle badal gaya ho ya ye Profile ab exist nahi karta. Discover mein naye Profiles dhoondo."
+          title="Profile not found"
+          text="The handle may have changed, or this Profile no longer exists. Find new Profiles in Discover."
           action={
             <Link to="/khoj" className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong">
               Open Discover
@@ -93,11 +93,11 @@ export function RoopProfilePage() {
   const openBaat = async () => {
     if (blocked) return;
     if (isOwn) {
-      showToast('Apni hi Profile ko message nahi kar sakte — doosre mode ki Profile ho toh pehle wahi mode on karo.', 'info');
+      showToast("You can't message your own Profile — if it belongs to another mode, turn on that mode first.", 'info');
       return;
     }
     if (activeModeKind === 'secret') {
-      showToast('Secret mode mein named Chat nahi hoti — Anonymous discussion kholo ya doosra mode on karo.', 'info');
+      showToast('Named Chat is not available in Secret mode — open Anonymous discussions or turn on another mode.', 'info');
       navigate('/gumnaam');
       return;
     }
@@ -107,14 +107,14 @@ export function RoopProfilePage() {
 
   const reportProfile = () => {
     setMenuOpen(false);
-    openReport({ targetType: 'layer', targetId: layer.id, label: `${layer.name} (${layer.handle}) ka Profile` });
+    openReport({ targetType: 'layer', targetId: layer.id, label: `${layer.name} (${layer.handle}) Profile` });
   };
 
   const topRight = isOwn ? (
     <button
       type="button"
       onClick={() => navigate('/roop')}
-      aria-label="Profile settings kholo"
+      aria-label="Open Profile settings"
       title="Profile settings"
       className="tap grid size-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-muted hover:bg-white/[0.07] hover:text-cream"
     >
@@ -135,7 +135,7 @@ export function RoopProfilePage() {
         <>
           <button
             type="button"
-            aria-label="Menu band karo"
+            aria-label="Close menu"
             onClick={() => setMenuOpen(false)}
             className="fixed inset-0 z-40 cursor-default"
           />
@@ -143,18 +143,18 @@ export function RoopProfilePage() {
             <MenuAction
               icon={muted ? Volume2 : VolumeX}
               label={muted ? 'Unmute' : 'Mute'}
-              hint="Unhe pata nahi chalega"
+              hint="They won't know"
               onClick={() => {
                 muteLayer(layer.id);
                 setMenuOpen(false);
               }}
             />
-            <MenuAction icon={Flag} label="Report karo" onClick={reportProfile} />
+            <MenuAction icon={Flag} label="Report" onClick={reportProfile} />
             <div className="my-1 border-t border-white/[0.06]" />
             <MenuAction
               icon={ShieldAlert}
               label="Block"
-              hint="Block — content aur chat band"
+              hint="Block — hides content and chat"
               danger
               onClick={() => {
                 blockLayer(layer.id);
@@ -175,7 +175,7 @@ export function RoopProfilePage() {
         disabled={isOtherOwnMode}
         className="tap inline-flex h-10 min-w-[132px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 text-xs font-extrabold text-white shadow-[0_12px_30px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-5"
       >
-        <Pencil className="size-3.5" /> {isOtherOwnMode ? 'Pehle ye mode on karo' : 'Edit profile'}
+        <Pencil className="size-3.5" /> {isOtherOwnMode ? 'Turn on this mode first' : 'Edit profile'}
       </button>
       {!isOtherOwnMode && <ModeSwitcher variant="profile" className="flex-1 justify-center sm:flex-none" />}
     </>
@@ -220,9 +220,9 @@ export function RoopProfilePage() {
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-rose-500/15 text-rose-300">
           <ShieldAlert className="size-5" />
         </span>
-        <h3 className="mt-3 font-display text-lg font-extrabold text-cream">Aapne {layer.name} ko Block kiya hua hai</h3>
+        <h3 className="mt-3 font-display text-lg font-extrabold text-cream">You have blocked {layer.name}</h3>
         <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
-          Unka content, Posts aur Chats aapse chhupe hain. Unhe is baare mein koi notification nahi jaata.
+          Their content, Posts and Chats are hidden from you. They are not notified about this.
         </p>
         <button
           type="button"
@@ -241,9 +241,9 @@ export function RoopProfilePage() {
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-primary/15 text-primary-soft">
           <LockKeyhole className="size-5" />
         </span>
-        <h3 className="mt-3 font-display text-lg font-extrabold text-cream">Ye ek Private Profile hai</h3>
+        <h3 className="mt-3 font-display text-lg font-extrabold text-cream">This is a Private Profile</h3>
         <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
-          {layer.name} ke Posts sirf unke approved followers dekh sakte hain. Follow request bhejo — approve hone ke baad unke Posts yahan dikhne lagenge.
+          Only {layer.name}'s approved followers can see their Posts. Send a follow request — once approved, their Posts will show here.
         </p>
         <button
           type="button"
@@ -263,11 +263,11 @@ export function RoopProfilePage() {
       : (
           <ProfilePostsGrid
             posts={posts}
-            emptyTitle={isOwn ? 'Is Profile se abhi koi Post nahi' : 'Abhi koi public Post nahi'}
+            emptyTitle={isOwn ? 'No Posts from this Profile yet' : 'No public Posts yet'}
             emptyText={
               isOwn
-                ? 'Home kholo aur apne Profile se pehla Post ya Story share karo.'
-                : `${layer.name.split(' ')[0]} ne abhi tak koi public Post share nahi kiya. Baad mein dobara dekho.`
+                ? 'Open Home and share your first Post or Story from your Profile.'
+                : `${layer.name.split(' ')[0]} hasn't shared any public Post yet. Check again later.`
             }
             emptyAction={
               isOwn ? (
@@ -276,7 +276,7 @@ export function RoopProfilePage() {
                   onClick={() => navigate('/')}
                   className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
                 >
-                  Home kholo
+                  Open Home
                 </button>
               ) : undefined
             }
@@ -289,7 +289,7 @@ export function RoopProfilePage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-extrabold text-cream">Profile details</h3>
-            <p className="mt-0.5 text-xs text-muted">Is profile ki public identity.</p>
+            <p className="mt-0.5 text-xs text-muted">The public identity of this Profile.</p>
           </div>
           {isOwn && !isOtherOwnMode && (
             <button
@@ -303,7 +303,7 @@ export function RoopProfilePage() {
         </div>
 
         <dl className="mt-4 divide-y divide-white/[0.06]">
-          <DetailRow label="Naam">
+          <DetailRow label="Name">
             <span className="inline-flex items-center gap-2">
               <Avatar
                 name={layer.name}
@@ -319,18 +319,18 @@ export function RoopProfilePage() {
           </DetailRow>
           <DetailRow label="Bio">
             <span className="text-cream/85">
-              {layer.bio || <span className="text-muted">Abhi koi bio nahi.</span>}
+              {layer.bio || <span className="text-muted">No bio yet.</span>}
             </span>
           </DetailRow>
           <DetailRow label="Privacy">
             <span className="inline-flex items-center gap-1.5 font-semibold text-cream">
               {layer.privacy === 'niji' ? (
                 <>
-                  <LockKeyhole className="size-3.5 text-primary-soft" /> Private — sirf approved followers
+                  <LockKeyhole className="size-3.5 text-primary-soft" /> Private — approved followers only
                 </>
               ) : (
                 <>
-                  <Sparkles className="size-3.5 text-sky-300" /> Public — {layer.discoverable ? 'Discover mein dikhta hai' : 'Discover mein nahi dikhta'}
+                  <Sparkles className="size-3.5 text-sky-300" /> Public — {layer.discoverable ? 'Shows in Discover' : 'Not shown in Discover'}
                 </>
               )}
             </span>
@@ -348,7 +348,7 @@ export function RoopProfilePage() {
                   </Link>
                 ))
               ) : (
-                <span className="text-muted">Abhi koi interest nahi.</span>
+                <span className="text-muted">No interests yet.</span>
               )}
             </span>
           </DetailRow>
@@ -363,12 +363,12 @@ export function RoopProfilePage() {
                 <ShieldCheck className="size-4.5" />
               </span>
               <div>
-                <h3 className="font-display text-sm font-extrabold text-cream">{layerModeName} mode ki profile</h3>
-                <p className="text-[10.5px] text-muted">{ownLayerForView ? 'Abhi active mode' : 'Doosra mode'}</p>
+                <h3 className="font-display text-sm font-extrabold text-cream">{layerModeName} mode Profile</h3>
+                <p className="text-[10.5px] text-muted">{ownLayerForView ? 'Currently active mode' : 'Another mode'}</p>
               </div>
             </div>
             <p className="mt-3.5 text-[12px] leading-relaxed text-muted">
-              Naam, handle, bio, followers aur privacy sirf isi mode par lagte hain. Doosre modes ki identity alag rehti hai.
+              Name, handle, bio, followers and privacy apply only to this mode. Other modes keep their own identity.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
@@ -396,7 +396,7 @@ export function RoopProfilePage() {
               </span>
               <div>
                 <h3 className="font-display text-sm font-extrabold text-cream">Safety controls</h3>
-                <p className="text-[10.5px] text-muted">Aapke control mein hai</p>
+                <p className="text-[10.5px] text-muted">You are in control</p>
               </div>
             </div>
             <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
@@ -437,7 +437,7 @@ export function RoopProfilePage() {
               )}
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              Block karne par unka content aur Chat dono band ho jaate hain. Unhe is baare mein notification nahi jaata.
+              Blocking hides their content and Chat both. They are not notified about this.
             </p>
           </>
         )}
@@ -450,8 +450,8 @@ export function RoopProfilePage() {
       {isOtherOwnMode && (
         <section className="flex flex-col gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] px-4 py-3 text-[12px] leading-relaxed text-amber-100 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Ye aapki <span className="font-extrabold">{layerModeName}</span> mode ki Profile hai — abhi active mode{' '}
-            <span className="font-extrabold">{activeMode?.name ?? 'Friends'}</span> hai. Is identity se interact karne ke liye wahi mode on karo.
+            This is your <span className="font-extrabold">{layerModeName}</span> mode Profile — the active mode is currently{' '}
+            <span className="font-extrabold">{activeMode?.name ?? 'Friends'}</span>. Turn on that mode to interact with this identity.
           </p>
           <ModeSwitcher variant="profile" />
         </section>
@@ -466,7 +466,7 @@ export function RoopProfilePage() {
         postsCount={posts.length}
         isOwn={isOwn}
         backTo={isOwn ? '/roop' : '/khoj'}
-        backLabel={isOwn ? 'Mera profile' : 'Discover'}
+        backLabel={isOwn ? 'My Profile' : 'Discover'}
         topSubtitle={isOwn ? `${layerModeName} profile · Public view` : 'Profile'}
         topRight={topRight}
         actions={actions}

@@ -70,16 +70,16 @@ const VISIBILITY_TOGGLES: ToggleMeta[] = [
     key: 'showInKhoj',
     title: 'Show in Discover',
     hint: 'Public Profile discovery',
-    detail: 'On rakhne par aapki Public Profile Discover aur Interests suggestions mein dikhti hai. Off karo toh sirf profile link se milenge. Har Life Mode ki apni discovery preference hoti hai — Mode switcher → Manage Life Modes se set karo.',
+    detail: 'When it is on, your Public Profile appears in Discover and Interests suggestions. If you turn it off, people can only find you through your profile link. Each Life Mode has its own discovery preference — set it from Mode switcher → Manage Life Modes.',
     icon: <Search className="size-4" />,
     tone: 'bg-sky-400/15 text-sky-300',
     privateWhenOff: true,
   },
   {
     key: 'onlineStatus',
-    title: 'Online status dikhao',
+    title: 'Show online status',
     hint: 'Online status',
-    detail: 'Active hone par dusron ko green dot aur “Active Now” dikhta hai. Off karo toh aapki presence hidden rehti hai.',
+    detail: 'When you are active, others see a green dot and “Active Now”. If you turn it off, your presence stays hidden.',
     icon: <Eye className="size-4" />,
     tone: 'bg-emerald-400/15 text-emerald-300',
     privateWhenOff: true,
@@ -88,16 +88,16 @@ const VISIBILITY_TOGGLES: ToggleMeta[] = [
     key: 'storyReceipts',
     title: 'Story view receipts',
     hint: 'Story read receipts',
-    detail: 'Aapne kiski Story dekha, unhe pata chalta hai. Off karo toh aap chupchap kisi bhi Story ko dekh sakte ho.',
+    detail: 'People can tell when you have viewed their Story. If you turn it off, you can view any Story quietly.',
     icon: <Eye className="size-4" />,
     tone: 'bg-pink-400/15 text-pink-300',
     privateWhenOff: true,
   },
   {
     key: 'notificationPreview',
-    title: 'Notification mein preview',
+    title: 'Preview in notifications',
     hint: 'Lock screen privacy',
-    detail: 'Lock screen par message ya Post ka text dikhta hai. Off karo toh sirf “New notification” dikhega — content nahi.',
+    detail: 'Message or Post text appears on the lock screen. If you turn it off, only “New notification” will show — not the content.',
     icon: <Bell className="size-4" />,
     tone: 'bg-amber-400/15 text-amber-300',
     privateWhenOff: true,
@@ -109,7 +109,7 @@ const SMART_TOGGLES: ToggleMeta[] = [
     key: 'personalizedRecs',
     title: 'Interest-based suggestions',
     hint: 'Personalized recommendations',
-    detail: 'Aapki Interests aur pasand se Discover aur Home better banate hain. Off karo toh bhi aapko naye Profiles milenge, bas personalization band ho jayegi.',
+    detail: 'Your Interests and likes help make Discover and Home better for you. If you turn it off, you will still see new Profiles, but personalization will be off.',
     icon: <Sparkles className="size-4" />,
     tone: 'bg-primary/15 text-primary-soft',
     privateWhenOff: true,
@@ -117,8 +117,8 @@ const SMART_TOGGLES: ToggleMeta[] = [
   {
     key: 'contactSync',
     title: 'Contact sync',
-    hint: 'Phonebook se dhoondhna',
-    detail: 'Phonebook se logon ko dhoondhne mein madad karta hai. Default mein band — aur NOVA aapke contacts kabhi upload nahi karta.',
+    hint: 'Find people from your phonebook',
+    detail: 'Helps you find people from your phonebook. Off by default — and NOVA never uploads your contacts.',
     icon: <UsersRound className="size-4" />,
     tone: 'bg-fuchsia-400/15 text-fuchsia-300',
     privateWhenOff: true,
@@ -127,35 +127,35 @@ const SMART_TOGGLES: ToggleMeta[] = [
 
 const CONSENT_COPY: Record<string, { title: string; sub: string; icon: ReactNode; tone: string }> = {
   'Personalized recommendations': {
-    title: 'Aapke liye suggestions',
+    title: 'Suggestions for you',
     sub: 'Personalized recommendations',
     icon: <Sparkles className="size-4" />,
     tone: 'bg-primary/15 text-primary-soft',
   },
   'Product analytics': {
-    title: 'App improve karna',
+    title: 'Improve the app',
     sub: 'Anonymous product analytics',
     icon: <Database className="size-4" />,
     tone: 'bg-amber-400/15 text-amber-300',
   },
   'Contact sync': {
     title: 'Contact sync',
-    sub: 'Phonebook se dhoondhna',
+    sub: 'Find people from your phonebook',
     icon: <UsersRound className="size-4" />,
     tone: 'bg-fuchsia-400/15 text-fuchsia-300',
   },
 };
 
 const DM_POLICY_OPTIONS: Array<{ value: PrivacySettings['dmPolicy']; label: string; hint: string }> = [
-  { value: 'sab', label: 'All', hint: 'Koi bhi Message Request bhej sakta hai' },
-  { value: 'sathi', label: 'Sirf Followers', hint: 'Sirf aapke followers message kar sakte hain' },
-  { value: 'koi_nahi', label: 'Koi nahi', hint: 'Message Requests band' },
+  { value: 'sab', label: 'All', hint: 'Anyone can send a Message Request' },
+  { value: 'sathi', label: 'Followers only', hint: 'Only your followers can message you' },
+  { value: 'koi_nahi', label: 'No one', hint: 'Message Requests are off' },
 ];
 
 const COMMENT_POLICY_OPTIONS: Array<{ value: PrivacySettings['commentPolicy']; label: string; hint: string }> = [
-  { value: 'sab', label: 'All', hint: 'Koi bhi Comment likh sakta hai' },
-  { value: 'sathi', label: 'Sirf Followers', hint: 'Sirf Followers Comment likh sakte hain' },
-  { value: 'band', label: 'Band', hint: 'Nayi Comments band' },
+  { value: 'sab', label: 'All', hint: 'Anyone can write a Comment' },
+  { value: 'sathi', label: 'Followers only', hint: 'Only your followers can write Comments' },
+  { value: 'band', label: 'Off', hint: 'New Comments are off' },
 ];
 
 export function PrivacyPage() {
@@ -200,7 +200,7 @@ export function PrivacyPage() {
       key: 'readReceipts',
       title: 'Read receipts',
       hint: 'Message read receipts',
-      detail: 'Message padhne par samne wale ko “Seen” dikhta hai. Off karo toh sirf “Bhej diya” dikhega — dono taraf se.',
+      detail: 'When you read a message, the other person sees “Seen”. If you turn it off, only “Sent” shows for both of you.',
       icon: <Check className="size-4" />,
       tone: 'bg-sky-400/15 text-sky-300',
       privateWhenOff: true,
@@ -219,7 +219,7 @@ export function PrivacyPage() {
     const payload = {
       app: 'NOVA',
       exportedAt: new Date().toISOString(),
-      note: 'Ye aapka demo data hai jo aapke browser mein save hai.',
+      note: 'This is your demo data saved in your browser.',
       account: state.account,
       roop: state.layers.filter((layer) => layer.isOwn),
       kisse: state.posts.filter((post) => post.isOwn),
@@ -231,8 +231,8 @@ export function PrivacyPage() {
       sahmatiPatra: state.consents,
       devices: state.sessions,
     };
-    downloadJson(`nova-mera-data-${new Date().toISOString().slice(0, 10)}.json`, payload);
-    showToast('Aapka data JSON file mein download ho gaya. 📦', 'success');
+    downloadJson(`nova-my-data-${new Date().toISOString().slice(0, 10)}.json`, payload);
+    showToast('Your data has been downloaded as a JSON file. 📦', 'success');
   };
 
   const tabs: Array<{ id: PrivacyTab; label: string; hint: string; icon: ReactNode; count?: number }> = [
@@ -258,11 +258,11 @@ export function PrivacyPage() {
               <ShieldCheck className="size-3" /> Privacy Center · Privacy Controls
             </span>
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
-              Aapka data. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Aapke rules.</span>
+              Your data. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Your rules.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Yahan se control karo ki aapka data kaise use hota hai, kaun aapse message kar sakta hai, aur kya share hota hai. Har setting ka matlab simple bhasha mein likha hai —
-              aur har badlav turant lagta hai. Life Modes mein har pehchaan ki apni Profile, audience aur privacy hoti hai — ek mode ki private cheezein doosre mode mein expose nahi hoti.
+              Control how your data is used, who can message you, and what gets shared. Every setting is explained in simple words —
+              and every change applies right away. In Life Modes, each identity has its own Profile, audience and privacy — private things in one mode are never exposed in another mode.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
@@ -270,7 +270,7 @@ export function PrivacyPage() {
                 onClick={() => setTab('settings')}
                 className="tap inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs font-extrabold text-white shadow-[0_12px_30px_-14px_rgba(139,92,246,0.95)] hover:bg-primary-strong"
               >
-                <LockKeyhole className="size-4" /> Settings kholo
+                <LockKeyhole className="size-4" /> Open Settings
               </button>
               <button
                 type="button"
@@ -363,8 +363,8 @@ export function PrivacyPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-5">
             <SettingsGroup
-              title="Kisko dikhe"
-              hint="Visibility — aapki presence aur content kitna dikhega"
+              title="Who can see it"
+              hint="Visibility — how much of your presence and content is visible"
               icon={<Eye className="size-4.5" />}
               tone="bg-sky-400/15 text-sky-300"
             >
@@ -375,15 +375,15 @@ export function PrivacyPage() {
                   checked={state.privacy[item.key]}
                   onChange={(value) => {
                     updatePrivacy(item.key, value);
-                    showToast(`${item.title} ${value ? 'ON' : 'OFF'} ho gaya.`, 'info');
+                    showToast(`${item.title} turned ${value ? 'ON' : 'OFF'}.`, 'info');
                   }}
                 />
               ))}
             </SettingsGroup>
 
             <SettingsGroup
-              title="Messages aur Comments"
-              hint="Communication — kaun aapse baat kar sakta hai aur kaise"
+              title="Messages and Comments"
+              hint="Communication — who can talk to you and how"
               icon={<MessageCircle className="size-4.5" />}
               tone="bg-primary/15 text-primary-soft"
             >
@@ -392,14 +392,14 @@ export function PrivacyPage() {
                   key: 'readReceipts',
                   title: 'Read receipts',
                   hint: 'Message read receipts',
-                  detail: 'Message padhne par samne wale ko “Seen” dikhta hai. Off karo toh dono taraf sirf “Sent” dikhega.',
+                  detail: 'When you read a message, the other person sees “Seen”. If you turn it off, only “Sent” shows for both of you.',
                   icon: <Check className="size-4" />,
                   tone: 'bg-sky-400/15 text-sky-300',
                 }}
                 checked={state.privacy.readReceipts}
                 onChange={(value) => {
                   updatePrivacy('readReceipts', value);
-                  showToast(`Read receipts ${value ? 'ON' : 'OFF'} ho gaya.`, 'info');
+                  showToast(`Read receipts turned ${value ? 'ON' : 'OFF'}.`, 'info');
                 }}
               />
               <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5">
@@ -408,11 +408,11 @@ export function PrivacyPage() {
                     <MessageCircle className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-extrabold text-cream">Message Requests — kaun bhej sakta hai?</p>
+                    <p className="text-[13px] font-extrabold text-cream">Message Requests — who can send them?</p>
                     <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
                       {state.privacy.dmPolicy === 'koi_nahi'
-                        ? 'Message Requests poori tarah band hain. Sirf aapki existing chats chalte rahengi.'
-                        : 'Jinhe aap follow nahi karte, unka message pehle Message Request ban kar aata hai. Aapke followers seedha message kar sakte hain.'}
+                        ? 'Message Requests are completely off. Only your existing chats will keep working.'
+                        : 'Messages from people you do not follow arrive first as a Message Request. Your followers can message you directly.'}
                     </p>
                     <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
                       {DM_POLICY_OPTIONS.map((option) => (
@@ -437,11 +437,11 @@ export function PrivacyPage() {
                     <FileText className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-extrabold text-cream">Comments — kaun comment kar sakta hai?</p>
+                    <p className="text-[13px] font-extrabold text-cream">Comments — who can comment?</p>
                     <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
                       {state.privacy.commentPolicy === 'band'
-                        ? 'Nayi Comments band hain. Purani Comments waisi hi dikhengi.'
-                        : 'Comment policy har naye Post par lagti hai. Aap apne Posts par comments kabhi bhi band kar sakte ho.'}
+                        ? 'New Comments are off. Old Comments stay as they are.'
+                        : 'The comment policy applies to every new Post. You can turn off comments on your Posts at any time.'}
                     </p>
                     <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
                       {COMMENT_POLICY_OPTIONS.map((option) => (
@@ -464,7 +464,7 @@ export function PrivacyPage() {
 
             <SettingsGroup
               title="Smart features"
-              hint="Personalization aur contacts — default mein band"
+              hint="Personalization and contacts — off by default"
               icon={<Sparkles className="size-4.5" />}
               tone="bg-fuchsia-400/15 text-fuchsia-300"
             >
@@ -475,7 +475,7 @@ export function PrivacyPage() {
                   checked={state.privacy[item.key]}
                   onChange={(value) => {
                     updatePrivacy(item.key, value);
-                    showToast(`${item.title} ${value ? 'ON' : 'OFF'} ho gaya.`, 'info');
+                    showToast(`${item.title} turned ${value ? 'ON' : 'OFF'}.`, 'info');
                   }}
                 />
               ))}
@@ -489,14 +489,14 @@ export function PrivacyPage() {
           <aside className="space-y-4">
             <div className="sticky top-[84px] space-y-4">
               <section className="surface-card rounded-[24px] p-4">
-                <h3 className="font-display text-sm font-extrabold text-cream">Aapki Privacy ek nazar mein</h3>
+                <h3 className="font-display text-sm font-extrabold text-cream">Your Privacy at a glance</h3>
                 <div className="mt-3 space-y-2">
-                  <SummaryRow label="Profiles" value={`${state.layers.filter((layer) => layer.isOwn).length} apni`} hint="Ek Account, kai pehchanaayein — Life Modes" />
-                  <SummaryRow label="Life Modes" value={`${(state.lifeModes ?? []).filter((mode) => !mode.deactivated).length} active`} hint="Alag feed, alag chat, alag privacy" />
-                  <SummaryRow label="Posts" value={`${ownPosts} apne`} hint="Public ya Circle" />
-                  <SummaryRow label="Anonymous threads" value={`${ownThreads} apne`} hint="Asli pehchaan hidden" />
-                  <SummaryRow label="Consent History" value={`${grantedConsents}/${state.consents.length} granted`} hint="Kabhi bhi wapas lo" />
-                  <SummaryRow label="Blocked" value={`${blockedLayers.length} log`} hint="Unhe pata nahi chalta" />
+                  <SummaryRow label="Profiles" value={`${state.layers.filter((layer) => layer.isOwn).length} yours`} hint="One Account, many identities — Life Modes" />
+                  <SummaryRow label="Life Modes" value={`${(state.lifeModes ?? []).filter((mode) => !mode.deactivated).length} active`} hint="Separate feed, chat and privacy" />
+                  <SummaryRow label="Posts" value={`${ownPosts} yours`} hint="Public or Circle" />
+                  <SummaryRow label="Anonymous threads" value={`${ownThreads} yours`} hint="Real identity hidden" />
+                  <SummaryRow label="Consent History" value={`${grantedConsents}/${state.consents.length} granted`} hint="Take back anytime" />
+                  <SummaryRow label="Blocked" value={`${blockedLayers.length} people`} hint="They are not notified" />
                 </div>
               </section>
 
@@ -505,14 +505,14 @@ export function PrivacyPage() {
                   <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
                     <ShieldCheck className="size-4" />
                   </span>
-                  <h3 className="text-xs font-extrabold text-cream">NOVA ka privacy vaada</h3>
+                  <h3 className="text-xs font-extrabold text-cream">The NOVA privacy promise</h3>
                 </div>
                 <ul className="mt-3 space-y-2 text-[11.5px] leading-relaxed text-muted">
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Aapka data kabhi becha nahi jaata.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Life Modes ki identity, followers aur feed aapas mein isolated rehte hain.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Circle aur Chats ka content kabhi public nahi hota.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Anonymous threads mein aapki pehchaan hidden rehti hai.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Download Data se aap apna poora data JSON mein le sakte ho.</span></li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Your data is never sold.</span></li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>The identity, followers and feed of each Life Mode stay separate.</span></li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Circle and Chat content is never public.</span></li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Your identity stays hidden in Anonymous threads.</span></li>
+                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Use Download Data to get all your data as JSON.</span></li>
                 </ul>
               </section>
 
@@ -524,23 +524,23 @@ export function PrivacyPage() {
                   <h3 className="text-xs font-extrabold text-cream">Life Modes privacy</h3>
                 </div>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Har mode ki alag Profile, followers, feed preferences aur Notifications hoti hain. Doosre log sirf wahi identity dekhte hain jo aap us mode mein use karte ho —
-                  NOVA aapke modes ke beech ka rishta unhe expose nahi karta. Secret mode mein named Post, Story ya Chat nahi hoti.
+                  Each mode has its own Profile, followers, feed preferences and Notifications. Others only see the identity you use in that mode —
+                  NOVA does not reveal any connection between your modes. Secret mode does not have named Posts, Stories or Chats.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/roop')}
                   className="tap mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-primary-soft hover:text-cream"
                 >
-                  Life Modes manage karo <ArrowRight className="size-3.5" />
+                  Manage Life Modes <ArrowRight className="size-3.5" />
                 </button>
               </section>
 
               <section className="rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4">
-                <h3 className="text-xs font-extrabold text-cream">Privacy Score kaise banta hai?</h3>
+                <h3 className="text-xs font-extrabold text-cream">How is your Privacy Score calculated?</h3>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Har cheez jo aap private rakhte ho score badhati hai — jaise Discover mein na dikhna, online status off, contact sync off, aur Message Request sirf Followers se. Score
-                  100 ke paas matlab aapka control mazboot hai.
+                  Everything you keep private raises your score — like not appearing in Discover, online status off, contact sync off, and Message Requests from Followers only. A score
+                  close to 100 means your control is strong.
                 </p>
               </section>
             </div>
@@ -554,7 +554,7 @@ export function PrivacyPage() {
             <div>
               <h3 className="font-display text-lg font-extrabold text-cream">Consent History</h3>
               <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                Har cheez ke liye alag consent. Aap jo chahe kabhi bhi on ya off kar sakte ho — aur hum record rakhte hain ki aapne kab badla.
+                A separate consent for everything. You can turn anything on or off whenever you like — and we keep a record of when you changed it.
               </p>
             </div>
 
@@ -591,7 +591,7 @@ export function PrivacyPage() {
                         <p className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted/70">{copy.sub}</p>
                         <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{consent.detail}</p>
                         <p className="mt-2 inline-flex items-center gap-1.5 text-[10.5px] text-muted/70">
-                          <Clock className="size-3" /> Aakhri badlav: {timeAgo(consent.updatedAt)}
+                          <Clock className="size-3" /> Last changed: {timeAgo(consent.updatedAt)}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
@@ -618,20 +618,20 @@ export function PrivacyPage() {
                   <span className="grid size-8 place-items-center rounded-xl bg-sky-400/15 text-sky-300">
                     <FileText className="size-4" />
                   </span>
-                  <h3 className="text-xs font-extrabold text-cream">Consent History kya hai?</h3>
+                  <h3 className="text-xs font-extrabold text-cream">What is Consent History?</h3>
                 </div>
                 <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
-                  Ye ek receipt hai — kis kaam ke liye aapne haan kaha, kab kaha, aur kya badla. Jab aap consent wapas lete ho, wo feature turant band ho jaata
-                  hai (jaise personalized suggestions band ho jaate hain).
+                  It is a receipt — what you said yes to, when you said it, and what changed. When you take back consent, that feature turns off right away
+                  (for example, personalized suggestions stop).
                 </p>
               </section>
 
               <section className="surface-card rounded-[24px] p-4">
-                <h3 className="text-xs font-extrabold text-cream">Abhi kya-kya ON hai?</h3>
+                <h3 className="text-xs font-extrabold text-cream">What is ON right now?</h3>
                 <div className="mt-3 space-y-2">
                   {state.consents.filter((consent) => consent.granted).length === 0 ? (
                     <p className="rounded-xl bg-white/[0.03] px-3 py-3 text-[11.5px] leading-relaxed text-muted">
-                      Abhi koi optional consent ON nahi hai. Sirf basic account chalane ke liye zaroori cheezein active hain.
+                      No optional consent is ON right now. Only the basics needed to run your account are active.
                     </p>
                   ) : (
                     state.consents
@@ -647,9 +647,9 @@ export function PrivacyPage() {
               </section>
 
               <section className="rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4">
-                <h3 className="text-xs font-extrabold text-cream">Default kya hai?</h3>
+                <h3 className="text-xs font-extrabold text-cream">What is the default?</h3>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Personalization, analytics aur contact sync — teeno <span className="font-bold text-cream">default mein OFF</span> hain. Aap chahe toh khud on kar sakte ho.
+                  Personalization, analytics and contact sync — all three are <span className="font-bold text-cream">OFF by default</span>. You can turn them on yourself if you want.
                 </p>
               </section>
             </div>
@@ -662,8 +662,7 @@ export function PrivacyPage() {
           <div>
             <h3 className="font-display text-lg font-extrabold text-cream">Blocked & Muted</h3>
             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Block karne par wo Profile aapse har jagah chhup jaata hai. Mute karne par unka content dikhta rehta hai, par unki notifications band ho jaati hain. Dono ki
-              khabar unhe nahi hoti.
+              Blocking hides that Profile from you everywhere. Muting keeps their content visible, but turns off their notifications. Neither of them is told about it.
             </p>
           </div>
 
@@ -675,21 +674,21 @@ export function PrivacyPage() {
                 </span>
                 <div>
                   <h4 className="font-display text-base font-extrabold text-cream">Blocked</h4>
-                  <p className="text-[10.5px] text-muted">{blockedLayers.length} log — inka sab kuch aapse chhupa hai</p>
+                  <p className="text-[10.5px] text-muted">{blockedLayers.length} people — everything from them is hidden from you</p>
                 </div>
               </div>
               {blockedLayers.length === 0 ? (
                 <div className="mt-4 rounded-2xl border border-dashed border-white/10 px-4 py-7 text-center">
-                  <p className="text-sm font-bold text-cream">Koi bhi Blocked nahi hai</p>
+                  <p className="text-sm font-bold text-cream">No one is Blocked</p>
                   <p className="mx-auto mt-1 max-w-xs text-[11.5px] leading-relaxed text-muted">
-                    Kisi bhi Profile par “Block” dabao. Unka content, Posts aur Chat aapse turant chhup jayenge.
+                    Tap “Block” on any Profile. Their content, Posts and Chat will be hidden from you right away.
                   </p>
                   <button
                     type="button"
                     onClick={() => navigate('/khoj')}
                     className="tap mt-3 inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-[11px] font-bold text-cream hover:bg-white/[0.08]"
                   >
-                    Discover mein Profile dhoondo <ArrowRight className="size-3.5" />
+                    Find Profiles in Discover <ArrowRight className="size-3.5" />
                   </button>
                 </div>
               ) : (
@@ -721,14 +720,14 @@ export function PrivacyPage() {
                 </span>
                 <div>
                   <h4 className="font-display text-base font-extrabold text-cream">Muted</h4>
-                  <p className="text-[10.5px] text-muted">{mutedLayers.length} log — content dikhega, notification nahi</p>
+                  <p className="text-[10.5px] text-muted">{mutedLayers.length} people — content visible, notifications off</p>
                 </div>
               </div>
               {mutedLayers.length === 0 ? (
                 <div className="mt-4 rounded-2xl border border-dashed border-white/10 px-4 py-7 text-center">
-                  <p className="text-sm font-bold text-cream">Koi bhi Muted nahi hai</p>
+                  <p className="text-sm font-bold text-cream">No one is Muted</p>
                   <p className="mx-auto mt-1 max-w-xs text-[11.5px] leading-relaxed text-muted">
-                    Kisi Profile par “Mute” dabao. Unhe is baare mein pata nahi chalega, aur aapko unki notifications nahi aayengi.
+                    Tap “Mute” on any Profile. They will not know about it, and you will not get their notifications.
                   </p>
                 </div>
               ) : (
@@ -757,8 +756,8 @@ export function PrivacyPage() {
           <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.05] px-4 py-3 text-[11.5px] leading-relaxed text-muted">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
             <span>
-              <span className="font-bold text-cream">Block aur Mute ka fark:</span> Block ek digital deewar hai — unhe aapka Post, Story, Chat ya profile nahi dikhega. Mute sirf
-              notifications band karta hai. Dono ke baare mein samne wale ko koi notification nahi jaata.
+              <span className="font-bold text-cream">Block vs Mute:</span> Block is like a digital wall — they cannot see your Post, Story, Chat or profile. Mute only turns off
+              notifications. They are not notified about either.
             </span>
           </div>
         </div>
@@ -777,8 +776,8 @@ export function PrivacyPage() {
                     <h3 className="font-display text-base font-extrabold text-cream">Download Data</h3>
                     <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted/70">Export your data</p>
                     <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted">
-                      Apna poora NOVA data ek JSON file mein download karo — Profile, Posts, Stories, Circles, Chats, Anonymous threads, privacy settings aur consent ka record.
-                      File aapke device par hi banti hai.
+                      Download all your NOVA data as a JSON file — Profile, Posts, Stories, Circles, Chats, Anonymous threads, privacy settings and consent records.
+                      The file is created right on your device.
                     </p>
                   </div>
                 </div>
@@ -787,7 +786,7 @@ export function PrivacyPage() {
                   onClick={exportData}
                   className="tap inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-xs font-extrabold text-emerald-950 shadow-[0_12px_30px_-14px_rgba(52,211,153,0.8)] hover:brightness-110"
                 >
-                  <Download className="size-4" /> JSON download karo
+                  <Download className="size-4" /> Download JSON
                 </button>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -805,7 +804,7 @@ export function PrivacyPage() {
                 </span>
                 <div>
                   <h3 className="font-display text-base font-extrabold text-cream">Active Devices</h3>
-                  <p className="text-[11.5px] text-muted">Jin devices par aapka Account khula hai. Kisi pe bhi bharosa na ho toh session hatao.</p>
+                  <p className="text-[11.5px] text-muted">Devices where your Account is logged in. If you do not trust a device, remove its session.</p>
                 </div>
               </div>
               <div className="mt-4 space-y-2">
@@ -830,7 +829,7 @@ export function PrivacyPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="text-[13px] font-extrabold text-cream">{session.device}</p>
                           {session.current && (
-                            <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-200">Ye device</span>
+                            <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-200">This device</span>
                           )}
                         </div>
                         <p className="mt-0.5 text-[11px] text-muted">
@@ -847,7 +846,7 @@ export function PrivacyPage() {
                           onClick={() => revokeSession(session.id)}
                           className="tap inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 text-[11px] font-bold text-rose-200 hover:bg-rose-500/20"
                         >
-                          <LogOut className="size-3.5" /> Session hatao
+                          <LogOut className="size-3.5" /> Remove session
                         </button>
                       )}
                     </div>
@@ -855,7 +854,7 @@ export function PrivacyPage() {
                 })}
               </div>
               <p className="mt-3 text-[10.5px] leading-relaxed text-muted/70">
-                Demo mode mein sessions sirf is browser mein hain. Production mein Supabase Auth har device ka real session track karega.
+                In Demo mode, sessions only exist in this browser. In production, Supabase Auth will track the real session for each device.
               </p>
             </section>
 
@@ -869,7 +868,7 @@ export function PrivacyPage() {
                     <h3 className="font-display text-base font-extrabold text-cream">Delete Account</h3>
                     <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-rose-200/60">Delete account</p>
                     <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted">
-                      Aapka Account, Profile, Posts, Circles, Chats aur Anonymous threads hamesha ke liye delete ho jayenge. Ye wapas nahi ho sakta.
+                      Your Account, Profile, Posts, Circles, Chats and Anonymous threads will be deleted forever. This cannot be undone.
                     </p>
                   </div>
                 </div>
@@ -892,9 +891,9 @@ export function PrivacyPage() {
                   <LogOut className="size-5" />
                 </span>
                 <div>
-                  <h3 className="font-display text-base font-extrabold text-cream">Bahar Aao</h3>
+                  <h3 className="font-display text-base font-extrabold text-cream">Log out</h3>
                   <p className="mt-0.5 max-w-md text-[12px] leading-relaxed text-muted">
-                    Logout karne par aapka data is device par safe rehta hai. Wapas aane par “Wapas aao” dabao aur sab kuch waise hi milega.
+                    Logging out keeps your data safe on this device. When you come back, everything will be just as you left it.
                   </p>
                 </div>
               </div>
@@ -906,7 +905,7 @@ export function PrivacyPage() {
                 }}
                 className="tap inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 text-xs font-bold text-cream hover:bg-white/[0.08]"
               >
-                <LogOut className="size-4" /> Logout karo
+                <LogOut className="size-4" /> Log out
               </button>
             </section>
           </div>
@@ -918,11 +917,11 @@ export function PrivacyPage() {
                   <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
                     <Database className="size-4" />
                   </span>
-                  <h3 className="text-xs font-extrabold text-cream">Aapka data kahan hai?</h3>
+                  <h3 className="text-xs font-extrabold text-cream">Where is your data?</h3>
                 </div>
                 <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
-                  Is demo app mein aapka data sirf aapke browser ke localStorage mein rehta hai — kisi server par nahi jaata. Production version mein data Supabase Postgres
-                  mein encrypt hota hai aur Row Level Security se protect hota hai.
+                  In this demo app, your data stays only in your browser's localStorage — it is not sent to any server. In the production version, data is encrypted in Supabase Postgres
+                  and protected with Row Level Security.
                 </p>
               </section>
 
@@ -931,7 +930,7 @@ export function PrivacyPage() {
                   <span className="grid size-8 place-items-center rounded-xl bg-white/[0.06] text-muted">
                     <Clock className="size-4" />
                   </span>
-                  <h3 className="text-xs font-extrabold text-cream">Account kab bana?</h3>
+                  <h3 className="text-xs font-extrabold text-cream">When was your Account created?</h3>
                 </div>
                 <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
                   {state.account.name} · {state.account.email}
@@ -947,32 +946,32 @@ export function PrivacyPage() {
       <Modal
         open={deleteOpen}
         onClose={closeDeleteModal}
-        title="Pakka Account delete karna hai?"
-        subtitle="Ye action wapas nahi ho sakta. Saara demo data is browser se hamesha ke liye delete ho jayega."
+        title="Are you sure you want to delete your Account?"
+        subtitle="This action cannot be undone. All demo data will be permanently deleted from this browser."
         size="md"
       >
         <div className="space-y-4 px-5 py-5 sm:px-6">
           <div className="flex items-start gap-3 rounded-2xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-3">
             <Trash2 className="mt-0.5 size-4.5 shrink-0 text-rose-300" />
             <div className="text-[12px] leading-relaxed text-rose-100/90">
-              <p className="font-extrabold text-rose-100">Ye sab delete hoga:</p>
+              <p className="font-extrabold text-rose-100">This will be deleted:</p>
               <ul className="mt-1.5 space-y-1 text-rose-100/80">
-                <li>• Aapka Profile aur aapke Posts, Stories</li>
-                <li>• Apne Circles aur unki Group Chat</li>
-                <li>• Saari Chats, Anonymous threads aur settings</li>
+                <li>• Your Profile and your Posts, Stories</li>
+                <li>• Your Circles and their Group Chat</li>
+                <li>• All Chats, Anonymous threads and settings</li>
               </ul>
             </div>
           </div>
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-              Confirm karne ke liye <span className="text-rose-200">DELETE</span> likho
+              Type <span className="text-rose-200">DELETE</span> to confirm
             </span>
             <input
               value={deleteConfirm}
               onChange={(event) => setDeleteConfirm(event.target.value)}
               placeholder="DELETE"
               autoFocus
-              aria-label="Delete confirm karo"
+              aria-label="Confirm delete"
               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm font-bold uppercase tracking-widest text-cream placeholder:font-normal placeholder:tracking-normal placeholder:text-muted/45 transition focus:border-rose-400/50"
             />
           </label>
@@ -982,7 +981,7 @@ export function PrivacyPage() {
               onClick={closeDeleteModal}
               className="tap inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-muted hover:text-cream"
             >
-              <X className="size-4" /> Nahi, rehne do
+              <X className="size-4" /> No, keep it
             </button>
             <button
               type="button"
@@ -999,7 +998,7 @@ export function PrivacyPage() {
                   : 'cursor-not-allowed bg-white/[0.05] text-muted',
               )}
             >
-              <Trash2 className="size-4" /> Haan, Delete Account
+              <Trash2 className="size-4" /> Yes, Delete Account
             </button>
           </div>
         </div>

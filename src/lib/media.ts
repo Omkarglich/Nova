@@ -44,7 +44,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('File padhi nahi ja saki. Dobara try karo.'));
+    reader.onerror = () => reject(new Error('Could not read the file. Please try again.'));
     reader.readAsDataURL(blob);
   });
 }
@@ -93,7 +93,7 @@ async function decodeImage(file: File): Promise<{ source: CanvasImageSource; wid
     };
   } catch {
     URL.revokeObjectURL(url);
-    throw new Error('Ye image format browser support nahi karta (jaise HEIC). JPG, PNG ya WebP chuno.');
+    throw new Error('This browser does not support this image format (like HEIC). Choose JPG, PNG or WebP.');
   }
 }
 
@@ -109,7 +109,7 @@ function encodeCanvas(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
         canvas.toBlob(
           (fallback) => {
             if (fallback) resolve(fallback);
-            else reject(new Error('Image process nahi ho saki. Dobara try karo.'));
+            else reject(new Error('Could not process the image. Please try again.'));
           },
           'image/jpeg',
           quality,
@@ -131,8 +131,8 @@ export async function processMediaFile(file: File): Promise<ProcessedMedia> {
   const declared = (file.type || '').toLowerCase();
   const isImage = declared.startsWith('image/') || /\.(jpe?g|png|webp|gif|heic|heif|bmp|avif)$/i.test(file.name);
   const isVideo = declared.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
-  if (!isImage && !isVideo) throw new Error('Sirf Tasveer ya Video file chuno.');
-  if (file.size > MAX_MEDIA_BYTES) throw new Error('File 15MB se chhoti honi chahiye.');
+  if (!isImage && !isVideo) throw new Error('Choose a photo or video file only.');
+  if (file.size > MAX_MEDIA_BYTES) throw new Error('File must be smaller than 15MB.');
 
   if (isVideo) {
     const mime = declared.startsWith('video/')
@@ -155,7 +155,7 @@ export async function processMediaFile(file: File): Promise<ProcessedMedia> {
   }
 
   if (declared === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
-    throw new Error('SVG upload support nahi hai. JPG, PNG ya WebP chuno.');
+    throw new Error('SVG upload is not supported. Choose JPG, PNG or WebP.');
   }
 
   const decoded = await decodeImage(file);
@@ -167,7 +167,7 @@ export async function processMediaFile(file: File): Promise<ProcessedMedia> {
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('Is browser mein image process nahi ho saki.');
+    if (!context) throw new Error('This browser could not process the image.');
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     // Only pixels are copied: EXIF / XMP / GPS chunks are never part of the output.
@@ -191,29 +191,29 @@ export async function processMediaFile(file: File): Promise<ProcessedMedia> {
 
 function friendlyUploadError(message: string): string {
   if (/bucket not found/i.test(message)) {
-    return 'Media storage bucket (nova-media) abhi setup nahi hua. Supabase SQL Editor mein nayi migration chalao.';
+    return 'Media storage bucket (nova-media) is not set up yet. Run the new migration in Supabase SQL Editor.';
   }
   if (/row-level security|not authorized|permission|unauthorized/i.test(message)) {
-    return 'Upload ki permission nahi mili. Login dobara karke try karo.';
+    return 'Upload permission was not granted. Log in again and try.';
   }
   if (/payload too large|maximum allowed size|exceeded/i.test(message)) {
-    return 'File 15MB se badi hai ya storage limit tak pahunch gayi hai.';
+    return 'The file is larger than 15MB or the storage limit has been reached.';
   }
   if (/mime type|invalid.*type/i.test(message)) {
-    return 'Ye file type upload nahi ho sakta. JPG, PNG, WebP, MP4, WebM ya MOV chuno.';
+    return 'This file type cannot be uploaded. Choose JPG, PNG, WebP, MP4, WebM or MOV.';
   }
   if (/failed to fetch|network|load failed/i.test(message)) {
-    return 'Upload nahi hua - internet check karke dobara try karo.';
+    return 'Upload failed — check your internet and try again.';
   }
-  return 'Upload nahi hua. Dobara try karo.';
+  return 'Upload failed. Please try again.';
 }
 
 /** Uploads a processed file to the `nova-media` bucket under the user's own folder. */
 export async function uploadProcessedMedia(media: ProcessedMedia, layerId: string): Promise<string> {
-  if (!isSupabaseConfigured) throw new Error('Supabase configured nahi hai - upload nahi ho sakta.');
+  if (!isSupabaseConfigured) throw new Error('Supabase is not configured — upload is not possible.');
   const { data: userData, error: userError } = await supabase.auth.getUser();
   const userId = userData?.user?.id;
-  if (userError || !userId) throw new Error('Upload ke liye pehle login karo.');
+  if (userError || !userId) throw new Error('Please log in first to upload.');
 
   const extension =
     EXTENSION_BY_MIME[media.mime] ??
@@ -232,6 +232,6 @@ export async function uploadProcessedMedia(media: ProcessedMedia, layerId: strin
   if (error) throw new Error(friendlyUploadError(error.message));
 
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
-  if (!data?.publicUrl) throw new Error('Upload URL nahi mila. Dobara try karo.');
+  if (!data?.publicUrl) throw new Error('Could not get the upload URL. Please try again.');
   return data.publicUrl;
 }

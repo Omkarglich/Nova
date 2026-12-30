@@ -32,19 +32,19 @@ export function uid(prefix = 'id') {
 
 export function timeAgo(timestamp: number) {
   const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (seconds < 45) return 'abhi';
+  if (seconds < 45) return 'just now';
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${Math.max(1, minutes)}m pehle`;
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h pehle`;
+  if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'kal';
-  if (days < 7) return `${days} din pehle`;
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
   const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks} hafte pehle`;
+  if (weeks < 5) return `${weeks} weeks ago`;
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months} mahine pehle`;
-  return `${Math.floor(days / 365)} saal pehle`;
+  if (months < 12) return `${months} months ago`;
+  return `${Math.floor(days / 365)} years ago`;
 }
 
 export function formatClock(timestamp: number) {
@@ -97,10 +97,10 @@ export function calculatePrivacyScore(settings: PrivacySettings) {
 }
 
 export function privacyLabel(score: number) {
-  if (score >= 85) return { label: 'Strong Privacy', tone: 'text-emerald-300', hint: 'Aapka control kaafi tight hai.' };
-  if (score >= 65) return { label: 'Decent Privacy', tone: 'text-sky-300', hint: 'Kuch cheezein aur private kar sakte ho.' };
-  if (score >= 45) return { label: 'Dhyan do', tone: 'text-amber-300', hint: 'Kaafi cheezein share ho rahi hain.' };
-  return { label: 'Low Privacy', tone: 'text-rose-300', hint: 'Privacy settings ek baar zaroor check karo.' };
+  if (score >= 85) return { label: 'Strong Privacy', tone: 'text-emerald-300', hint: 'Your privacy controls are very strong.' };
+  if (score >= 65) return { label: 'Decent Privacy', tone: 'text-sky-300', hint: 'You can make a few more things private.' };
+  if (score >= 45) return { label: 'Needs Attention', tone: 'text-amber-300', hint: 'Quite a few things are being shared.' };
+  return { label: 'Low Privacy', tone: 'text-rose-300', hint: 'Please check your privacy settings once.' };
 }
 
 export function downloadJson(filename: string, data: unknown) {

@@ -17,11 +17,11 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = { title: 'NOVA', body: event.data ? event.data.text() : 'Nayi notification aayi hai.' };
+    payload = { title: 'NOVA', body: event.data ? event.data.text() : 'You have a new notification.' };
   }
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'NOVA';
   const options = {
-    body: typeof payload.body === 'string' && payload.body ? payload.body : 'Nayi notification aayi hai.',
+    body: typeof payload.body === 'string' && payload.body ? payload.body : 'You have a new notification.',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: typeof payload.tag === 'string' && payload.tag ? payload.tag : 'nova',

@@ -72,7 +72,7 @@ export function ProfileScreen({
             {backTo && (
               <Link
                 to={backTo}
-                aria-label={backLabel || 'Wapas'}
+                aria-label={backLabel || 'Back'}
                 className="tap grid size-9 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-muted hover:bg-white/[0.07] hover:text-cream"
               >
                 <ArrowLeft className="size-4" />
@@ -80,7 +80,7 @@ export function ProfileScreen({
             )}
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-extrabold tracking-tight text-cream">{layer.handle}</p>
-              <p className="truncate text-[10.5px] text-muted">{topSubtitle ?? `${modeName} profile`}</p>
+              <p className="truncate text-[10.5px] text-muted">{topSubtitle ?? `${modeName} Profile`}</p>
             </div>
           </div>
           {topRight}
@@ -157,7 +157,7 @@ export function ProfileScreen({
               </div>
 
               <p className="max-w-xl whitespace-pre-line text-[13px] leading-relaxed text-cream/85 pretty">
-                {layer.bio || 'Abhi koi bio nahi.'}
+                {layer.bio || 'No bio yet.'}
               </p>
 
               {layer.interests.length > 0 && (
@@ -296,7 +296,7 @@ function PostTile({ post, onOpen }: { post: Post; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      aria-label={post.caption ? `Post kholo: ${post.caption.slice(0, 60)}` : 'Post kholo'}
+      aria-label={post.caption ? `Open post: ${post.caption.slice(0, 60)}` : 'Open post'}
       className="group relative aspect-square overflow-hidden rounded-[6px] bg-black/40 text-left sm:rounded-[10px]"
     >
       {hasImage ? (
@@ -373,7 +373,7 @@ export function ProfileStoryHighlights({
         <button
           type="button"
           onClick={() => openComposer({ mode: 'story' })}
-          aria-label="Nayi Story highlight banao"
+          aria-label="Create a new Story highlight"
           className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
         >
           <span className="grid size-[72px] place-items-center rounded-full border border-dashed border-white/20 bg-white/[0.03] text-muted transition group-hover:border-primary/50 group-hover:text-cream">
@@ -382,7 +382,7 @@ export function ProfileStoryHighlights({
             </span>
           </span>
           <span className="max-w-full truncate text-[10.5px] font-semibold text-muted group-hover:text-cream">
-            Nayi Story
+            New Story
           </span>
         </button>
       )}
@@ -392,7 +392,7 @@ export function ProfileStoryHighlights({
           key={story.id}
           type="button"
           onClick={() => openStory(story.id)}
-          aria-label={`${story.caption || 'Story'} highlight dekho`}
+          aria-label={`${story.caption || 'Story'} — view highlight`}
           className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center"
         >
           <span

@@ -29,7 +29,7 @@ export function Logo({ compact = false, className }: { compact?: boolean; classN
           <span className="font-display text-[22px] font-extrabold tracking-[-0.04em] text-cream">
             NOVA<span className="text-pink">.</span>
           </span>
-          <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.24em] text-muted/70">Apni marzi se</span>
+          <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.24em] text-muted/70">On your own terms</span>
         </div>
       )}
     </div>

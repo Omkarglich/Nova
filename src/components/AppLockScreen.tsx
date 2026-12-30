@@ -48,7 +48,7 @@ export function AppLockScreen() {
     event.preventDefault();
     if (busy) return;
     if (!/^\d{4,8}$/.test(pin)) {
-      setError('PIN 4 se 8 digits ka hota hai.');
+      setError('PIN is 4 to 8 digits long.');
       return;
     }
     setBusy(true);
@@ -57,7 +57,7 @@ export function AppLockScreen() {
     setBusy(false);
     if (!result.ok) {
       setAttempts((count) => count + 1);
-      setError(result.error ?? 'Galat PIN. Dobara try karo.');
+      setError(result.error ?? 'Wrong PIN. Please try again.');
       setPin('');
       inputRef.current?.focus();
       return;
@@ -74,7 +74,7 @@ export function AppLockScreen() {
     setPasskeyBusy(false);
     if (!result.ok) {
       setAttempts((count) => count + 1);
-      setError(result.error ?? 'Passkey verify nahi hui. PIN try karo.');
+      setError(result.error ?? 'Passkey verification failed. Try your PIN.');
       return;
     }
     setPin('');
@@ -86,7 +86,7 @@ export function AppLockScreen() {
       className="fixed inset-0 z-[180] flex items-center justify-center bg-[#08080f]/97 px-4 backdrop-blur-2xl"
       role="dialog"
       aria-modal="true"
-      aria-label="App Lock — PIN daalo"
+      aria-label="App Lock — Enter PIN"
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute left-1/4 top-0 size-[420px] rounded-full bg-primary/20 blur-[130px]" />
@@ -100,11 +100,11 @@ export function AppLockScreen() {
         <span className="mx-auto grid size-16 place-items-center rounded-[24px] bg-gradient-to-br from-primary-strong via-primary to-fuchsia-500 text-white shadow-[0_20px_50px_-18px_rgba(139,92,246,0.95)]">
           <LockKeyhole className="size-7" />
         </span>
-        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-cream">App Locked hai 🔒</h2>
+        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-cream">App is Locked 🔒</h2>
         <p className="mx-auto mt-1.5 max-w-[300px] text-[12.5px] leading-relaxed text-muted">
           {activeMode?.kind === 'secret'
-            ? `Secret mode (${activeLayer?.name ?? activeLayer?.handle ?? 'gumnaam'}) kholne ke liye apna PIN daalo.`
-            : 'Aapka NOVA data surakshit hai. Kholne ke liye apna PIN daalo.'}
+            ? `Enter your PIN to open Secret mode (${activeLayer?.name ?? activeLayer?.handle ?? 'anonymous'}).`
+            : 'Your NOVA data is safe. Enter your PIN to open it.'}
         </p>
 
         <label className="mt-5 block text-left">
@@ -134,7 +134,7 @@ export function AppLockScreen() {
         {error && (
           <p role="alert" className="mt-3 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-[11.5px] font-semibold text-rose-200">
             {error}
-            {attempts >= 3 ? ' — Dhyan se, PIN wahi hai jo aapne App Lock settings mein set kiya tha.' : ''}
+            {attempts >= 3 ? ' — Remember, the PIN is the same one you set in App Lock settings.' : ''}
           </p>
         )}
 
@@ -144,14 +144,14 @@ export function AppLockScreen() {
           className="tap mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy ? <Loader2 className="size-4 animate-spin" /> : <ShieldCheck className="size-4" />}
-          {busy ? 'PIN check ho raha hai...' : 'PIN se unlock karo'}
+          {busy ? 'Checking PIN...' : 'Unlock with PIN'}
         </button>
 
         {appLock?.passkeyEnabled && passkeyAvailable && (
           <>
             <div className="my-3 flex items-center gap-3 text-[9.5px] font-bold uppercase tracking-[0.16em] text-muted/60">
               <span className="h-px flex-1 bg-white/[0.07]" />
-              ya phir
+              or
               <span className="h-px flex-1 bg-white/[0.07]" />
             </div>
             <button
@@ -161,13 +161,13 @@ export function AppLockScreen() {
               className="tap inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.08] text-sm font-extrabold text-emerald-100 transition hover:bg-emerald-400/[0.14] disabled:cursor-wait disabled:opacity-55"
             >
               {passkeyBusy ? <Loader2 className="size-4 animate-spin" /> : <Fingerprint className="size-4" />}
-              {passkeyBusy ? 'Passkey verify ho rahi hai...' : 'Biometric / Passkey se unlock karo'}
+              {passkeyBusy ? 'Verifying passkey...' : 'Unlock with Biometric / Passkey'}
             </button>
           </>
         )}
 
         <p className="mt-4 text-[10.5px] leading-relaxed text-muted/70">
-          Aapka PIN (aur passkey, agar on hai) sirf is device par rehta hai — NOVA server par kahin save nahi hota.
+          Your PIN (and passkey, if enabled) stays only on this device — it is never saved on NOVA servers.
         </p>
       </form>
     </div>

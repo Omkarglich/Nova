@@ -170,14 +170,14 @@ export function KhojPage() {
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
             {isSecretMode
-              ? 'Secret mode mein search sirf Anonymous discussions mein hota hai — koi named Profile, Post ya identity yahan nahi dikhti.'
-              : 'Results is mode ki identity visibility ke hisaab se aate hain. Doosre modes ki Profile ya private content yahan search nahi hoti.'}
+              ? 'In Secret mode, search only looks through Anonymous discussions — no named Profile, Post or identity is shown here.'
+              : 'Results depend on your mode identity\'s visibility. Other modes\' Profiles and private content are not searchable here.'}
           </p>
           <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-3xl balance">
             {isSecretMode ? (
-              <>Anonymous <span className="text-gradient">discussions</span> dhoondo.</>
+              <>Find Anonymous <span className="text-gradient">discussions</span>.</>
             ) : (
-              <>Apni <span className="text-gradient">Interests</span> ke hisaab se naya dhoondo.</>
+              <>Find something new based on your <span className="text-gradient">Interests</span>.</>
             )}
           </h2>
           <div className="relative mt-4">
@@ -185,7 +185,7 @@ export function KhojPage() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={isSecretMode ? 'Sawaal, topic ya tag dhoondo...' : 'Profile, Interests ya Post dhoondo...'}
+              placeholder={isSecretMode ? 'Search questions, topics or tags...' : 'Search Profiles, Interests or Posts...'}
               aria-label="Search Discover"
               className="h-12 w-full rounded-2xl border border-white/[0.09] bg-black/25 pl-11 pr-11 text-sm text-cream placeholder:text-muted/65 backdrop-blur transition focus:border-sky-400/45 focus:bg-black/35"
             />
@@ -193,7 +193,7 @@ export function KhojPage() {
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                aria-label="Search saaf karo"
+                aria-label="Clear search"
                 className="tap absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white/[0.07] text-muted hover:text-cream"
               >
                 <X className="size-3.5" />
@@ -237,8 +237,8 @@ export function KhojPage() {
         <section className="flex items-start gap-2.5 rounded-2xl border border-slate-400/20 bg-slate-500/10 px-4 py-3">
           <LockKeyhole className="mt-0.5 size-4 shrink-0 text-slate-300" />
           <p className="text-xs leading-relaxed text-slate-200">
-            <span className="font-bold text-cream">Secret mode search:</span> Yahan sirf anonymous threads milte hain. Aapki
-            doosri modes ki Profiles, Posts ya followers is mode mein search nahi hote.
+            <span className="font-bold text-cream">Secret mode search:</span> Only anonymous threads show up here. Your
+            Profiles, Posts or followers from other modes are not searchable in this mode.
           </p>
         </section>
       ) : !discoveryAllowed ? (
@@ -246,8 +246,8 @@ export function KhojPage() {
           <div className="flex items-start gap-2.5">
             <EyeOff className="mt-0.5 size-4 shrink-0 text-amber-300" />
             <p className="text-xs leading-relaxed text-amber-100">
-              <span className="font-bold text-cream">{activeMode?.name ?? 'Is'} mode ki discovery off hai.</span> Suggestions aur
-              public results chhupe hain — aap phir bhi upar se seedha search kar sakte ho.
+              <span className="font-bold text-cream">Discovery is off for {activeMode?.name ?? 'this'} mode.</span> Suggestions and
+              public results are hidden — you can still search directly from above.
             </p>
           </div>
           <button
@@ -257,7 +257,7 @@ export function KhojPage() {
             }}
             className="tap shrink-0 self-start rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold text-amber-100 hover:bg-amber-400/20 sm:self-auto"
           >
-            Discovery on karo
+            Turn on discovery
           </button>
         </section>
       ) : (
@@ -269,21 +269,21 @@ export function KhojPage() {
             <p className="text-xs leading-relaxed text-muted">
               {state.privacy.showInKhoj && visibleOwnLayers > 0 ? (
                 <>
-                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> ki Profile ({activeLayer.handle}) Discover mein dikh rahi hai. Doosre modes ki Profiles yahan nahi aati.
+                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> Profile ({activeLayer.handle}) is visible in Discover. Other modes' Profiles do not appear here.
                 </>
               ) : state.privacy.showInKhoj ? (
                 <>
-                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> ki Profile Discover mein nahi dikh rahi — Profile private hai ya Discover se hidden hai.
+                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> Profile is not visible in Discover — the Profile is private or hidden from Discover.
                 </>
               ) : (
                 <>
-                  Aapne <span className="font-bold text-cream">Discover se khud ko chhupa liya hai</span>. Aapki koi bhi Profile ab discover nahi hogi.
+                  You have <span className="font-bold text-cream">hidden yourself from Discover</span>. None of your Profiles will be discoverable now.
                 </>
               )}
             </p>
           </div>
           <button type="button" onClick={() => navigate('/nijta')} className="tap shrink-0 self-start rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream hover:border-emerald-400/30 sm:self-auto">
-            Privacy mein badlo
+            Change in Privacy
           </button>
         </section>
       )}
@@ -292,8 +292,8 @@ export function KhojPage() {
         <EmptyState
           icon={<Search className="size-6" />}
           tone="sky"
-          title="Is search se kuch nahi mila"
-          text="Koi aur naam ya Interest try karo. Ya search saaf karke sab kuch dobara dekho."
+          title="Nothing found for this search"
+          text="Try another name or Interest. Or clear the search to see everything again."
           action={
             <button
               type="button"
@@ -303,7 +303,7 @@ export function KhojPage() {
               }}
               className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
             >
-              Search saaf karo <ArrowRight className="size-3.5" />
+              Clear search <ArrowRight className="size-3.5" />
             </button>
           }
         />
@@ -313,9 +313,9 @@ export function KhojPage() {
             <section>
               <SectionHeading
                 icon={<Sparkles className="size-4" />}
-                title={hasQuery ? 'Matching Profiles' : 'Aapke liye Profiles'}
-                subtitle="Har Profile apni alag pehchaan aur audience ke saath"
-                action={hasQuery ? undefined : { label: 'Interests badlo', onClick: () => setInterest(null) }}
+                title={hasQuery ? 'Matching Profiles' : 'Profiles for you'}
+                subtitle="Each Profile has its own identity and audience"
+                action={hasQuery ? undefined : { label: 'Change Interests', onClick: () => setInterest(null) }}
               />
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {suggestionLayers.map((layer) => {
@@ -325,7 +325,7 @@ export function KhojPage() {
                       <button
                         type="button"
                         onClick={() => navigate(`/roop/${layer.handle.replace('@', '')}`)}
-                        aria-label={`${layer.name} ki profile kholo`}
+                        aria-label={`Open ${layer.name}'s profile`}
                         className={cn('relative block h-20 w-full overflow-hidden bg-gradient-to-br text-left', layer.coverGradient)}
                       >
                         <div className="absolute inset-0 dot-grid opacity-40" />
@@ -335,7 +335,7 @@ export function KhojPage() {
                       </button>
                       <div className="px-4 pb-4">
                         <div className="-mt-7 flex items-end justify-between">
-                          <button type="button" onClick={() => navigate(`/roop/${layer.handle.replace('@', '')}`)} className="tap rounded-full ring-4 ring-card" aria-label={`${layer.name} ki profile`}>
+                          <button type="button" onClick={() => navigate(`/roop/${layer.handle.replace('@', '')}`)} className="tap rounded-full ring-4 ring-card" aria-label={`${layer.name}'s profile`}>
                             <Avatar name={layer.name} gradient={layer.avatarGradient} initials={layer.initials} size="lg" />
                           </button>
                           <button
@@ -387,8 +387,8 @@ export function KhojPage() {
             <section>
               <SectionHeading
                 icon={<Sparkles className="size-4" />}
-                title={hasQuery ? 'Matching Posts' : 'Discover mein Posts'}
-                subtitle={selectedInterest ? `#${selectedInterest} wale public Posts` : 'Sirf Public content — private Circles kabhi nahi'}
+                title={hasQuery ? 'Matching Posts' : 'Posts in Discover'}
+                subtitle={selectedInterest ? `Public Posts with #${selectedInterest}` : 'Public content only — never private Circles'}
                 action={hasFilter ? { label: 'Clear filters', onClick: () => { setQuery(''); setInterest(null); } } : undefined}
               />
               <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -401,7 +401,7 @@ export function KhojPage() {
 
           {visibleThreads.length > 0 && (
             <section>
-              <SectionHeading icon={<TrendingUp className="size-4" />} title="Trending" subtitle="Anonymous threads — bina pehchaan ke" />
+              <SectionHeading icon={<TrendingUp className="size-4" />} title="Trending" subtitle="Anonymous threads — with no identity" />
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                 {visibleThreads.map((thread, index) => {
                   return (
@@ -419,7 +419,7 @@ export function KhojPage() {
                         </span>
                         <span className="mt-1.5 line-clamp-2 block font-display text-[13.5px] font-bold leading-snug text-cream">{thread.title}</span>
                         <span className="mt-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-muted">
-                          <Heart className="size-3 text-pink-300" /> {formatCount(thread.upvotes)} support · {thread.replies.length} jawab
+                          <Heart className="size-3 text-pink-300" /> {formatCount(thread.upvotes)} support · {thread.replies.length} replies
                         </span>
                       </span>
                     </button>
@@ -435,7 +435,7 @@ export function KhojPage() {
         open={Boolean(openPost)}
         onClose={() => setOpenPostId(null)}
         title="Post"
-        subtitle={`Discover se mila public Post · ${activeMode?.name ?? 'Active'} mode`}
+        subtitle={`Public Post found in Discover · ${activeMode?.name ?? 'Active'} mode`}
         size="md"
       >
         {openPost && (
@@ -485,7 +485,7 @@ function DiscoveryPostTile({ post, onOpen }: { post: Post; onOpen: () => void })
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Post kholo: ${post.caption}`}
+      aria-label={`Open Post: ${post.caption}`}
       className="group relative block aspect-[4/5] overflow-hidden rounded-[22px] border border-white/[0.07] bg-card text-left"
     >
       {post.video ? (

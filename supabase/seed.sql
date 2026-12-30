@@ -34,18 +34,24 @@ on conflict (name) do update
       sort_order = excluded.sort_order;
 
 -- 2. ANONYMOUS NAME POOL ------------------------------------------------------
--- Har thread/reply par ek naya alias is pool se random pick hota hai.
+-- A new alias is picked at random from this pool for every thread/reply.
+
+delete from public.alias_pool
+where alias in (
+  'Neela Pankh', 'Sunehra Tara', 'Hara Patra', 'Gulabi Baadal', 'Chandi Sitara',
+  'Peele Pankh', 'Neeli Lehar', 'Lal Dhaga', 'Safed Kagaz', 'Kaali Raat'
+);
 
 insert into public.alias_pool (alias, alias_color) values
-  ('Neela Pankh', '#38BDF8'),
-  ('Sunehra Tara', '#FBBF24'),
-  ('Hara Patra', '#34D399'),
-  ('Gulabi Baadal', '#F472B6'),
-  ('Chandi Sitara', '#CBD5E1'),
-  ('Peele Pankh', '#FACC15'),
-  ('Neeli Lehar', '#60A5FA'),
-  ('Lal Dhaga', '#FB7185'),
-  ('Safed Kagaz', '#E2E8F0'),
-  ('Kaali Raat', '#A78BFA')
+  ('Blue Feather', '#38BDF8'),
+  ('Golden Star', '#FBBF24'),
+  ('Green Leaf', '#34D399'),
+  ('Pink Cloud', '#F472B6'),
+  ('Silver Star', '#CBD5E1'),
+  ('Yellow Feather', '#FACC15'),
+  ('Blue Wave', '#60A5FA'),
+  ('Red Thread', '#FB7185'),
+  ('White Paper', '#E2E8F0'),
+  ('Dark Night', '#A78BFA')
 on conflict (alias) do update
   set alias_color = excluded.alias_color;

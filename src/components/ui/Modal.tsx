@@ -42,7 +42,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md', h
     <div className="fixed inset-0 z-[110] flex items-end justify-center p-0 sm:items-center sm:p-5" role="presentation">
       <button
         type="button"
-        aria-label="Band karo"
+        aria-label="Close"
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/70 backdrop-blur-md animate-fade-in"
       />
@@ -67,7 +67,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md', h
                 <button
                   type="button"
                   onClick={onClose}
-                  aria-label="Band karo"
+                  aria-label="Close"
                   className="tap grid size-9 place-items-center rounded-full bg-white/[0.06] text-muted hover:bg-white/10 hover:text-cream"
                 >
                   <X className="size-4.5" />

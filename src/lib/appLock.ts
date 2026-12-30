@@ -125,7 +125,7 @@ function constantTimeEqual(left: string, right: string): boolean {
 }
 
 export async function createAppLockConfig(pin: string, options?: AppLockOptions, previous?: AppLockConfig | null): Promise<AppLockConfig> {
-  if (!isValidPin(pin)) throw new Error('PIN 4 se 8 digits ka hona chahiye.');
+  if (!isValidPin(pin)) throw new Error('PIN must be 4 to 8 digits.');
   const chosen = sanitizeOptions(options ?? previous ?? undefined);
   const salt = randomSalt();
   const iterations = previous?.iterations && previous.iterations > 0 ? previous.iterations : PBKDF2_ITERATIONS;
@@ -159,7 +159,7 @@ export async function saveAppLockOptions(
   options: AppLockOptions,
   current = readAppLockConfig(),
 ): Promise<AppLockConfig> {
-  if (!current?.enabled) throw new Error('Pehle App Lock setup karo.');
+  if (!current?.enabled) throw new Error('Set up App Lock first.');
   const next: AppLockConfig = { ...current, ...sanitizeOptions({ ...current, ...options }) };
   writeConfig(next);
   return next;
@@ -223,15 +223,15 @@ function passkeyErrorMessage(error: unknown, mode: 'setup' | 'verify'): string {
   const name = error instanceof Error || error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'AbortError') {
     return mode === 'setup'
-      ? 'Passkey setup cancel ho gaya ya time out ho gaya.'
-      : 'Passkey verify cancel ho gaya. PIN se unlock karo.';
+      ? 'Passkey setup was cancelled or timed out.'
+      : 'Passkey verification was cancelled. Unlock with your PIN.';
   }
-  if (name === 'InvalidStateError') return 'Is device par passkey pehle se registered hai. Purani passkey hata kar dobara try karo.';
-  if (name === 'NotSupportedError') return 'Is device/browser par biometric passkey support nahi hai.';
-  if (name === 'SecurityError') return 'Passkey sirf HTTPS ya localhost par kaam karti hai.';
+  if (name === 'InvalidStateError') return 'A passkey is already registered on this device. Remove the old passkey and try again.';
+  if (name === 'NotSupportedError') return 'Biometric passkey is not supported on this device or browser.';
+  if (name === 'SecurityError') return 'Passkey only works on HTTPS or localhost.';
   return mode === 'setup'
-    ? 'Passkey setup nahi hui. Dobara try karo ya PIN use karo.'
-    : 'Passkey verify nahi hui. PIN try karo.';
+    ? 'Passkey setup failed. Try again or use your PIN.'
+    : 'Passkey verification failed. Try your PIN.';
 }
 
 function passkeyRpId(): string {
@@ -242,10 +242,10 @@ export async function registerAppLockPasskey(
   account: { email?: string; name?: string },
   current = readAppLockConfig(),
 ): Promise<AppLockConfig> {
-  if (!current?.enabled) throw new Error('Pehle PIN se App Lock setup karo.');
-  if (!isPasskeySupported()) throw new Error('Is browser mein passkey support nahi hai.');
+  if (!current?.enabled) throw new Error('Set up App Lock with a PIN first.');
+  if (!isPasskeySupported()) throw new Error('Passkey is not supported in this browser.');
   if (!(await isPlatformPasskeyAvailable())) {
-    throw new Error('Is device par biometric/screen-lock passkey setup nahi hai.');
+    throw new Error('Biometric/screen-lock passkey is not set up on this device.');
   }
   const rpId = passkeyRpId();
   const publicKey: PublicKeyCredentialCreationOptions = {
@@ -274,7 +274,7 @@ export async function registerAppLockPasskey(
   } catch (error) {
     throw new Error(passkeyErrorMessage(error, 'setup'));
   }
-  if (!credential || !credential.rawId) throw new Error('Passkey ban nahi payi. Dobara try karo.');
+  if (!credential || !credential.rawId) throw new Error('Could not create the passkey. Please try again.');
   const next: AppLockConfig = {
     ...current,
     passkeyCredentialId: base64UrlEncode(new Uint8Array(credential.rawId)),
@@ -293,7 +293,7 @@ export function removeAppLockPasskey(current = readAppLockConfig()): AppLockConf
 
 export async function verifyAppLockPasskey(current = readAppLockConfig()): Promise<boolean> {
   if (!current?.enabled || !current.passkeyCredentialId) return false;
-  if (!isPasskeySupported()) throw new Error('Is browser mein passkey support nahi hai. PIN use karo.');
+  if (!isPasskeySupported()) throw new Error('Passkey is not supported in this browser. Use your PIN.');
   let assertion: PublicKeyCredential | null;
   try {
     assertion = (await navigator.credentials.get({

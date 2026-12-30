@@ -5,7 +5,7 @@ import { isPasskeySupported, isPlatformPasskeyAvailable } from '../lib/appLock';
 import { cn } from '../lib/utils';
 
 const AUTO_LOCK_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 0, label: 'Band' },
+  { value: 0, label: 'Off' },
   { value: 1, label: '1 min' },
   { value: 5, label: '5 min' },
   { value: 15, label: '15 min' },
@@ -73,7 +73,7 @@ export function AppLockSettings() {
     setPasskeyError('');
     const result = await enableAppLockPasskey();
     setPasskeyBusy(false);
-    if (!result.ok) setPasskeyError(result.error ?? 'Passkey setup nahi hui.');
+    if (!result.ok) setPasskeyError(result.error ?? 'Passkey setup failed.');
   };
 
   const disablePasskey = async () => {
@@ -82,18 +82,18 @@ export function AppLockSettings() {
     setPasskeyError('');
     const result = await disableAppLockPasskey();
     setPasskeyBusy(false);
-    if (!result.ok) setPasskeyError(result.error ?? 'Passkey hat nahi payi.');
+    if (!result.ok) setPasskeyError(result.error ?? 'Could not remove passkey.');
   };
 
   const setup = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
     if (!validPin(pin)) {
-      setError('PIN 4 se 8 digits ka hona chahiye.');
+      setError('PIN must be 4 to 8 digits.');
       return;
     }
     if (pin !== confirmPin) {
-      setError('PIN aur confirm PIN match nahi kar rahe.');
+      setError('PIN and confirm PIN do not match.');
       return;
     }
     setBusy(true);
@@ -101,7 +101,7 @@ export function AppLockSettings() {
     const result = await enableAppLock(pin, { lockOnSecret, autoLockMinutes });
     setBusy(false);
     if (!result.ok) {
-      setError(result.error ?? 'App Lock setup nahi hua.');
+      setError(result.error ?? 'App Lock setup failed.');
       return;
     }
     setPin('');
@@ -111,14 +111,14 @@ export function AppLockSettings() {
   const patchOptions = async (next: { lockOnSecret: boolean; autoLockMinutes: number }) => {
     setError('');
     const result = await updateAppLockOptions(next);
-    if (!result.ok) setError(result.error ?? 'App Lock setting save nahi hui.');
+    if (!result.ok) setError(result.error ?? 'Could not save App Lock settings.');
   };
 
   const disable = async (event: FormEvent) => {
     event.preventDefault();
     if (disableBusy) return;
     if (!disablePin) {
-      setDisableError('App Lock off karne ke liye PIN daalo.');
+      setDisableError('Enter your PIN to turn off App Lock.');
       return;
     }
     setDisableBusy(true);
@@ -126,7 +126,7 @@ export function AppLockSettings() {
     const result = await disableAppLock(disablePin);
     setDisableBusy(false);
     if (!result.ok) {
-      setDisableError(result.error ?? 'App Lock off nahi hua.');
+      setDisableError(result.error ?? 'Could not turn off App Lock.');
       return;
     }
     setDisablePin('');
@@ -137,11 +137,11 @@ export function AppLockSettings() {
     event.preventDefault();
     if (changeBusy || !appLock) return;
     if (!validPin(changeNewPin)) {
-      setChangeError('Naya PIN 4 se 8 digits ka hona chahiye.');
+      setChangeError('New PIN must be 4 to 8 digits.');
       return;
     }
     if (changeNewPin !== changeConfirm) {
-      setChangeError('Naya PIN aur confirm PIN match nahi kar rahe.');
+      setChangeError('New PIN and confirm PIN do not match.');
       return;
     }
     setChangeBusy(true);
@@ -152,7 +152,7 @@ export function AppLockSettings() {
     });
     setChangeBusy(false);
     if (!result.ok) {
-      setChangeError(result.error ?? 'PIN change nahi hua.');
+      setChangeError(result.error ?? 'Could not change PIN.');
       return;
     }
     setChangeNewPin('');
@@ -175,11 +175,11 @@ export function AppLockSettings() {
                 appLock ? 'bg-emerald-400/15 text-emerald-200' : 'bg-white/[0.06] text-muted',
               )}
             >
-              {appLock ? 'On hai' : 'Off hai'}
+              {appLock ? 'On' : 'Off'}
             </span>
           </div>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-            PIN se App lock karo — Secret mode kholne par ya kuch der idle rehne par NOVA lock ho jaayega. PIN sirf is device par hash hokar rehta hai, server par kahin save nahi hota.
+            Lock the app with a PIN — NOVA will lock when Secret mode is opened or after some time idle. The PIN is stored only as a hash on this device, never saved on the server.
           </p>
         </div>
       </div>
@@ -188,7 +188,7 @@ export function AppLockSettings() {
         <form onSubmit={(event) => void setup(event)} className="mt-4 space-y-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Naya PIN (4–8 digits)</span>
+              <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">New PIN (4–8 digits)</span>
               <input
                 value={pin}
                 onChange={(event) => {
@@ -204,7 +204,7 @@ export function AppLockSettings() {
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">PIN dobara</span>
+              <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Confirm PIN</span>
               <input
                 value={confirmPin}
                 onChange={(event) => {
@@ -245,8 +245,8 @@ export function AppLockSettings() {
                 />
               </span>
               <span className="min-w-0">
-                <span className="block text-[12px] font-extrabold text-cream">Secret mode par lock karo</span>
-                <span className="block text-[10.5px] leading-snug text-muted">Secret mode kholte hi PIN maangega</span>
+                <span className="block text-[12px] font-extrabold text-cream">Lock on Secret mode</span>
+                <span className="block text-[10.5px] leading-snug text-muted">Asks for PIN as soon as Secret mode is opened</span>
               </span>
             </button>
 
@@ -277,10 +277,10 @@ export function AppLockSettings() {
             disabled={busy}
             className="tap inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-xs font-extrabold text-emerald-950 shadow-[0_12px_30px_-14px_rgba(52,211,153,0.8)] hover:brightness-110 disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:px-5"
           >
-            <ShieldCheck className="size-4" /> {busy ? 'Setup ho raha hai...' : 'App Lock on karo'}
+            <ShieldCheck className="size-4" /> {busy ? 'Setting up...' : 'Turn on App Lock'}
           </button>
           <p className="text-[10.5px] leading-relaxed text-muted/70">
-            Dhyan rahe: PIN bhoolne par is device ka local data reset karna padega. Hash PBKDF2-SHA256 se banega.
+            Note: If you forget your PIN, local data on this device will need to be reset. The hash is created with PBKDF2-SHA256.
           </p>
         </form>
       ) : (
@@ -299,11 +299,11 @@ export function AppLockSettings() {
                 <span className={cn('absolute top-0.5 size-4 rounded-full bg-white shadow transition-all', appLock.lockOnSecret ? 'left-[18px]' : 'left-0.5')} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[12px] font-extrabold text-cream">Secret mode par lock</span>
+                <span className="block text-[12px] font-extrabold text-cream">Lock on Secret mode</span>
                 <span className="block text-[10.5px] leading-snug text-muted">
                   {activeMode?.kind === 'secret' && appLock.lockOnSecret
-                    ? 'Abhi Secret mode on hai — lock turant lagega'
-                    : 'Secret mode kholte hi PIN maangega'}
+                    ? 'Secret mode is on right now — the lock will apply immediately'
+                    : 'Asks for PIN as soon as Secret mode is opened'}
                 </span>
               </span>
             </button>
@@ -346,11 +346,11 @@ export function AppLockSettings() {
                       appLock.passkeyEnabled ? 'bg-emerald-400/15 text-emerald-200' : 'bg-white/[0.06] text-muted',
                     )}
                   >
-                    {appLock.passkeyEnabled ? 'On hai' : 'Off hai'}
+                    {appLock.passkeyEnabled ? 'On' : 'Off'}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                  PIN ke saath fingerprint, face ya screen lock se bhi unlock karo. Passkey sirf is device mein rehti hai — NOVA server par nahi jaati, aur PIN hamesha fallback rahega.
+                  Unlock with fingerprint, face or screen lock along with your PIN. The passkey stays only on this device — it is never sent to NOVA servers, and PIN always works as a fallback.
                 </p>
 
                 <div className="mt-2.5">
@@ -363,17 +363,17 @@ export function AppLockSettings() {
                         className="tap inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 text-[11.5px] font-bold text-rose-200 hover:bg-rose-500/20 disabled:cursor-wait disabled:opacity-60"
                       >
                         {passkeyBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Fingerprint className="size-3.5" />}
-                        {passkeyBusy ? 'Hata rahe hain...' : 'Passkey hatao'}
+                        {passkeyBusy ? 'Removing...' : 'Remove passkey'}
                       </button>
                       {passkeyAvailable === false && (
                         <span className="text-[10.5px] font-semibold text-amber-200/90">
-                          Is browser par passkey verify support nahi — PIN se unlock karo.
+                          This browser does not support passkey verification — unlock with PIN.
                         </span>
                       )}
                     </div>
                   ) : passkeyAvailable === null ? (
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted">
-                      <Loader2 className="size-3.5 animate-spin" /> Device passkey check ho rahi hai...
+                      <Loader2 className="size-3.5 animate-spin" /> Checking device passkey...
                     </span>
                   ) : passkeyAvailable ? (
                     <button
@@ -383,11 +383,11 @@ export function AppLockSettings() {
                       className="tap inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-[11.5px] font-extrabold text-emerald-950 hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
                     >
                       {passkeyBusy ? <Loader2 className="size-3.5 animate-spin" /> : <Fingerprint className="size-3.5" />}
-                      {passkeyBusy ? 'Passkey register ho rahi hai...' : 'Passkey on karo'}
+                      {passkeyBusy ? 'Registering passkey...' : 'Turn on passkey'}
                     </button>
                   ) : (
                     <p className="text-[10.5px] leading-relaxed text-muted/80">
-                      Is browser/device par biometric passkey available nahi hai (ya site HTTPS/localhost par nahi hai). PIN se App Lock waise hi chalega.
+                      Biometric passkey is not available on this browser/device (or the site is not on HTTPS/localhost). App Lock will keep working with PIN.
                     </p>
                   )}
                 </div>
@@ -407,7 +407,7 @@ export function AppLockSettings() {
               onClick={lockApp}
               className="tap inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[11.5px] font-extrabold text-white hover:bg-primary-strong"
             >
-              <LockKeyhole className="size-3.5" /> Abhi lock karo
+              <LockKeyhole className="size-3.5" /> Lock now
             </button>
             <button
               type="button"
@@ -418,7 +418,7 @@ export function AppLockSettings() {
               aria-expanded={changeOpen}
               className="tap inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 text-[11.5px] font-bold text-muted hover:text-cream"
             >
-              <RefreshCw className="size-3.5" /> PIN badlo
+              <RefreshCw className="size-3.5" /> Change PIN
             </button>
           </div>
 
@@ -427,7 +427,7 @@ export function AppLockSettings() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">
                   <span className="mb-1.5 flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">
-                    <KeyRound className="size-3" /> Naya PIN
+                    <KeyRound className="size-3" /> New PIN
                   </span>
                   <input
                     value={changeNewPin}
@@ -445,7 +445,7 @@ export function AppLockSettings() {
                 </label>
                 <label className="block">
                   <span className="mb-1.5 flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">
-                    <Hash className="size-3" /> Naya PIN dobara
+                    <Hash className="size-3" /> Confirm new PIN
                   </span>
                   <input
                     value={changeConfirm}
@@ -457,7 +457,7 @@ export function AppLockSettings() {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={8}
-                    placeholder="Wahi PIN dobara"
+                    placeholder="Re-enter the same PIN"
                     className="h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm text-cream placeholder:text-muted/50 focus:border-primary/50"
                   />
                 </label>
@@ -472,14 +472,14 @@ export function AppLockSettings() {
                 disabled={changeBusy}
                 className="tap inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-[11.5px] font-extrabold text-white hover:bg-primary-strong disabled:cursor-wait disabled:opacity-60"
               >
-                <KeyRound className="size-3.5" /> {changeBusy ? 'Save ho raha hai...' : 'Naya PIN save karo'}
+                <KeyRound className="size-3.5" /> {changeBusy ? 'Saving...' : 'Save new PIN'}
               </button>
             </form>
           )}
 
           <form onSubmit={(event) => void disable(event)} className="rounded-2xl border border-rose-400/15 bg-rose-500/[0.04] p-3.5">
-            <p className="text-[11.5px] font-extrabold text-cream">App Lock off karna hai?</p>
-            <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">Pehle apna current PIN daalo — galat PIN par lock on hi rahega.</p>
+            <p className="text-[11.5px] font-extrabold text-cream">Turn off App Lock?</p>
+            <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">Enter your current PIN first — with a wrong PIN the lock stays on.</p>
             <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
               <input
                 value={disablePin}
@@ -492,7 +492,7 @@ export function AppLockSettings() {
                 autoComplete="off"
                 maxLength={8}
                 placeholder="Current PIN"
-                aria-label="App Lock off karne ke liye PIN"
+                aria-label="PIN to turn off App Lock"
                 className="h-10 min-w-0 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 text-sm tracking-[0.25em] text-cream placeholder:tracking-normal placeholder:text-muted/50 focus:border-rose-400/45"
               />
               <button
@@ -500,7 +500,7 @@ export function AppLockSettings() {
                 disabled={disableBusy}
                 className="tap inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 text-[11.5px] font-bold text-rose-200 hover:bg-rose-500/20 disabled:cursor-wait disabled:opacity-60"
               >
-                {disableBusy ? 'Off ho raha hai...' : 'App Lock off karo'}
+                {disableBusy ? 'Turning off...' : 'Turn off App Lock'}
               </button>
             </div>
             {disableError && (

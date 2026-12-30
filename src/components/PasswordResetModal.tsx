@@ -32,11 +32,11 @@ export function PasswordResetModal() {
     event.preventDefault();
     if (busy) return;
     if (password.length < MIN_PASSWORD) {
-      setError(`Naya password kam se kam ${MIN_PASSWORD} characters ka rakho.`);
+      setError(`Keep your new password at least ${MIN_PASSWORD} characters long.`);
       return;
     }
     if (password !== confirm) {
-      setError('Dono passwords match nahi kar rahe.');
+      setError('The two passwords do not match.');
       return;
     }
     setBusy(true);
@@ -44,7 +44,7 @@ export function PasswordResetModal() {
     const result = await completePasswordReset(password);
     setBusy(false);
     if (!result.ok) {
-      setError(result.error ?? 'Password update nahi hua. Dobara try karo.');
+      setError(result.error ?? 'Could not update password. Please try again.');
       return;
     }
     setPassword('');
@@ -55,8 +55,8 @@ export function PasswordResetModal() {
     <Modal
       open={passwordRecovery}
       onClose={close}
-      title="Naya password set karo"
-      subtitle="Aapne password reset link khola hai. Ab is Account ke liye ek naya strong password daalo — iske baad aap seedha login ho jaoge."
+      title="Set a new password"
+      subtitle="You have opened a password reset link. Now enter a new strong password for this Account — after that you will be logged in directly."
       size="sm"
     >
       <form onSubmit={(event) => void submit(event)} className="space-y-4 px-5 py-5 sm:px-6">
@@ -65,12 +65,12 @@ export function PasswordResetModal() {
             <ShieldCheck className="size-4" />
           </span>
           <p className="text-[11.5px] leading-relaxed text-muted">
-            Reset link sirf ek baar aur thodi der ke liye valid hota hai. Naya password kam se kam {MIN_PASSWORD} characters ka rakho.
+            The reset link is valid only once and for a short time. Keep your new password at least {MIN_PASSWORD} characters long.
           </p>
         </div>
 
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Naya password</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">New password</span>
           <input
             value={password}
             onChange={(event) => {
@@ -80,13 +80,13 @@ export function PasswordResetModal() {
             type="password"
             autoComplete="new-password"
             autoFocus
-            placeholder="Naya password"
+            placeholder="New password"
             className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Password dobara</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Confirm password</span>
           <input
             value={confirm}
             onChange={(event) => {
@@ -95,7 +95,7 @@ export function PasswordResetModal() {
             }}
             type="password"
             autoComplete="new-password"
-            placeholder="Wahi password dobara"
+            placeholder="Enter the same password again"
             className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
           />
         </label>
@@ -112,7 +112,7 @@ export function PasswordResetModal() {
           className="tap inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
         >
           <KeyRound className="size-4" />
-          {busy ? 'Password save ho raha hai...' : 'Password save karo'}
+          {busy ? 'Saving password...' : 'Save password'}
         </button>
         <button
           type="button"
@@ -120,7 +120,7 @@ export function PasswordResetModal() {
           disabled={busy}
           className="tap h-10 w-full rounded-xl text-xs font-bold text-muted hover:text-cream disabled:opacity-50"
         >
-          Abhi nahi — baad mein
+          Not now — later
         </button>
       </form>
     </Modal>

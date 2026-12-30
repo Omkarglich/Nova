@@ -68,7 +68,7 @@ export function PostCard({ post }: { post: Post }) {
 
   const guardInactiveOwn = () => {
     if (!isInactiveOwn) return true;
-    showToast('Ye doosre mode ki Post hai. Pehle wahi mode on karo, phir interact karo.', 'info');
+    showToast('This post is from another mode. Turn that mode on first, then interact.', 'info');
     return false;
   };
 
@@ -86,7 +86,7 @@ export function PostCard({ post }: { post: Post }) {
 
   const handleShareToMode = async () => {
     if (!shareTargetId) {
-      setShareError('Pehle ek target mode chuno.');
+      setShareError('Choose a target mode first.');
       return;
     }
     setShareBusy(true);
@@ -94,7 +94,7 @@ export function PostCard({ post }: { post: Post }) {
     const result = await crossPost(post.id, shareTargetId);
     setShareBusy(false);
     if (!result.ok) {
-      setShareError(result.error ?? 'Cross-mode share nahi hua. Dobara try karo.');
+      setShareError(result.error ?? 'Cross-mode share did not go through. Please try again.');
       return;
     }
     setShareOpen(false);
@@ -109,9 +109,9 @@ export function PostCard({ post }: { post: Post }) {
         return;
       }
       await navigator.clipboard.writeText(shareText);
-      showToast('Post ka text copy ho gaya — apne logon ko bhejo!', 'success');
+      showToast('Post text copied — share it with your people!', 'success');
     } catch {
-      showToast('Share cancel ho gaya.', 'info');
+      showToast('Share cancelled.', 'info');
     }
   };
 
@@ -130,7 +130,7 @@ export function PostCard({ post }: { post: Post }) {
   return (
     <article className="surface-card relative rounded-[26px] animate-fade-up">
       <div className="flex items-start gap-3 px-4 pb-3 pt-4 sm:px-5">
-        <button type="button" onClick={openProfile} aria-label={`${layer.name} ki profile kholo`} className="tap shrink-0 rounded-full">
+        <button type="button" onClick={openProfile} aria-label={`Open ${layer.name}'s profile`} className="tap shrink-0 rounded-full">
           <Avatar name={layer.name} gradient={layer.avatarGradient} initials={layer.initials} size="md" online={isOwn && state.privacy.onlineStatus} />
         </button>
         <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export function PostCard({ post }: { post: Post }) {
           </button>
           {menuOpen && (
             <>
-              <button type="button" aria-label="Menu band karo" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 cursor-default" />
+              <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 cursor-default" />
               <div className="glass-strong absolute right-0 top-9 z-50 w-52 rounded-2xl border border-white/10 p-1.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] animate-scale-in">
                 {!isOwn ? (
                   <>
@@ -186,7 +186,7 @@ export function PostCard({ post }: { post: Post }) {
                     <MenuItem
                       icon={isMuted ? Volume2 : VolumeX}
                       label={isMuted ? 'Unmute' : 'Mute'}
-                      hint="Unhe pata nahi chalega"
+                      hint="They won't know"
                       onClick={() => {
                         muteLayer(post.layerId);
                         setMenuOpen(false);
@@ -194,9 +194,9 @@ export function PostCard({ post }: { post: Post }) {
                     />
                     <MenuItem
                       icon={Flag}
-                      label="Report karo"
+                      label="Report"
                       onClick={() => {
-                        openReport({ targetType: 'post', targetId: post.id, label: `${layer.name} ki Post` });
+                        openReport({ targetType: 'post', targetId: post.id, label: `${layer.name}'s post` });
                         setMenuOpen(false);
                       }}
                     />
@@ -204,7 +204,7 @@ export function PostCard({ post }: { post: Post }) {
                     <MenuItem
                       icon={Flag}
                       label="Block"
-                      hint="Block — content aur Chat band"
+                      hint="Block — hides content and Chat"
                       danger
                       onClick={() => {
                         blockLayer(post.layerId);
@@ -216,7 +216,7 @@ export function PostCard({ post }: { post: Post }) {
                   <>
                     <MenuItem
                       icon={UsersRound}
-                      label="Mera Profile kholo"
+                      label="Open my Profile"
                       onClick={() => {
                         setMenuOpen(false);
                         openProfile();
@@ -224,7 +224,7 @@ export function PostCard({ post }: { post: Post }) {
                     />
                     <MenuItem
                       icon={Share2}
-                      label="Post share karo"
+                      label="Share post"
                       onClick={() => {
                         setMenuOpen(false);
                         void handleShare();
@@ -235,20 +235,20 @@ export function PostCard({ post }: { post: Post }) {
                       label="Share to another mode"
                       hint={
                         post.audience === 'circle'
-                          ? 'Circle Post share nahi ho sakti'
+                          ? 'Circle posts cannot be shared'
                           : sourceModeKind === 'secret'
-                            ? 'Secret content share nahi hoti'
+                            ? 'Secret content cannot be shared'
                             : canCrossPost
-                              ? 'Explicit confirmation ke saath'
-                              : 'Koi doosra mode available nahi'
+                              ? 'With explicit confirmation'
+                              : 'No other mode available'
                       }
                       disabled={!canCrossPost}
                       onClick={() => {
                         setMenuOpen(false);
                         if (!canCrossPost) {
-                          if (post.audience === 'circle') showToast('Circle-only Post doosre mode par share nahi ho sakti.', 'info');
-                          else if (sourceModeKind === 'secret') showToast('Secret mode ki content share nahi ho sakti.', 'info');
-                          else showToast('Abhi koi doosra mode available nahi hai.', 'info');
+                          if (post.audience === 'circle') showToast('Circle-only posts cannot be shared to another mode.', 'info');
+                          else if (sourceModeKind === 'secret') showToast('Secret mode content cannot be shared.', 'info');
+                          else showToast('No other mode is available right now.', 'info');
                           return;
                         }
                         setShareTargetId('');
@@ -267,8 +267,8 @@ export function PostCard({ post }: { post: Post }) {
       {isOwn && post.sharedFromPostId && (
         <div className="flex items-center gap-2 border-b border-white/[0.05] bg-white/[0.025] px-4 py-2 text-[10.5px] font-medium text-muted sm:px-5">
           <Share2 className="size-3 shrink-0 text-primary-soft" />
-          Aapne ye Post doosre mode se yahan share ki hai.{' '}
-          <span className="text-muted/70">Ye note sirf aapko dikhta hai — audience ko source mode nahi pata chalta.</span>
+          You shared this post here from another mode.{' '}
+          <span className="text-muted/70">Only you can see this note — your audience will not know the source mode.</span>
         </div>
       )}
 
@@ -305,7 +305,7 @@ export function PostCard({ post }: { post: Post }) {
               if (!guardInactiveOwn()) return;
               toggleLike(post.id);
             }}
-            aria-label={post.likedByMe ? 'Unlike' : 'Like karo'}
+            aria-label={post.likedByMe ? 'Unlike' : 'Like'}
             aria-pressed={post.likedByMe}
             disabled={isInactiveOwn}
             className={cn(
@@ -322,7 +322,7 @@ export function PostCard({ post }: { post: Post }) {
             type="button"
             onClick={() => document.getElementById(`comment-${post.id}`)?.focus()}
             className="tap inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold text-muted transition hover:bg-white/[0.05] hover:text-cream"
-            aria-label="Comments dekho ya likho"
+            aria-label="View or write comments"
           >
             <MessageCircle className="size-[20px]" />
             {post.comments.length}
@@ -386,7 +386,7 @@ export function PostCard({ post }: { post: Post }) {
                 onClick={() => setShowAllComments((value) => !value)}
                 className="text-xs font-semibold text-muted transition hover:text-cream"
               >
-                {showAllComments ? 'Kam comments dikhao' : `Saari ${post.comments.length} Comments dekho`}
+                {showAllComments ? 'Show fewer comments' : `View all ${post.comments.length} comments`}
               </button>
             )}
             {visibleComments.map((item) => {
@@ -412,10 +412,10 @@ export function PostCard({ post }: { post: Post }) {
                     <button
                       type="button"
                       onClick={() =>
-                        openReport({ targetType: 'comment', targetId: item.id, label: `${commentLayer.name} ka Comment` })
+                        openReport({ targetType: 'comment', targetId: item.id, label: `${commentLayer.name}'s comment` })
                       }
-                      aria-label={`${commentLayer.name} ka Comment report karo`}
-                      title="Report karo"
+                      aria-label={`Report ${commentLayer.name}'s comment`}
+                      title="Report"
                       className="tap mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-muted/55 transition hover:bg-white/[0.06] hover:text-rose-200"
                     >
                       <Flag className="size-3" />
@@ -442,18 +442,18 @@ export function PostCard({ post }: { post: Post }) {
               }}
               placeholder={
                 isInactiveOwn
-                  ? 'Doosre mode ki Post — comment ke liye wahi mode on karo'
-                  : `Comment likho as ${activeLayer.name}...`
+                  ? 'This post is from another mode — turn that mode on to comment'
+                  : `Write a comment as ${activeLayer.name}...`
               }
               disabled={isInactiveOwn}
-              aria-label="Comment likho"
+              aria-label="Write a comment"
               className="h-10 w-full rounded-full border border-white/[0.07] bg-white/[0.035] pl-4 pr-11 text-[13px] text-cream placeholder:text-muted/60 transition focus:border-primary/45 focus:bg-white/[0.055] disabled:cursor-not-allowed disabled:opacity-60"
             />
             <button
               type="button"
               onClick={() => void submitComment()}
               disabled={!comment.trim() || postingComment}
-              aria-label="Comment post karo"
+              aria-label="Post comment"
               className={cn(
                 'tap absolute right-1 top-1 grid size-8 place-items-center rounded-full transition',
                 comment.trim() ? 'bg-primary text-white hover:bg-primary-strong' : 'text-muted/40',
@@ -471,7 +471,7 @@ export function PostCard({ post }: { post: Post }) {
           setShareOpen(false);
         }}
         title="Share to another mode?"
-        subtitle="Ye Post target mode ki apni identity se ek nayi copy banegi. Auto cross-post nahi hota — aapko explicitly confirm karna hoga."
+        subtitle="This post will be shared as a new copy using the target mode's own identity. It will not auto cross-post — you need to confirm explicitly."
         size="md"
       >
         <div className="space-y-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
@@ -484,7 +484,7 @@ export function PostCard({ post }: { post: Post }) {
           </div>
 
           <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kis mode par share karna hai?</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Which mode do you want to share to?</p>
             <div className="space-y-2">
               {crossTargets.map((mode) => {
                 const targetLayer = state.layers.find((item) => item.id === mode.layerId);
@@ -529,16 +529,16 @@ export function PostCard({ post }: { post: Post }) {
 
           {shareTargetId && (
             <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-3.5 text-[11.5px] leading-relaxed text-amber-100">
-              <p className="font-bold">Dhyan se confirm karo</p>
+              <p className="font-bold">Confirm carefully</p>
               <p className="mt-1">
                 {(() => {
                   const target = crossTargets.find((mode) => mode.id === shareTargetId);
                   const targetLayer = state.layers.find((item) => item.id === target?.layerId);
-                  return `Ye Post “${target?.name ?? 'target'}” mode mein ${targetLayer?.name ?? ''} (${targetLayer?.handle ?? ''}) ki identity se publish hogi. ${
+                  return `This post will be published in “${target?.name ?? 'target'}” mode as ${targetLayer?.name ?? ''} (${targetLayer?.handle ?? ''}). ${
                     targetLayer?.privacy === 'khula'
-                      ? 'Target Profile public hai, isliye ye copy zyada logon ko dikh sakti hai.'
-                      : 'Sirf target ke approved followers isse dekh payenge.'
-                  } Original Post apne source mode mein hi rahegi.`;
+                      ? 'The target Profile is public, so this copy may be seen by more people.'
+                      : 'Only the target\'s approved followers will be able to see it.'
+                  } The original post will stay in its source mode.`;
                 })()}
               </p>
             </div>
@@ -566,7 +566,7 @@ export function PostCard({ post }: { post: Post }) {
               className="tap inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 py-2.5 text-[12.5px] font-extrabold text-white shadow-[0_12px_28px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Share2 className="size-4" />
-              {shareBusy ? 'Share ho raha hai...' : 'Confirm & share'}
+              {shareBusy ? 'Sharing...' : 'Confirm & share'}
             </button>
           </div>
         </div>

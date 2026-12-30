@@ -52,10 +52,10 @@ export function CircleDetailPage() {
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-violet-500 via-fuchsia-500 to-pink-500 text-3xl shadow-xl">
             💜
           </span>
-          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Ye Circle Friends mode mein khulta hai</h2>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">This Circle opens in Friends mode</h2>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-            Aap abhi <span className="font-bold text-cream">{activeMode?.name ?? 'doosre'} mode</span> mein ho. Circle ke Posts, Chat aur
-            members sirf Friends mode ki pehchaan se dikhte hain — doosre mode se ye access nahi hota.
+            You are currently in <span className="font-bold text-cream">{activeMode?.name ?? 'another'} mode</span>. Circle Posts, Chat and
+            members only show under your Friends mode identity — other modes can't access them.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
             {friendsMode && (
@@ -66,14 +66,14 @@ export function CircleDetailPage() {
                 }}
                 className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 px-5 text-xs font-extrabold text-white hover:brightness-110"
               >
-                🌙 Friends mode on karo
+                🌙 Turn on Friends mode
               </button>
             )}
             <Link
               to="/"
               className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
             >
-              Wapas Home
+              Back to Home
             </Link>
           </div>
         </section>
@@ -87,11 +87,11 @@ export function CircleDetailPage() {
         <EmptyState
           icon={<LockKeyhole className="size-6" />}
           tone="pink"
-          title="Ye Circle nahi mila"
-          text="Ho sakta hai Circle delete ho gaya ho. Apne Circles ki list kholo ya naya Circle banao."
+          title="Circle not found"
+          text="This Circle may have been deleted. Open your Circles list or create a new Circle."
           action={
             <Link to="/circle" className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong">
-              Apne Circles kholo
+              Open your Circles
             </Link>
           }
         />
@@ -112,7 +112,7 @@ export function CircleDetailPage() {
   const submitAdd = (event: FormEvent) => {
     event.preventDefault();
     if (selectedIds.length === 0) {
-      setError('Kam se kam ek follower chuno.');
+      setError('Choose at least one follower.');
       return;
     }
     addCircleMembers(circle.id, selectedIds);
@@ -126,7 +126,7 @@ export function CircleDetailPage() {
     if (state.conversations.some((conversation) => conversation.id === conversationId)) {
       navigate(`/baat/${conversationId}`);
     } else {
-      showToast('Is Circle ki Group Chat abhi taiyaar nahi hai. Privacy se ek naya Circle banao.', 'info');
+      showToast("This Circle's Group Chat isn't ready yet. Create a new Circle from Privacy.", 'info');
     }
   };
 
@@ -137,10 +137,10 @@ export function CircleDetailPage() {
           to="/circle"
           className="tap inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.035] px-3.5 py-2 text-xs font-bold text-muted hover:text-cream"
         >
-          <ArrowLeft className="size-3.5" /> Apne Circles
+          <ArrowLeft className="size-3.5" /> Your Circles
         </Link>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-pink-400/20 bg-pink-400/10 px-3 py-1.5 text-[10.5px] font-bold text-pink-200">
-          <LockKeyhole className="size-3" /> Sirf members ke liye
+          <LockKeyhole className="size-3" /> For members only
         </span>
       </div>
 
@@ -165,7 +165,7 @@ export function CircleDetailPage() {
                   <Sparkles className="size-3.5 text-primary-soft" /> {posts.length} Posts
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="size-3.5 text-sky-300" /> {timeAgo(circle.createdAt)} bana
+                  <Clock className="size-3.5 text-sky-300" /> Created {timeAgo(circle.createdAt)} ago
                 </span>
               </div>
             </div>
@@ -175,7 +175,7 @@ export function CircleDetailPage() {
                 onClick={() => openComposer({ mode: 'post', audience: 'circle', circleId: circle.id })}
                 className="tap inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 text-xs font-extrabold text-white shadow-[0_12px_30px_-14px_rgba(139,92,246,0.95)] hover:brightness-110"
               >
-                <Plus className="size-4" /> Naya Post
+                <Plus className="size-4" /> New Post
               </button>
               <button
                 type="button"
@@ -189,14 +189,14 @@ export function CircleDetailPage() {
                 onClick={openAdd}
                 className="tap inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 text-xs font-bold text-cream hover:bg-white/[0.08]"
               >
-                <UserPlus className="size-4" /> Member add karo
+                <UserPlus className="size-4" /> Add members
               </button>
             </div>
           </div>
 
           <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-pink-400/15 bg-pink-400/[0.05] px-3.5 py-3 text-[11.5px] leading-relaxed text-muted">
             <LockKeyhole className="mt-0.5 size-3.5 shrink-0 text-pink-200" />
-            Is Circle ke Posts, Group Chat aur member list sirf yahan ke logon ko dikhte hain. Ye kabhi Home, Discover ya kisi aur ke feed mein nahi aate.
+            Posts, Group Chat and the member list of this Circle are visible only to people here. They never appear on Home, Discover or anyone else's feed.
           </div>
         </div>
       </section>
@@ -204,22 +204,22 @@ export function CircleDetailPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_310px]">
         <section className="min-w-0 space-y-4">
           <div>
-            <h3 className="font-display text-lg font-extrabold text-cream">Circle ke Posts</h3>
-            <p className="mt-0.5 text-xs text-muted">Sirf is Circle ke members ko dikhte hain.</p>
+            <h3 className="font-display text-lg font-extrabold text-cream">Circle Posts</h3>
+            <p className="mt-0.5 text-xs text-muted">Visible only to members of this Circle.</p>
           </div>
           {posts.length === 0 ? (
             <EmptyState
               icon={<Sparkles className="size-6" />}
               tone="pink"
-              title="Circle mein abhi koi Post nahi"
-              text="Pehla Post aap share karo — photo, video ya sirf text. Sirf Circle wale hi dekhenge."
+              title="No Posts in this Circle yet"
+              text="Share the first Post — a photo, video or just text. Only people in this Circle will see it."
               action={
                 <button
                   type="button"
                   onClick={() => openComposer({ mode: 'post', audience: 'circle', circleId: circle.id })}
                   className="tap inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-primary px-4 py-2.5 text-xs font-extrabold text-white hover:brightness-110"
                 >
-                  <Plus className="size-4" /> Pehla Circle Post banao
+                  <Plus className="size-4" /> Create the first Circle Post
                 </button>
               }
             />
@@ -238,12 +238,12 @@ export function CircleDetailPage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-sm font-extrabold text-cream">Circle Members</h3>
-                  <p className="mt-0.5 text-[10.5px] text-muted">{circle.members.length} log · sirf invite se</p>
+                  <p className="mt-0.5 text-[10.5px] text-muted">{circle.members.length} people · invite only</p>
                 </div>
                 <button
                   type="button"
                   onClick={openAdd}
-                  aria-label="Member add karo"
+                  aria-label="Add members"
                   className="tap grid size-8 place-items-center rounded-xl bg-pink-400/15 text-pink-200 hover:bg-pink-400/25"
                 >
                   <Plus className="size-4" />
@@ -277,11 +277,11 @@ export function CircleDetailPage() {
                   onClick={openAdd}
                   className="tap mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/12 px-3 py-2.5 text-[11.5px] font-bold text-muted hover:border-pink-400/35 hover:text-pink-100"
                 >
-                  <UserPlus className="size-3.5" /> Aur followers add karo
+                  <UserPlus className="size-3.5" /> Add more followers
                 </button>
               ) : (
                 <p className="mt-2.5 rounded-xl bg-white/[0.03] px-3 py-2.5 text-center text-[10.5px] text-muted/75">
-                  Abhi saare available log is Circle mein hain.
+                  Everyone available is already in this Circle.
                 </p>
               )}
             </section>
@@ -291,12 +291,12 @@ export function CircleDetailPage() {
                 <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
                   <ShieldCheck className="size-4" />
                 </span>
-                <h3 className="text-xs font-extrabold text-cream">Circle mein kya-kya hota hai?</h3>
+                <h3 className="text-xs font-extrabold text-cream">What's inside a Circle?</h3>
               </div>
               <ul className="mt-3 space-y-2 text-[11.5px] leading-relaxed text-muted">
-                <li className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-pink-300" /> <span><span className="font-bold text-cream">Posts:</span> photo, video ya text — sab sirf members ke liye.</span></li>
-                <li className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-300" /> <span><span className="font-bold text-cream">Group Chat:</span> Circle ke saare members ke saath ek private chat.</span></li>
-                <li className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-300" /> <span><span className="font-bold text-cream">Members:</span> sirf aap add kar sakte ho, koi bahar se join nahi kar sakta.</span></li>
+                <li className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-pink-300" /> <span><span className="font-bold text-cream">Posts:</span> photos, videos or text — all for members only.</span></li>
+                <li className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-sky-300" /> <span><span className="font-bold text-cream">Group Chat:</span> one private chat with all members of the Circle.</span></li>
+                <li className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-300" /> <span><span className="font-bold text-cream">Members:</span> only you can add people, no one can join from outside.</span></li>
               </ul>
             </section>
           </div>
@@ -306,16 +306,16 @@ export function CircleDetailPage() {
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Circle mein followers add karo"
-        subtitle="Sirf wahi log jinko aap yahan add karoge, is Circle ka content dekh payenge."
+        title="Add followers to this Circle"
+        subtitle="Only the people you add here will be able to see this Circle's content."
         size="md"
       >
         <form onSubmit={submitAdd} className="px-5 py-5 sm:px-6">
           {candidates.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
               <UsersRound className="mx-auto size-6 text-muted" />
-              <p className="mt-2 text-sm font-bold text-cream">Add karne ke liye koi naya follower nahi</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted">Discover se naye Profiles dhoondo aur unhe follow karo, phir yahan add kar sakoge.</p>
+              <p className="mt-2 text-sm font-bold text-cream">No new followers to add</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">Find new Profiles in Discover and follow them, then you can add them here.</p>
             </div>
           ) : (
             <div className="thin-scrollbar max-h-[340px] space-y-1 overflow-y-auto pr-1">
@@ -377,7 +377,7 @@ export function CircleDetailPage() {
                   : 'bg-gradient-to-r from-pink-500 via-fuchsia-500 to-primary text-white hover:brightness-110',
               )}
             >
-              <UserPlus className="size-4" /> {selectedIds.length > 0 ? `${selectedIds.length} followers add karo` : 'Followers chuno'}
+              <UserPlus className="size-4" /> {selectedIds.length > 0 ? `Add ${selectedIds.length} followers` : 'Choose followers'}
             </button>
           </div>
         </form>

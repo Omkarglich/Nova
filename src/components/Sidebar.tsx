@@ -89,7 +89,7 @@ export function Sidebar() {
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col border-r border-white/[0.06] bg-[#0c0c15]/92 backdrop-blur-2xl lg:flex">
       <div className="px-5 pb-3 pt-5">
-        <button type="button" onClick={() => navigate('/')} className="text-left" aria-label="NOVA Home kholo">
+        <button type="button" onClick={() => navigate('/')} className="text-left" aria-label="Open NOVA Home">
           <Logo />
         </button>
       </div>
@@ -105,8 +105,8 @@ export function Sidebar() {
             <Plus className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-extrabold leading-tight">Naya Post</span>
-            <span className="block text-[10px] font-medium text-white/75">Post ya Story banao</span>
+            <span className="block text-[13px] font-extrabold leading-tight">New Post</span>
+            <span className="block text-[10px] font-medium text-white/75">Create a Post or Story</span>
           </span>
           <Sparkles className="size-4 text-white/80 transition group-hover:rotate-12" />
         </button>
@@ -129,7 +129,7 @@ export function Sidebar() {
 
         <div className="space-y-1">
           <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted/55">Account & Privacy</p>
-          <SideNavItem to="/roop" icon={UserRound} label="Profile" hint="Active mode ki Profile" accent="violet" />
+          <SideNavItem to="/roop" icon={UserRound} label="Profile" hint="Active mode's Profile" accent="violet" />
           <SideNavItem to="/nijta" icon={ShieldCheck} label="Privacy" hint="Settings, data & safety" accent="emerald" />
         </div>
 
@@ -176,7 +176,7 @@ export function Sidebar() {
         >
           <BookOpen className="size-4" />
           Feature Guide
-          <span className="ml-auto text-[10px] font-medium text-muted/60">Simple matlab</span>
+          <span className="ml-auto text-[10px] font-medium text-muted/60">In simple words</span>
         </button>
 
         <div className="mt-1.5 flex items-center gap-2 rounded-2xl bg-white/[0.03] p-2">
@@ -188,8 +188,8 @@ export function Sidebar() {
           <button
             type="button"
             onClick={logout}
-            aria-label="Bahar Aao"
-            title="Bahar Aao"
+            aria-label="Log out"
+            title="Log out"
             className="tap grid size-8 shrink-0 place-items-center rounded-xl text-muted hover:bg-rose-500/15 hover:text-rose-300"
           >
             <LogOut className="size-4" />

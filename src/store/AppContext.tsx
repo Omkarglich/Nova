@@ -315,7 +315,7 @@ function hashString(value: string) {
 function createFreshState(input: OnboardingInput): NovaState {
   const base = createSeedState();
   const now = Date.now();
-  const handle = normalizeHandle(input.handle) || '@mera.profile';
+  const handle = normalizeHandle(input.handle) || '@my.profile';
   const displayName = input.layerName?.trim() || input.name.trim().split(/\s+/)[0] || 'NOVA User';
   const handleBase = (handle.replace(/^@/, '').split('.')[0] || 'nova').slice(0, 20);
   const suffix = Math.random().toString(36).slice(2, 6);
@@ -326,7 +326,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     id: 'layer-me',
     name: displayName,
     handle,
-    bio: input.bio.trim() || 'Mera NOVA Profile, nayi kahani. ✨',
+    bio: input.bio.trim() || 'My NOVA Profile, a new story. ✨',
     emoji: '🌙',
     initials: initialsOf(displayName),
     avatarGradient: GRADIENTS.violet,
@@ -340,7 +340,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     interests: [...interests],
     isOwn: true,
     isDefault: true,
-    tagline: input.privacy === 'niji' ? 'Private Profile' : 'Public Profile · Discover mein dikhta hai',
+    tagline: input.privacy === 'niji' ? 'Private Profile' : 'Public Profile · Visible on Discover',
     modeKind: 'friends',
     modeId: 'mode-me-friends',
   };
@@ -348,7 +348,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     id: 'layer-me-creator',
     name: displayName,
     handle: `@${handleBase}.creator`,
-    bio: 'Kaam, projects aur ideas — public creator profile. ✨',
+    bio: 'Work, projects and ideas — a public creator profile. ✨',
     emoji: '✨',
     initials: initialsOf(displayName),
     avatarGradient: GRADIENTS.berry,
@@ -361,7 +361,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     discoverable: true,
     interests: [...interests],
     isOwn: true,
-    tagline: 'Creator · Discover mein dikhta hai',
+    tagline: 'Creator · Visible on Discover',
     modeKind: 'creator',
     modeId: 'mode-me-creator',
   };
@@ -369,7 +369,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     id: 'layer-me-secret',
     name: secretAlias.alias,
     handle: `@gumnaam.${suffix}`,
-    bio: 'Gumnaam pehchaan — sirf anonymous discussions ke liye.',
+    bio: 'Anonymous identity — only for anonymous discussions.',
     emoji: '🎭',
     initials: initialsOf(secretAlias.alias),
     avatarGradient: GRADIENTS.slate,
@@ -427,7 +427,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     },
   ];
 
-  const firstName = input.name.trim().split(/\s+/)[0] || 'Dost';
+  const firstName = input.name.trim().split(/\s+/)[0] || 'Friend';
   const welcomeConversation: Conversation = {
     id: 'dm-nova-guide',
     kind: 'dm',
@@ -441,7 +441,7 @@ function createFreshState(input: OnboardingInput): NovaState {
       {
         id: 'm-nova-1',
         sender: 'them',
-        text: `Namaste ${firstName}! Main NOVA hoon. Aapka Friends mode ready hai — upar mode switcher se Creator ya Secret mode bhi try karo. Har mode ki apni Profile, Feed aur Chats alag rehti hain. ✨`,
+        text: `Hi ${firstName}! I am NOVA. Your Friends mode is ready — use the mode switcher at the top to try Creator or Secret mode too. Every mode has its own Profile, Feed and Chats. ✨`,
         createdAt: now,
       },
     ],
@@ -475,8 +475,8 @@ function createFreshState(input: OnboardingInput): NovaState {
       {
         id: 'n-welcome',
         type: 'nijta',
-        title: `Swagat hai, ${firstName}! 🎉`,
-        body: 'Aapka Account aur 3 Life Modes ready hain — Friends, Creator aur Secret. Mode switcher se apni pehchaan badlo.',
+        title: `Welcome, ${firstName}! 🎉`,
+        body: 'Your Account and 3 Life Modes are ready — Friends, Creator and Secret. Use the mode switcher to change your identity.',
         createdAt: now,
         read: false,
         recipientLayerId: friendsLayer.id,
@@ -489,7 +489,7 @@ function createFreshState(input: OnboardingInput): NovaState {
       updatedAt: now,
     })),
     sessions: [
-      { id: 'dev-current', device: 'Yeh Device', browser: 'Browser', location: 'India', lastActive: 'Abhi yahan', current: true },
+      { id: 'dev-current', device: 'This Device', browser: 'Browser', location: 'India', lastActive: 'Active now', current: true },
     ],
     reports: [],
   };
@@ -674,7 +674,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     ...item,
                     messages: [...item.messages, nextMessage],
                     unread: isMine ? 0 : item.unread + 1,
-                    lastActive: 'Abhi',
+                    lastActive: 'Active now',
                   }
                 : item,
             ),
@@ -699,7 +699,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const preview = stateRef.current?.privacy.notificationPreview === true;
           void showDeviceNotification(
             preview ? next.title : 'NOVA',
-            preview ? next.body : 'Nayi notification aayi hai. Kholkar dekho.',
+            preview ? next.body : 'You have a new notification. Open to see.',
             { url: '/sanket', tag: next.id },
           );
         },
@@ -747,7 +747,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [signedIn, mode, state?.onboarded, activeLayer?.id, scheduleRealtimeRefresh]);
 
   const sendPendingVerificationEmail = useCallback(async (pending: PendingSignup): Promise<ActionResult> => {
-    if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
+    if (!isSupabaseConfigured) return { ok: false, error: 'Supabase is not configured.' };
     const email = pending.draft.email;
     const redirectTo = buildVerificationRedirectUrl(pending.nonce);
     let errorMessage: string | undefined;
@@ -793,16 +793,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.rpc('complete_onboarding', {
         p_name: draft.name,
         p_layer_name: (draft.layerName?.trim() || draft.name).slice(0, 60),
-        p_handle: normalizeHandle(draft.handle) || '@mera.profile',
+        p_handle: normalizeHandle(draft.handle) || '@my.profile',
         p_bio: draft.bio,
         p_privacy: draft.privacy === 'khula' ? 'public' : 'private',
         p_interests: draft.interests,
         p_email: draft.email || null,
       });
-      if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding complete nahi hua. Dobara try karo.') };
+      if (error) return { ok: false, error: friendlyDbError(error, 'Onboarding could not be completed. Please try again.') };
 
       const result = await refreshFromSupabase();
-      if (!result.state) return { ok: false, error: result.error ?? 'Profile load nahi hua. Dobara try karo.' };
+      if (!result.state) return { ok: false, error: result.error ?? 'Profile could not be loaded. Please try again.' };
       clearPendingSignup();
       setPendingSignup(null);
       showToast(successMessage, 'success');
@@ -813,16 +813,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const completePendingOnboarding = useCallback(
     async (draftOverride?: SignupDraft, passwordOverride?: string): Promise<ActionResult> => {
-      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
+      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase is not configured.' };
       const pending = readPendingSignup();
-      if (!pending) return { ok: false, error: 'Pending signup nahi mila. Dobara shuru karo.' };
+      if (!pending) return { ok: false, error: 'Pending signup not found. Please start again.' };
 
       // Email is locked to the pending auth user; everything else can be edited
       // on the verified screen before the profile is finally created.
       const draft = draftOverride
         ? sanitizeSignupDraft({ ...draftOverride, email: pending.draft.email })
         : pending.draft;
-      if (!draft) return { ok: false, error: 'Signup details sahi nahi hain. Dobara check karo.' };
+      if (!draft) return { ok: false, error: 'Signup details are not valid. Please check again.' };
       if (draftOverride) {
         setPendingSignup(savePendingSignup(draft, pending.method, pending.nonce, pending.verified));
       }
@@ -852,7 +852,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!verified) {
         return {
           ok: false,
-          error: 'Abhi email verify nahi hua. Inbox mein verification link kholo, phir “Maine email verify kar liya” dabao.',
+          error: 'Email is not verified yet. Open the verification link in your inbox, then tap the verification button.',
         };
       }
       if (!session || !isPendingEmail(session.user.email)) {
@@ -860,25 +860,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ok: false,
           error:
             pending.method === 'confirm'
-              ? 'Session nahi mila. Password daal ke dobara try karo, ya verification link isi browser mein kholo.'
-              : 'Session nahi mila. Verification link isi browser mein kholo, phir Profile complete karo.',
+              ? 'Session not found. Enter your password and try again, or open the verification link in this browser.'
+              : 'Session not found. Open the verification link in this browser, then complete your Profile.',
         };
       }
 
       const verifiedPending = savePendingSignup(draft, pending.method, pending.nonce, true);
       setPendingSignup(verifiedPending);
 
-      return saveOnboardingProfile(draft, 'Email verify ho gaya — swagat hai NOVA par! ✨');
+      return saveOnboardingProfile(draft, 'Email verified — welcome to NOVA! ✨');
     },
     [saveOnboardingProfile],
   );
 
   const resendVerificationEmail = useCallback(async (): Promise<ActionResult> => {
     const pending = readPendingSignup();
-    if (!pending) return { ok: false, error: 'Koi pending verification nahi mila. Dobara signup shuru karo.' };
+    if (!pending) return { ok: false, error: 'No pending verification found. Please start signup again.' };
     const result = await sendPendingVerificationEmail(pending);
     if (!result.ok) return result;
-    showToast('Verification email dobara bhej diya — inbox check karo.', 'info');
+    showToast('Verification email sent again — please check your inbox.', 'info');
     return { ok: true };
   }, [sendPendingVerificationEmail, showToast]);
 
@@ -900,19 +900,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const switchMode = useCallback(
     async (modeId: string): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
-      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
+      if (!mode) return { ok: false, error: 'This mode could not be found.' };
       if (mode.deactivated) {
-        showToast('Ye mode deactivate ho chuka hai. Pehle isse wapas on karo.', 'info');
-        return { ok: false, error: 'Ye mode deactivate ho chuka hai.' };
+        showToast('This mode is deactivated. Please turn it back on first.', 'info');
+        return { ok: false, error: 'This mode is deactivated.' };
       }
       if (previous.activeLayerId === mode.layerId) return { ok: true };
 
       if (useRemote()) {
         const { error } = await supabase.rpc('switch_life_mode', { p_mode_id: modeId });
         if (error) {
-          const message = friendlyDbError(error, 'Mode switch nahi hua. Dobara try karo.');
+          const message = friendlyDbError(error, 'Mode could not be switched. Please try again.');
           showToast(message, 'info');
           return { ok: false, error: message };
         }
@@ -925,7 +925,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState((latest) => (latest ? { ...latest, activeLayerId: mode.layerId } : latest));
         const result = await refreshFromSupabase();
         if (result.state) stateRef.current = result.state;
-        showToast(`${mode.icon} ${mode.name} mode on ho gaya.`, 'success');
+        showToast(`${mode.icon} ${mode.name} mode is on.`, 'success');
         return { ok: true };
       }
 
@@ -933,7 +933,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIsLocked(true);
       }
       setState((latest) => (latest ? { ...latest, activeLayerId: mode.layerId } : latest));
-      showToast(`${mode.icon} ${mode.name} mode on ho gaya.`, 'success');
+      showToast(`${mode.icon} ${mode.name} mode is on.`, 'success');
       return { ok: true };
     },
     [refreshFromSupabase, showToast],
@@ -1014,41 +1014,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setMode('demo');
     if (!keep) setState(createSeedState());
     setSignedIn(true);
-    showToast('Demo khul gaya — sab kuch aapke browser mein safe hai.', 'info');
+    showToast('Demo is open — everything stays safe in your browser.', 'info');
   }, [showToast]);
 
   const resumeSession = useCallback(async () => {
     if (modeRef.current === 'supabase' && isSupabaseConfigured) {
       const result = await refreshFromSupabase();
       if (result.state) {
-        showToast('Wapas swagat! Aapka Home ready hai.', 'success');
+        showToast('Welcome back! Your Home is ready.', 'success');
       } else {
-        showToast(result.error ?? 'Session expire ho gaya — phir se login karo.', 'info');
+        showToast(result.error ?? 'Session expired — please log in again.', 'info');
       }
       return;
     }
     setSignedIn(true);
-    showToast('Wapas swagat! Aapka Home ready hai.', 'success');
+    showToast('Welcome back! Your Home is ready.', 'success');
   }, [refreshFromSupabase, showToast]);
 
   const login = useCallback(
     async (emailInput: string, password: string): Promise<ActionResult> => {
-      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
+      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase is not configured.' };
       const email = emailInput.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Sahi email address likho.' };
-      if (!password) return { ok: false, error: 'Password likho.' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Please enter a valid email address.' };
+      if (!password) return { ok: false, error: 'Please enter your password.' };
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) return { ok: false, error: friendlyAuthError(error.message) };
       const result = await refreshFromSupabase();
       if (result.state) {
         const firstName = result.state.account.name.split(' ')[0];
-        showToast(`Wapas swagat, ${firstName}! ✨`, 'success');
+        showToast(`Welcome back, ${firstName}! ✨`, 'success');
         return { ok: true };
       }
       if (result.needsOnboarding) {
-        return { ok: false, error: 'Ye account abhi complete nahi hua. “Shuru Karo” se apna Profile complete karo.' };
+        return { ok: false, error: 'This account is not complete yet. Please complete your Profile from the signup screen.' };
       }
-      return { ok: false, error: result.error ?? 'Account load nahi hua. Dobara try karo.' };
+      return { ok: false, error: result.error ?? 'Account could not be loaded. Please try again.' };
     },
     [refreshFromSupabase, showToast],
   );
@@ -1065,18 +1065,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setState(null);
       setSignedIn(false);
-      showToast('Bahar aa gaye. Phir milte hain! 👋', 'info');
+      showToast('You are logged out. See you soon! 👋', 'info');
       return;
     }
     setSignedIn(false);
-    showToast('Bahar aa gaye. Phir milte hain! 👋', 'info');
+    showToast('You are logged out. See you soon! 👋', 'info');
   }, [showToast]);
 
   const deleteAccount = useCallback(async () => {
     if (useRemote()) {
       const { error } = await supabase.rpc('delete_my_account');
       if (error) {
-        showToast(friendlyDbError(error, 'Account delete nahi hua. Dobara try karo.'), 'info');
+        showToast(friendlyDbError(error, 'Account could not be deleted. Please try again.'), 'info');
         return;
       }
       await disableDeviceNotifications();
@@ -1087,7 +1087,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       setState(null);
       setSignedIn(false);
-      showToast('Aapka Account aur saara data delete ho gaya.', 'info');
+      showToast('Your Account and all data have been deleted.', 'info');
       return;
     }
     await disableDeviceNotifications();
@@ -1098,7 +1098,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     setState(null);
     setSignedIn(false);
-    showToast('Aapka Account aur demo data delete ho gaya.', 'info');
+    showToast('Your Account and demo data have been deleted.', 'info');
   }, [showToast]);
 
   const completeOnboarding = useCallback(
@@ -1108,7 +1108,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!isSupabaseConfigured) {
           setState(createFreshState(input));
           setSignedIn(true);
-          showToast('Swagat hai NOVA par! Aapka Profile ready hai ✨', 'success');
+          showToast('Welcome to NOVA! Your Profile is ready ✨', 'success');
           return { ok: true };
         }
       }
@@ -1117,7 +1117,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setMode('demo');
         setState(createFreshState(input));
         setSignedIn(true);
-        showToast('Swagat hai NOVA par! Aapka Profile ready hai ✨', 'success');
+        showToast('Welcome to NOVA! Your Profile is ready ✨', 'success');
         return { ok: true };
       }
 
@@ -1153,14 +1153,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (existing.state) {
               clearPendingSignup();
               setPendingSignup(null);
-              showToast('Wapas swagat! Aapka Profile pehle se ready hai ✨', 'success');
+              showToast('Welcome back! Your Profile is already ready ✨', 'success');
               return { ok: true };
             }
             if (!existing.needsOnboarding && existing.error) {
               return { ok: false, error: existing.error };
             }
             if (!EMAIL_VERIFICATION_ENABLED) {
-              return await saveOnboardingProfile(draft, 'Swagat hai NOVA par! Aapka Profile ready hai ✨');
+              return await saveOnboardingProfile(draft, 'Welcome to NOVA! Your Profile is ready ✨');
             }
             const nonce =
               existingPending && existingPending.draft.email.toLowerCase() === email.toLowerCase()
@@ -1172,16 +1172,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (!sent.ok) {
               return {
                 ok: false,
-                error: `Account ban gaya par verification email nahi bhej paye: ${sent.error ?? 'Dobara try karo.'}`,
+                error: `Account created, but we could not send the verification email: ${sent.error ?? 'Please try again.'}`,
               };
             }
-            showToast('Verification email bhej diya — inbox check karo.', 'info');
+            showToast('Verification email sent — please check your inbox.', 'info');
             return { ok: true, verificationRequired: true, email, method: 'magiclink' };
           }
         }
 
         if (password.length < 6) {
-          return { ok: false, error: 'Password kam se kam 6 characters ka rakho.' };
+          return { ok: false, error: 'Password must be at least 6 characters.' };
         }
 
         const nonce = makeSignupNonce();
@@ -1199,7 +1199,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (!EMAIL_VERIFICATION_ENABLED) {
             // Confirm email is OFF during development: the session is ready, so
             // create the NOVA Profile immediately without any email-link step.
-            return await saveOnboardingProfile(draft, 'Swagat hai NOVA par! Aapka Profile ready hai ✨');
+            return await saveOnboardingProfile(draft, 'Welcome to NOVA! Your Profile is ready ✨');
           }
           // Confirm-email is OFF on this Supabase project (autoconfirm). Still verify the inbox
           // with a one-time email link before creating the NOVA profile.
@@ -1209,10 +1209,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (!sent.ok) {
             return {
               ok: false,
-              error: `Account ban gaya par verification email nahi bhej paye: ${sent.error ?? 'Dobara try karo.'}`,
+              error: `Account created, but we could not send the verification email: ${sent.error ?? 'Please try again.'}`,
             };
           }
-          showToast('Verification email bhej diya — inbox check karo.', 'info');
+          showToast('Verification email sent — please check your inbox.', 'info');
           return { ok: true, verificationRequired: true, email, method: 'magiclink' };
         }
 
@@ -1225,32 +1225,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 return {
                   ok: false,
                   error:
-                    'Supabase mein Confirm email ON hai. Abhi email verification off rakhna hai, to Supabase Dashboard → Authentication → Sign In / Providers → Email → Confirm email OFF karo, phir signup karo.',
+                    'Confirm email is ON in Supabase. To keep email verification off right now, turn OFF Confirm email in Supabase Dashboard → Authentication → Sign In / Providers → Email, then sign up.',
                 };
               }
               const saved = savePendingSignup(draft, 'confirm', nonce, false);
               setPendingSignup(saved);
               const sent = await sendPendingVerificationEmail(saved);
-              if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email nahi bhej paye.' };
-              showToast('Verification email dobara bhej diya — inbox check karo.', 'info');
+              if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email could not be sent.' };
+              showToast('Verification email sent again — please check your inbox.', 'info');
               return { ok: true, verificationRequired: true, email, method: 'confirm' };
             }
-            return { ok: false, error: 'Ye email pehle se registered hai. Sahi password daalo ya “Login” karo.' };
+            return { ok: false, error: 'This email is already registered. Enter the correct password or tap “Login”.' };
           }
           const existing = await refreshFromSupabase();
           if (existing.state) {
             clearPendingSignup();
             setPendingSignup(null);
-            showToast(`Wapas swagat, ${existing.state.account.name.split(' ')[0]}! ✨`, 'success');
+            showToast(`Welcome back, ${existing.state.account.name.split(' ')[0]}! ✨`, 'success');
             return { ok: true };
           }
           if (!EMAIL_VERIFICATION_ENABLED) {
-            return await saveOnboardingProfile(draft, 'Swagat hai NOVA par! Aapka Profile ready hai ✨');
+            return await saveOnboardingProfile(draft, 'Welcome to NOVA! Your Profile is ready ✨');
           }
           const saved = savePendingSignup(draft, 'magiclink', nonce, false);
           setPendingSignup(saved);
           const sent = await sendPendingVerificationEmail(saved);
-          if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email nahi bhej paye.' };
+          if (!sent.ok) return { ok: false, error: sent.error ?? 'Verification email could not be sent.' };
           return { ok: true, verificationRequired: true, email, method: 'magiclink' };
         }
 
@@ -1258,17 +1258,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return {
             ok: false,
             error:
-              'Supabase mein Confirm email ON hai. Abhi email verification off rakhna hai, to Supabase Dashboard → Authentication → Sign In / Providers → Email → Confirm email OFF karo, phir signup karo.',
+              'Confirm email is ON in Supabase. To keep email verification off right now, turn OFF Confirm email in Supabase Dashboard → Authentication → Sign In / Providers → Email, then sign up.',
           };
         }
 
         // New signup with Confirm-email ON: Supabase has already sent the confirmation link.
         const saved = savePendingSignup(draft, 'confirm', nonce, false);
         setPendingSignup(saved);
-        showToast('Verification email bhej diya — inbox check karo.', 'info');
+        showToast('Verification email sent — please check your inbox.', 'info');
         return { ok: true, verificationRequired: true, email, method: 'confirm' };
       } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : 'Kuch galat ho gaya. Dobara try karo.' };
+        return { ok: false, error: error instanceof Error ? error.message : 'Something went wrong. Please try again.' };
       }
     },
     [
@@ -1283,20 +1283,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateLayer = useCallback(
     async (layerId: string, patch: LayerPatch): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const current = previous.layers.find((layer) => layer.id === layerId && layer.isOwn);
-      if (!current) return { ok: false, error: 'Sirf apna Profile edit kar sakte ho.' };
+      if (!current) return { ok: false, error: 'You can only edit your own Profile.' };
       const nextHandle = patch.handle !== undefined ? normalizeHandle(patch.handle) : current.handle;
-      if (nextHandle.length < 3) return { ok: false, error: 'Handle kam se kam 3 characters ka ho.' };
+      if (nextHandle.length < 3) return { ok: false, error: 'Handle must be at least 3 characters.' };
       if (previous.layers.some((layer) => layer.id !== layerId && layer.handle.toLowerCase() === nextHandle.toLowerCase())) {
-        return { ok: false, error: 'Ye handle pehle se kisi ke paas hai.' };
+        return { ok: false, error: 'This handle is already taken.' };
       }
       const nextName = patch.name !== undefined ? patch.name.trim() : current.name;
-      if (!nextName) return { ok: false, error: 'Profile name khali nahi ho sakta.' };
+      if (!nextName) return { ok: false, error: 'Profile name cannot be empty.' };
       const nextPrivacy = patch.privacy ?? current.privacy;
       const nextDiscoverable = nextPrivacy === 'niji' ? false : (patch.discoverable ?? current.discoverable);
       const nextJoinPolicy = nextPrivacy === 'niji' ? 'approval' : (patch.joinPolicy ?? current.joinPolicy);
-      const nextTagline = nextPrivacy === 'niji' ? 'Private Profile' : nextDiscoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile';
+      const nextTagline = nextPrivacy === 'niji' ? 'Private Profile' : nextDiscoverable ? 'Public Profile · Visible on Discover' : 'Public Profile';
       const nextInitials = initialsOf(nextName);
 
       if (useRemote()) {
@@ -1317,8 +1317,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         const { error } = await supabase.from('layers').update(updates).eq('id', layerId);
         if (error) {
-          if (error.code === '23505') return { ok: false, error: 'Ye handle pehle se kisi ke paas hai.' };
-          return { ok: false, error: friendlyDbError(error, 'Profile update nahi hua. Dobara try karo.') };
+          if (error.code === '23505') return { ok: false, error: 'This handle is already taken.' };
+          return { ok: false, error: friendlyDbError(error, 'Profile could not be updated. Please try again.') };
         }
       }
 
@@ -1343,7 +1343,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }),
         };
       });
-      showToast('Profile update ho gaya.', 'success');
+      showToast('Profile updated.', 'success');
       return { ok: true };
     },
     [showToast],
@@ -1352,20 +1352,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const createMode = useCallback(
     async (input: CreateModeInput): Promise<ActionResult & { modeId?: string }> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const name = input.name.trim();
-      if (name.length < 1 || name.length > 32) return { ok: false, error: 'Mode ka naam 1-32 characters ka rakho.' };
+      if (name.length < 1 || name.length > 32) return { ok: false, error: 'Mode name must be 1-32 characters.' };
       const description = (input.description ?? '').trim();
-      if (description.length > 160) return { ok: false, error: 'Description 160 characters se chhota rakho.' };
+      if (description.length > 160) return { ok: false, error: 'Description must be under 160 characters.' };
       const bio = (input.bio ?? '').trim();
-      if (bio.length > 240) return { ok: false, error: 'Bio 240 characters se chhota rakho.' };
+      if (bio.length > 240) return { ok: false, error: 'Bio must be under 240 characters.' };
       const icon = input.icon.trim() || '🧩';
       const accent = input.accent.trim() || 'emerald';
       const privacy: LayerPrivacy = input.privacy === 'khula' ? 'khula' : 'niji';
       const handle = input.handle ? normalizeHandle(input.handle) : '';
-      if (handle && handle.length < 3) return { ok: false, error: 'Handle kam se kam 3 characters ka ho.' };
+      if (handle && handle.length < 3) return { ok: false, error: 'Handle must be at least 3 characters.' };
       if ((previous.lifeModes ?? []).filter((mode) => mode.kind === 'custom').length >= 8) {
-        return { ok: false, error: 'Maximum 8 custom modes bana sakte ho.' };
+        return { ok: false, error: 'You can create up to 8 custom modes.' };
       }
       const profileName = (input.profileName ?? '').trim() || name;
       const preferences: LifeModePreferences = {
@@ -1386,7 +1386,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_bio: bio,
           p_privacy: privacy === 'khula' ? 'public' : 'private',
         });
-        if (error || !data) return { ok: false, error: friendlyDbError(error, 'Mode nahi ban paya. Dobara try karo.') };
+        if (error || !data) return { ok: false, error: friendlyDbError(error, 'Mode could not be created. Please try again.') };
         const row = Array.isArray(data) ? data[0] : (data as Record<string, unknown>);
         const modeId = row?.id ? String(row.id) : undefined;
         if (modeId) {
@@ -1400,7 +1400,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           });
         }
         await refreshFromSupabase();
-        showToast(`${icon} ${name} mode ban gaya.`, 'success');
+        showToast(`${icon} ${name} mode created.`, 'success');
         return { ok: true, modeId };
       }
 
@@ -1463,7 +1463,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
           : latest,
       );
-      showToast(`${icon} ${name} mode ban gaya.`, 'success');
+      showToast(`${icon} ${name} mode created.`, 'success');
       return { ok: true, modeId };
     },
     [refreshFromSupabase, showToast],
@@ -1472,17 +1472,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateMode = useCallback(
     async (modeId: string, input: UpdateModeInput): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
-      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
+      if (!mode) return { ok: false, error: 'This mode could not be found.' };
 
       const nextName = input.name !== undefined ? input.name.trim() : undefined;
       if (nextName !== undefined && (nextName.length < 1 || nextName.length > 32)) {
-        return { ok: false, error: 'Mode ka naam 1-32 characters ka rakho.' };
+        return { ok: false, error: 'Mode name must be 1-32 characters.' };
       }
       const nextDescription = input.description !== undefined ? input.description.trim() : undefined;
       if (nextDescription !== undefined && nextDescription.length > 160) {
-        return { ok: false, error: 'Description 160 characters se chhota rakho.' };
+        return { ok: false, error: 'Description must be under 160 characters.' };
       }
 
       const layerPatch: LayerPatch = {};
@@ -1509,7 +1509,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_description: nextDescription ?? null,
           p_preferences: prefsPatch,
         });
-        if (error) return { ok: false, error: friendlyDbError(error, 'Mode update nahi hua. Dobara try karo.') };
+        if (error) return { ok: false, error: friendlyDbError(error, 'Mode could not be updated. Please try again.') };
         await refreshFromSupabase();
       }
 
@@ -1531,7 +1531,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         };
       });
-      showToast('Mode update ho gaya.', 'success');
+      showToast('Mode updated.', 'success');
       return { ok: true };
     },
     [refreshFromSupabase, showToast, updateLayer],
@@ -1562,7 +1562,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_description: null,
           p_preferences: preferences,
         });
-        if (error) showToast(friendlyDbError(error, 'Mode preference save nahi hui.'), 'info');
+        if (error) showToast(friendlyDbError(error, 'Mode preference could not be saved.'), 'info');
       }
     },
     [showToast],
@@ -1571,14 +1571,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deactivateMode = useCallback(
     async (modeId: string, deactivated = true): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
-      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
-      if (mode.kind !== 'custom') return { ok: false, error: 'Default modes ko deactivate nahi kar sakte.' };
+      if (!mode) return { ok: false, error: 'This mode could not be found.' };
+      if (mode.kind !== 'custom') return { ok: false, error: 'Default modes cannot be deactivated.' };
 
       if (useRemote()) {
         const { error } = await supabase.rpc('deactivate_life_mode', { p_mode_id: modeId, p_deactivated: deactivated });
-        if (error) return { ok: false, error: friendlyDbError(error, 'Mode update nahi hua. Dobara try karo.') };
+        if (error) return { ok: false, error: friendlyDbError(error, 'Mode could not be updated. Please try again.') };
         await refreshFromSupabase();
       } else {
         setState((latest) => {
@@ -1596,7 +1596,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
       }
       showToast(
-        deactivated ? `${mode.icon} ${mode.name} mode deactivate ho gaya.` : `${mode.icon} ${mode.name} mode wapas on ho gaya.`,
+        deactivated ? `${mode.icon} ${mode.name} mode deactivated.` : `${mode.icon} ${mode.name} mode turned back on.`,
         'info',
       );
       return { ok: true };
@@ -1607,14 +1607,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deleteMode = useCallback(
     async (modeId: string): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const mode = (previous.lifeModes ?? []).find((item) => item.id === modeId);
-      if (!mode) return { ok: false, error: 'Ye mode nahi mila.' };
-      if (mode.kind !== 'custom') return { ok: false, error: 'Default modes delete nahi kar sakte.' };
+      if (!mode) return { ok: false, error: 'This mode could not be found.' };
+      if (mode.kind !== 'custom') return { ok: false, error: 'Default modes cannot be deleted.' };
 
       if (useRemote()) {
         const { error } = await supabase.rpc('delete_life_mode', { p_mode_id: modeId });
-        if (error) return { ok: false, error: friendlyDbError(error, 'Mode delete nahi hua. Dobara try karo.') };
+        if (error) return { ok: false, error: friendlyDbError(error, 'Mode could not be deleted. Please try again.') };
         await refreshFromSupabase();
       } else {
         setState((latest) => {
@@ -1641,7 +1641,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
         });
       }
-      showToast(`${mode.icon} ${mode.name} mode aur uski saari content delete ho gayi.`, 'info');
+      showToast(`${mode.icon} ${mode.name} mode and all its content were deleted.`, 'info');
       return { ok: true };
     },
     [refreshFromSupabase, showToast],
@@ -1650,16 +1650,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const crossPost = useCallback(
     async (postId: string, targetModeId: string): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const post = previous.posts.find((item) => item.id === postId);
       const targetMode = (previous.lifeModes ?? []).find((item) => item.id === targetModeId);
-      if (!post || !targetMode) return { ok: false, error: 'Post ya mode nahi mila.' };
-      if (post.audience === 'circle') return { ok: false, error: 'Circle-only Post doosre mode par share nahi ho sakti.' };
+      if (!post || !targetMode) return { ok: false, error: 'Post or mode not found.' };
+      if (post.audience === 'circle') return { ok: false, error: 'A Circle-only Post cannot be shared to another mode.' };
       const sourceKind = modeKindOfLayer(previous.layers.find((layer) => layer.id === post.layerId), previous.lifeModes);
-      if (sourceKind === 'secret') return { ok: false, error: 'Secret mode ki content share nahi ho sakti.' };
-      if (targetMode.kind === 'secret') return { ok: false, error: 'Secret mode par named Post share nahi ho sakti.' };
-      if (targetMode.deactivated) return { ok: false, error: 'Target mode deactivate ho chuka hai.' };
-      if (targetMode.layerId === post.layerId) return { ok: false, error: 'Source aur target mode alag hone chahiye.' };
+      if (sourceKind === 'secret') return { ok: false, error: 'Content from Secret mode cannot be shared.' };
+      if (targetMode.kind === 'secret') return { ok: false, error: 'A named Post cannot be shared to Secret mode.' };
+      if (targetMode.deactivated) return { ok: false, error: 'The target mode is deactivated.' };
+      if (targetMode.layerId === post.layerId) return { ok: false, error: 'Source and target modes must be different.' };
 
       if (useRemote()) {
         const { data, error } = await supabase.rpc('cross_post', {
@@ -1667,7 +1667,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_target_layer_id: targetMode.layerId,
           p_confirmed: true,
         });
-        if (error || !data) return { ok: false, error: friendlyDbError(error, 'Cross-mode share nahi hua. Dobara try karo.') };
+        if (error || !data) return { ok: false, error: friendlyDbError(error, 'Cross-mode share failed. Please try again.') };
         const newPost = mapPostRow(data, targetMode.layerId, false, false, []);
         setState((latest) =>
           latest
@@ -1680,7 +1680,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               }
             : latest,
         );
-        showToast(`Post ${targetMode.icon} ${targetMode.name} mode par share ho gayi.`, 'success');
+        showToast(`Post shared to ${targetMode.icon} ${targetMode.name} mode.`, 'success');
         return { ok: true };
       }
 
@@ -1709,7 +1709,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
           : latest,
       );
-      showToast(`Post ${targetMode.icon} ${targetMode.name} mode par share ho gayi.`, 'success');
+      showToast(`Post shared to ${targetMode.icon} ${targetMode.name} mode.`, 'success');
       return { ok: true };
     },
     [showToast],
@@ -1741,14 +1741,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const target = previous.layers.find((layer) => layer.id === layerId);
       if (!target || target.isOwn) return;
       if (previous.blockedLayerIds.includes(layerId)) {
-        showToast('Pehle is user ko Block se hatao.', 'info');
+        showToast('Please unblock this user first.', 'info');
         return;
       }
       const isFollowing = previous.followingLayerIds.includes(layerId);
       const own = findActiveLayer(previous);
       if (!own) return;
       if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
-        showToast('Secret mode se follow nahi kar sakte. Koi doosra mode on karo.', 'info');
+        showToast('You cannot follow from Secret mode. Please turn on another mode.', 'info');
         return;
       }
 
@@ -1756,7 +1756,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (isFollowing) {
           const { error } = await supabase.rpc('unfollow_layer', { p_layer_id: layerId, p_follower_layer_id: own.id });
           if (error) {
-            showToast(friendlyDbError(error, 'Unfollow nahi ho paya.'), 'info');
+            showToast(friendlyDbError(error, 'Could not unfollow.'), 'info');
             return;
           }
           setState((latest) =>
@@ -1770,12 +1770,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 }
               : latest,
           );
-          showToast(`${target.name} ko Unfollow kar diya.`, 'info');
+          showToast(`Unfollowed ${target.name}.`, 'info');
           return;
         }
         const { data, error } = await supabase.rpc('follow_layer', { p_layer_id: layerId, p_follower_layer_id: own.id });
         if (error) {
-          showToast(friendlyDbError(error, 'Follow nahi ho paya.'), 'info');
+          showToast(friendlyDbError(error, 'Could not follow.'), 'info');
           return;
         }
         if (data === 'accepted') {
@@ -1788,9 +1788,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 }
               : latest,
           );
-          showToast(`Ab aap ${target.name} ko follow karte ho. 🤝`, 'success');
+          showToast(`You now follow ${target.name}. 🤝`, 'success');
         } else {
-          showToast(`${target.name} ko follow request bhej di — approval ka wait karo.`, 'info');
+          showToast(`Follow request sent to ${target.name} — wait for approval.`, 'info');
         }
         return;
       }
@@ -1800,7 +1800,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const targetLayer = prev.layers.find((layer) => layer.id === layerId);
         if (!targetLayer || targetLayer.isOwn) return prev;
         if (prev.blockedLayerIds.includes(layerId)) {
-          showToast('Pehle is user ko Block se hatao.', 'info');
+          showToast('Please unblock this user first.', 'info');
           return prev;
         }
         const following = prev.followingLayerIds.includes(layerId);
@@ -1810,7 +1810,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const layers = prev.layers.map((layer) =>
           layer.id === layerId ? { ...layer, followers: Math.max(0, layer.followers + (following ? -1 : 1)) } : layer,
         );
-        showToast(following ? `${targetLayer.name} ko Unfollow kar diya.` : `Ab aap ${targetLayer.name} ko follow karte ho. 🤝`, following ? 'info' : 'success');
+        showToast(following ? `Unfollowed ${targetLayer.name}.` : `You now follow ${targetLayer.name}. 🤝`, following ? 'info' : 'success');
         return { ...prev, followingLayerIds, layers };
       });
     },
@@ -1831,7 +1831,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             .from('layer_blocks')
             .insert({ blocker_layer_id: own.id, blocked_layer_id: layerId });
           if (error && error.code !== '23505') {
-            showToast(friendlyDbError(error, 'Block nahi ho paya.'), 'info');
+            showToast(friendlyDbError(error, 'Could not block.'), 'info');
             return;
           }
           setState((latest) => {
@@ -1843,7 +1843,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               followingLayerIds: latest.followingLayerIds.filter((id) => id !== layerId),
             };
           });
-          showToast(`${target.name} ko Block kar diya. Unka content aur Chats ab nahi dikhenge.`, 'info');
+          showToast(`Blocked ${target.name}. Their content and Chats will no longer be shown.`, 'info');
         })();
         return;
       }
@@ -1852,7 +1852,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!prev || prev.blockedLayerIds.includes(layerId)) return prev;
         const targetLayer = prev.layers.find((layer) => layer.id === layerId);
         if (!targetLayer || targetLayer.isOwn) return prev;
-        showToast(`${targetLayer.name} ko Block kar diya. Unka content aur Chats ab nahi dikhenge.`, 'info');
+        showToast(`Blocked ${targetLayer.name}. Their content and Chats will no longer be shown.`, 'info');
         return {
           ...prev,
           blockedLayerIds: [...prev.blockedLayerIds, layerId],
@@ -1879,13 +1879,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
             .eq('blocker_layer_id', own.id)
             .eq('blocked_layer_id', layerId);
           if (error) {
-            showToast(friendlyDbError(error, 'Unblock nahi ho paya.'), 'info');
+            showToast(friendlyDbError(error, 'Could not unblock.'), 'info');
             return;
           }
           setState((latest) =>
             latest ? { ...latest, blockedLayerIds: latest.blockedLayerIds.filter((id) => id !== layerId) } : latest,
           );
-          showToast(`${target?.name ?? 'User'} ko Block se hata diya. Ab unka content dobara dikh sakta hai.`, 'info');
+          showToast(`Unblocked ${target?.name ?? 'User'}. Their content is visible again.`, 'info');
         })();
         return;
       }
@@ -1893,7 +1893,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         if (!prev || !prev.blockedLayerIds.includes(layerId)) return prev;
         const targetLayer = prev.layers.find((layer) => layer.id === layerId);
-        showToast(`${targetLayer?.name ?? 'User'} ko Block se hata diya. Ab unka content dobara dikh sakta hai.`, 'info');
+        showToast(`Unblocked ${targetLayer?.name ?? 'User'}. Their content is visible again.`, 'info');
         return { ...prev, blockedLayerIds: prev.blockedLayerIds.filter((id) => id !== layerId) };
       });
     },
@@ -1916,7 +1916,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : supabase.from('layer_mutes').insert({ muter_layer_id: own.id, muted_layer_id: layerId });
           const { error } = await query;
           if (error && error.code !== '23505') {
-            showToast(friendlyDbError(error, 'Mute update nahi hua.'), 'info');
+            showToast(friendlyDbError(error, 'Mute could not be updated.'), 'info');
             return;
           }
           setState((latest) =>
@@ -1930,7 +1930,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               : latest,
           );
           showToast(
-            isMuted ? `${target.name} ka Mute ab hat gaya.` : `${target.name} ko Mute kara diya — unhe pata nahi chalega.`,
+            isMuted ? `${target.name} is unmuted.` : `Muted ${target.name} — they will not know.`,
             'info',
           );
         })();
@@ -1942,7 +1942,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const targetLayer = prev.layers.find((layer) => layer.id === layerId);
         if (!targetLayer || targetLayer.isOwn) return prev;
         const muted = prev.mutedLayerIds.includes(layerId);
-        showToast(muted ? `${targetLayer.name} ka Mute ab hat gaya.` : `${targetLayer.name} ko Mute kara diya — unhe pata nahi chalega.`, 'info');
+        showToast(muted ? `${targetLayer.name} is unmuted.` : `Muted ${targetLayer.name} — they will not know.`, 'info');
         return {
           ...prev,
           mutedLayerIds: muted ? prev.mutedLayerIds.filter((id) => id !== layerId) : [...prev.mutedLayerIds, layerId],
@@ -1959,7 +1959,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const own = findActiveLayer(previous);
       if (!own) return;
       if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
-        showToast('Secret mode mein named Posts ke Likes nahi hote.', 'info');
+        showToast('Named Posts cannot be liked in Secret mode.', 'info');
         return;
       }
 
@@ -1967,7 +1967,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_post_like', { p_post_id: postId, p_layer_id: own.id });
           if (error) {
-            showToast(friendlyDbError(error, 'Like update nahi hua.'), 'info');
+            showToast(friendlyDbError(error, 'Like could not be updated.'), 'info');
             return;
           }
           const liked = Boolean(data);
@@ -2009,7 +2009,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const own = findActiveLayer(previous);
       if (!own) return false;
       if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
-        showToast('Secret mode mein named Posts par Comment nahi hota.', 'info');
+        showToast('Named Posts cannot be commented on in Secret mode.', 'info');
         return false;
       }
 
@@ -2021,7 +2021,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .single();
         if (error || !data) {
           showToast(
-            friendlyDbError(error, 'Is Post par abhi Comment allowed nahi hai (owner ki Comment policy).'),
+            friendlyDbError(error, 'Comments are not allowed on this Post right now (owner comment policy).'),
             'info',
           );
           return false;
@@ -2053,7 +2053,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : {
                 id: uid('n'),
                 type: 'boli',
-                title: `${actor.name} ne aapke Post par Comment kiya`,
+                title: `${actor.name} commented on your Post`,
                 body: `“${clean}”`,
                 createdAt: Date.now(),
                 read: false,
@@ -2078,7 +2078,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const own = findActiveLayer(previous);
       if (!own) return;
       if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
-        showToast('Secret mode mein named Posts save nahi hote.', 'info');
+        showToast('Named Posts cannot be saved in Secret mode.', 'info');
         return;
       }
 
@@ -2086,7 +2086,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_post_save', { p_post_id: postId, p_layer_id: own.id });
           if (error) {
-            showToast(friendlyDbError(error, 'Save update nahi hua.'), 'info');
+            showToast(friendlyDbError(error, 'Save could not be updated.'), 'info');
             return;
           }
           const saved = Boolean(data);
@@ -2095,7 +2095,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               ? { ...latest, posts: latest.posts.map((post) => (post.id === postId ? { ...post, saved } : post)) }
               : latest,
           );
-          showToast(saved ? 'Post Saved mein add ho gaya. 🔖' : 'Saved se hata diya.', 'info');
+          showToast(saved ? 'Post added to Saved. 🔖' : 'Removed from Saved.', 'info');
         })();
         return;
       }
@@ -2103,7 +2103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setState((prev) => {
         if (!prev) return prev;
         const target = prev.posts.find((post) => post.id === postId);
-        if (target) showToast(target.saved ? 'Saved se hata diya.' : 'Post Saved mein add ho gaya. 🔖', 'info');
+        if (target) showToast(target.saved ? 'Removed from Saved.' : 'Post added to Saved. 🔖', 'info');
         return {
           ...prev,
           posts: prev.posts.map((post) => (post.id === postId ? { ...post, saved: !post.saved } : post)),
@@ -2117,27 +2117,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (input: CreatePostInput): Promise<string | undefined> => {
       const caption = input.caption.trim();
       if (!caption && !input.image && !input.video) {
-        showToast('Kuch likho ya ek Tasveer/Video add karo.', 'info');
+        showToast('Write something or add a Photo/Video.', 'info');
         return undefined;
       }
       const previous = stateRef.current;
       if (!previous) return undefined;
       const ownLayer = findActiveLayer(previous);
       if (!ownLayer) {
-        showToast('Pehle apna Profile banao.', 'info');
+        showToast('Please create your Profile first.', 'info');
         return undefined;
       }
       const ownerKind = modeKindOfLayer(ownLayer, previous.lifeModes);
       if (ownerKind === 'secret') {
-        showToast('Secret mode mein named Post nahi banti — Anonymous thread share karo.', 'info');
+        showToast('Named Posts cannot be made in Secret mode — share an Anonymous thread instead.', 'info');
         return undefined;
       }
       if (input.audience === 'circle' && ownerKind !== 'friends') {
-        showToast('Circle audience sirf Friends mode mein available hai.', 'info');
+        showToast('Circle audience is available only in Friends mode.', 'info');
         return undefined;
       }
       if (input.audience === 'circle' && !previous.circles.some((circle) => circle.id === input.circleId)) {
-        showToast('Pehle ek Circles banao ya chuno.', 'info');
+        showToast('Please create or choose a Circle first.', 'info');
         return undefined;
       }
 
@@ -2155,7 +2155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_location: input.location?.trim() || null,
         });
         if (error || !data) {
-          showToast(friendlyDbError(error, 'Post publish nahi hua. Dobara try karo.'), 'info');
+          showToast(friendlyDbError(error, 'Post could not be published. Please try again.'), 'info');
           return undefined;
         }
         const newPost = mapPostRow(data, ownLayer.id, false, false, []);
@@ -2167,7 +2167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             layers: latest.layers.map((item) => (item.id === ownLayer.id ? { ...item, postsCount: item.postsCount + 1 } : item)),
           };
         });
-        showToast('Aapka Post publish ho gaya ✨', 'success');
+        showToast('Your Post is published ✨', 'success');
         return newPost.id;
       }
 
@@ -2202,7 +2202,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           layers: prev.layers.map((item) => (item.id === layer.id ? { ...item, postsCount: item.postsCount + 1 } : item)),
         };
       });
-      showToast('Aapka Post publish ho gaya ✨', 'success');
+      showToast('Your Post is published ✨', 'success');
       return id;
     },
     [showToast],
@@ -2212,7 +2212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (input: CreateStoryInput): Promise<boolean> => {
       const caption = input.caption.trim();
       if (!caption && !input.image && !input.video) {
-        showToast('Story ko ek caption ya photo/video chahiye.', 'info');
+        showToast('A Story needs a caption or photo/video.', 'info');
         return false;
       }
       const previous = stateRef.current;
@@ -2221,11 +2221,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!ownLayer) return false;
       const ownerKind = modeKindOfLayer(ownLayer, previous.lifeModes);
       if (ownerKind === 'secret') {
-        showToast('Secret mode mein named Story nahi banti.', 'info');
+        showToast('Named Stories cannot be made in Secret mode.', 'info');
         return false;
       }
       if (input.audience === 'circle' && ownerKind !== 'friends') {
-        showToast('Circle audience sirf Friends mode mein available hai.', 'info');
+        showToast('Circle audience is available only in Friends mode.', 'info');
         return false;
       }
 
@@ -2240,14 +2240,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_gradient: input.image || input.video ? null : (input.gradient ?? GRADIENTS.violet),
         });
         if (error || !data) {
-          showToast(friendlyDbError(error, 'Story publish nahi hui. Dobara try karo.'), 'info');
+          showToast(friendlyDbError(error, 'Story could not be published. Please try again.'), 'info');
           return false;
         }
         const story = mapStoryRow(data, ownLayer.id, true);
         setState((latest) =>
           latest ? { ...latest, stories: [story, ...latest.stories.filter((item) => item.id !== story.id)] } : latest,
         );
-        showToast('Aapki Story live hai — 24 ghante ke liye ✨', 'success');
+        showToast('Your Story is live for 24 hours ✨', 'success');
         return true;
       }
 
@@ -2259,7 +2259,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const story: Story = {
           id: `story-${uid('pal')}`,
           layerId: layer.id,
-          caption: caption || 'Aaj ki Story ✨',
+          caption: caption || 'Today’s Story ✨',
           image: input.image,
           video: input.video,
           gradient: input.image || input.video ? undefined : (input.gradient ?? GRADIENTS.violet),
@@ -2271,7 +2271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         return { ...prev, stories: [story, ...prev.stories] };
       });
-      showToast('Aapki Story live hai — 24 ghante ke liye ✨', 'success');
+      showToast('Your Story is live for 24 hours ✨', 'success');
       return true;
     },
     [showToast],
@@ -2331,11 +2331,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!actor || !conversation || conversation.request) return;
       const ownerLayerId = conversation.myLayerId;
       if (ownerLayerId && ownerLayerId !== actor.id) {
-        showToast('Ye chat doosre mode se hai. Pehle wahi mode on karo.', 'info');
+        showToast('This chat belongs to another mode. Please turn on that mode first.', 'info');
         return;
       }
       if (modeKindOfLayer(actor, previous.lifeModes) === 'secret') {
-        showToast('Secret mode mein named Chat nahi hoti — Anonymous use karo.', 'info');
+        showToast('Named Chat is not available in Secret mode — use Anonymous instead.', 'info');
         return;
       }
 
@@ -2348,7 +2348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           });
           if (error || !data) {
             showToast(
-              friendlyDbError(error, 'Message nahi gaya — Message Request accept hone ka wait karo.'),
+              friendlyDbError(error, 'Message not sent — wait for the Message Request to be accepted.'),
               'info',
             );
             return;
@@ -2444,7 +2444,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!conversation) return;
       const modeOwn = findActiveLayer(previous);
       if (conversation.myLayerId && modeOwn && conversation.myLayerId !== modeOwn.id) {
-        showToast('Ye Message Request doosre mode ki hai. Pehle wahi mode on karo.', 'info');
+        showToast('This Message Request belongs to another mode. Please turn on that mode first.', 'info');
         return;
       }
       const applyLocal = () => {
@@ -2457,7 +2457,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ),
           };
         });
-        showToast(`Message Request accept ho gayi — ab aap ${conversation.title} se Chat kar sakte ho.`, 'success');
+        showToast(`Message Request accepted — you can now Chat with ${conversation.title}.`, 'success');
       };
 
       if (useRemote()) {
@@ -2470,7 +2470,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             p_accept: true,
           });
           if (error) {
-            showToast(friendlyDbError(error, 'Message Request accept nahi hui.'), 'info');
+            showToast(friendlyDbError(error, 'Message Request could not be accepted.'), 'info');
             return;
           }
           applyLocal();
@@ -2490,7 +2490,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!conversation) return;
       const modeOwn = findActiveLayer(previous);
       if (conversation.myLayerId && modeOwn && conversation.myLayerId !== modeOwn.id) {
-        showToast('Ye Message Request doosre mode ki hai. Pehle wahi mode on karo.', 'info');
+        showToast('This Message Request belongs to another mode. Please turn on that mode first.', 'info');
         return;
       }
       const applyLocal = () => {
@@ -2498,7 +2498,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (!latest) return latest;
           return { ...latest, conversations: latest.conversations.filter((item) => item.id !== conversationId) };
         });
-        showToast('Message Request decline ho gayi. Unhe aapki taraf se koi message nahi milega.', 'info');
+        showToast('Message Request declined. They will not get any message from you.', 'info');
       };
 
       if (useRemote()) {
@@ -2511,7 +2511,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             p_accept: false,
           });
           if (error) {
-            showToast(friendlyDbError(error, 'Message Request decline nahi hui.'), 'info');
+            showToast(friendlyDbError(error, 'Message Request could not be declined.'), 'info');
             return;
           }
           applyLocal();
@@ -2532,7 +2532,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const own = findActiveLayer(previous);
       if (!own) return undefined;
       if (modeKindOfLayer(own, previous.lifeModes) === 'secret') {
-        showToast('Secret mode se named Chat shuru nahi kar sakte. Koi doosra mode on karo.', 'info');
+        showToast('You cannot start a named Chat from Secret mode. Please turn on another mode.', 'info');
         return undefined;
       }
       const existing = previous.conversations.find(
@@ -2547,20 +2547,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_text: null,
         });
         if (error) {
-          showToast(friendlyDbError(error, 'Chat shuru nahi ho saki.'), 'info');
+          showToast(friendlyDbError(error, 'Could not start Chat.'), 'info');
           return undefined;
         }
         const row = Array.isArray(data) ? data[0] : data;
         const conversationId = row?.conversation_id ? String(row.conversation_id) : undefined;
         if (!conversationId) {
-          showToast('Chat shuru nahi ho saki.', 'info');
+          showToast('Could not start Chat.', 'info');
           return undefined;
         }
         const result = await refreshFromSupabase();
         const stateNow = result.state ?? stateRef.current;
         const found = stateNow?.conversations.find((item) => item.id === conversationId || (item.kind === 'dm' && item.layerId === layerId && !item.request));
         if (row?.request_status === 'pending') {
-          showToast(`Message Request bhej di — ${layer.name} ke accept karne par chat shuru hogi.`, 'info');
+          showToast(`Message Request sent — chat will start once ${layer.name} accepts.`, 'info');
         }
         return found?.id ?? conversationId;
       }
@@ -2576,7 +2576,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         request: false,
         unread: 0,
         online: false,
-        lastActive: 'Abhi juda',
+        lastActive: 'Just joined',
         messages: [],
       };
       setState((prev) => (prev ? { ...prev, conversations: [conversation, ...prev.conversations] } : prev));
@@ -2590,7 +2590,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const title = input.title.trim();
       const body = input.body.trim();
       if (!title || !body) {
-        showToast('Sawal ka title aur detail dono likho.', 'info');
+        showToast('Please write both the question title and details.', 'info');
         return undefined;
       }
       const previous = stateRef.current;
@@ -2598,7 +2598,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const own = findActiveLayer(previous);
       if (!own) return undefined;
       if (modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
-        showToast('Anonymous discussions sirf Secret mode mein hoti hain. Pehle Secret mode on karo.', 'info');
+        showToast('Anonymous discussions work only in Secret mode. Please turn on Secret mode first.', 'info');
         return undefined;
       }
 
@@ -2610,14 +2610,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_tag: input.tag.trim() || 'General',
         });
         if (error || !data) {
-          showToast(friendlyDbError(error, 'Anonymous thread post nahi hua. Dobara try karo.'), 'info');
+          showToast(friendlyDbError(error, 'Anonymous thread could not be posted. Please try again.'), 'info');
           return undefined;
         }
         const thread = mapThreadRow(data, true);
         setState((latest) =>
           latest ? { ...latest, threads: [thread, ...latest.threads.filter((item) => item.id !== thread.id)] } : latest,
         );
-        showToast('Anonymous discussions shuru ho gayi. Aapka alias sirf is thread ke liye hai.', 'success');
+        showToast('Anonymous discussion started. This alias is only for this thread.', 'success');
         return thread.id;
       }
 
@@ -2640,7 +2640,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         return { ...prev, threads: [thread, ...prev.threads] };
       });
-      showToast('Anonymous discussions shuru ho gayi. Aapka alias sirf is thread ke liye hai.', 'success');
+      showToast('Anonymous discussion started. This alias is only for this thread.', 'success');
       return id;
     },
     [showToast],
@@ -2657,7 +2657,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const own = findActiveLayer(previous);
       if (!own) return;
       if (modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
-        showToast('Anonymous reply sirf Secret mode mein hota hai. Pehle Secret mode on karo.', 'info');
+        showToast('Anonymous replies work only in Secret mode. Please turn on Secret mode first.', 'info');
         return;
       }
 
@@ -2669,7 +2669,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             p_body: clean,
           });
           if (error || !data) {
-            showToast(friendlyDbError(error, 'Anonymous reply post nahi hua. Dobara try karo.'), 'info');
+            showToast(friendlyDbError(error, 'Anonymous reply could not be posted. Please try again.'), 'info');
             return;
           }
           const reply = mapThreadReplyRow(data, Boolean(thread.isOwn));
@@ -2684,7 +2684,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               ),
             };
           });
-          showToast('Aapka Anonymous reply post ho gaya.', 'success');
+          showToast('Your Anonymous reply is posted.', 'success');
         })();
         return;
       }
@@ -2720,7 +2720,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         };
       });
-      showToast('Aapka Anonymous reply post ho gaya.', 'success');
+      showToast('Your Anonymous reply is posted.', 'success');
     },
     [showToast],
   );
@@ -2731,7 +2731,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!previous) return;
       const own = findActiveLayer(previous);
       if (!own || modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
-        showToast('Anonymous votes sirf Secret mode mein hote hain. Pehle Secret mode on karo.', 'info');
+        showToast('Anonymous votes work only in Secret mode. Please turn on Secret mode first.', 'info');
         return;
       }
 
@@ -2739,7 +2739,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_thread_vote', { p_thread_id: threadId, p_layer_id: own.id });
           if (error) {
-            showToast(friendlyDbError(error, 'Vote update nahi hua.'), 'info');
+            showToast(friendlyDbError(error, 'Vote could not be updated.'), 'info');
             return;
           }
           const upvoted = Boolean(data);
@@ -2779,7 +2779,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!previous) return;
       const own = findActiveLayer(previous);
       if (!own || modeKindOfLayer(own, previous.lifeModes) !== 'secret') {
-        showToast('Anonymous votes sirf Secret mode mein hote hain. Pehle Secret mode on karo.', 'info');
+        showToast('Anonymous votes work only in Secret mode. Please turn on Secret mode first.', 'info');
         return;
       }
 
@@ -2787,7 +2787,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void (async () => {
           const { data, error } = await supabase.rpc('toggle_reply_vote', { p_reply_id: replyId, p_layer_id: own.id });
           if (error) {
-            showToast(friendlyDbError(error, 'Vote update nahi hua.'), 'info');
+            showToast(friendlyDbError(error, 'Vote could not be updated.'), 'info');
             return;
           }
           const upvoted = Boolean(data);
@@ -2839,18 +2839,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (input: { name: string; description: string; emoji: string; gradient: string; memberIds: string[] }): Promise<string | undefined> => {
       const name = input.name.trim();
       if (!name) {
-        showToast('Circle ka naam likho.', 'info');
+        showToast('Please enter a Circle name.', 'info');
         return undefined;
       }
       const previous = stateRef.current;
       if (!previous) return undefined;
       const ownerLayer = findActiveLayer(previous);
       if (!ownerLayer) {
-        showToast('Circle banane ke liye pehle Profile chahiye.', 'info');
+        showToast('You need a Profile before creating a Circle.', 'info');
         return undefined;
       }
       if (modeKindOfLayer(ownerLayer, previous.lifeModes) !== 'friends') {
-        showToast('Circles sirf Friends mode mein bante hain. Pehle Friends mode on karo.', 'info');
+        showToast('Circles can be created only in Friends mode. Please turn on Friends mode first.', 'info');
         return undefined;
       }
 
@@ -2863,7 +2863,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           p_member_layer_ids: input.memberIds,
         });
         if (error || !data) {
-          showToast(friendlyDbError(error, 'Circle nahi ban paya. Dobara try karo.'), 'info');
+          showToast(friendlyDbError(error, 'Circle could not be created. Please try again.'), 'info');
           return undefined;
         }
         const circleId = String(data.id);
@@ -2873,9 +2873,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         const result = await refreshFromSupabase();
         if (!result.state) {
-          showToast('Circle ban gaya par refresh nahi hua. Page reload karo.', 'info');
+          showToast('Circle created but could not refresh. Please reload the page.', 'info');
         }
-        showToast(`“${name}” Circles ban gaya. Ab sirf members hi isse dekh sakte hain. 🤫`, 'success');
+        showToast(`“${name}” Circle created. Now only members can see it. 🤫`, 'success');
         return circleId;
       }
 
@@ -2907,7 +2907,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const circle: Circle = {
           id,
           name,
-          description: input.description.trim() || 'Sirf apne logon ke liye ek private Circle.',
+          description: input.description.trim() || 'A private Circle for your people only.',
           emoji: input.emoji || '💜',
           gradient: input.gradient || GRADIENTS.violet,
           members: [ownerMember, ...selectedMembers],
@@ -2927,7 +2927,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         return { ...prev, circles: [circle, ...prev.circles], conversations: [conversation, ...prev.conversations] };
       });
-      showToast(`“${name}” Circles ban gaya. Ab sirf members hi isse dekh sakte hain. 🤫`, 'success');
+      showToast(`“${name}” Circle created. Now only members can see it. 🤫`, 'success');
       return id;
     },
     [refreshFromSupabase, showToast],
@@ -2948,14 +2948,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         const result = await refreshFromSupabase();
         if (added === 0) {
-          showToast(friendlyDbError(lastError, 'Koi member add nahi hua.'), 'info');
+          showToast(friendlyDbError(lastError, 'No members were added.'), 'info');
           return;
         }
         if (!result.state) {
-          showToast(`${added} log Circle mein add ho gaye. 🤝`, 'success');
+          showToast(`${added} people added to the Circle. 🤝`, 'success');
           return;
         }
-        showToast(`${added} log Circle mein add ho gaye. 🤝`, 'success');
+        showToast(`${added} people added to the Circle. 🤝`, 'success');
         return;
       }
 
@@ -2976,7 +2976,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             online: false,
           }));
         if (additions.length === 0) return prev;
-        showToast(`${additions.length} log Circle mein add ho gaye. 🤝`, 'success');
+        showToast(`${additions.length} people added to the Circle. 🤝`, 'success');
         return {
           ...prev,
           circles: prev.circles.map((item) =>
@@ -3016,7 +3016,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const payload: Record<string, unknown> = { [PRIVACY_COLUMNS[key]]: privacyColumnValue(key, value) };
           const { error } = await supabase.from('privacy_settings').update(payload).eq('user_id', userId);
           if (error) {
-            showToast(friendlyDbError(error, 'Privacy setting save nahi hui. Dobara try karo.'), 'info');
+            showToast(friendlyDbError(error, 'Privacy setting could not be saved. Please try again.'), 'info');
             return;
           }
           if (key === 'personalizedRecs') {
@@ -3054,7 +3054,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
       });
       showToast(
-        granted ? `Consent di gayi: ${receipt.purpose}` : `Consent wapas li gayi: ${receipt.purpose}`,
+        granted ? `Consent given: ${receipt.purpose}` : `Consent withdrawn: ${receipt.purpose}`,
         granted ? 'success' : 'info',
       );
 
@@ -3066,7 +3066,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             p_detail: receipt.detail || null,
           })
           .then(({ error }: { error: unknown }) => {
-            if (error) showToast(friendlyDbError(error, 'Consent save nahi hui.'), 'info');
+            if (error) showToast(friendlyDbError(error, 'Consent could not be saved.'), 'info');
           });
       }
     },
@@ -3084,13 +3084,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void (async () => {
           const { error } = await supabase.from('device_sessions').delete().eq('id', sessionId);
           if (error) {
-            showToast(friendlyDbError(error, 'Session nahi hata paya.'), 'info');
+            showToast(friendlyDbError(error, 'Could not remove session.'), 'info');
             return;
           }
           setState((latest) =>
             latest ? { ...latest, sessions: latest.sessions.filter((session) => session.id !== sessionId) } : latest,
           );
-          showToast(`${target.device} ka session hata diya.`, 'success');
+          showToast(`Session on ${target.device} removed.`, 'success');
         })();
         return;
       }
@@ -3099,7 +3099,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!prev) return prev;
         const current = prev.sessions.find((session) => session.id === sessionId);
         if (!current || current.current) return prev;
-        showToast(`${current.device} ka session hata diya.`, 'success');
+        showToast(`Session on ${current.device} removed.`, 'success');
         return { ...prev, sessions: prev.sessions.filter((session) => session.id !== sessionId) };
       });
     },
@@ -3125,7 +3125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const markAllNotificationsRead = useCallback(() => {
-    showToast('Saare notifications padh liye. ✨', 'info');
+    showToast('All notifications marked as read. ✨', 'info');
     setState((prev) => {
       if (!prev) return prev;
       return { ...prev, notifications: prev.notifications.map((notification) => ({ ...notification, read: true })) };
@@ -3150,13 +3150,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const cleanReason = reason.trim().slice(0, 80);
       const cleanNote = note.trim().slice(0, 1000);
       if (!REPORT_TARGET_TYPES.includes(target.targetType) || !target.targetId) {
-        return { ok: false, error: 'Ye cheez report nahi ho sakti.' };
+        return { ok: false, error: 'This item cannot be reported.' };
       }
-      if (!cleanReason) return { ok: false, error: 'Report ki wajah chuno ya likho.' };
+      if (!cleanReason) return { ok: false, error: 'Please choose or write a reason for the report.' };
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       const reporter = findActiveLayer(previous);
-      if (!reporter) return { ok: false, error: 'Pehle apna Profile banao.' };
+      if (!reporter) return { ok: false, error: 'Please create your Profile first.' };
       const already = (previous.reports ?? []).some(
         (item) =>
           item.reporterLayerId === reporter.id &&
@@ -3165,7 +3165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           item.status !== 'dismissed',
       );
       if (already) {
-        return { ok: false, error: 'Is content ko aap is mode se pehle hi report kar chuke ho. Moderator check kar raha hai.' };
+        return { ok: false, error: 'You have already reported this content from this mode. A moderator is checking it.' };
       }
 
       if (useRemote()) {
@@ -3181,7 +3181,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .select('*')
           .single();
         if (error || !data) {
-          return { ok: false, error: friendlyDbError(error, 'Report nahi bhej payi. Dobara try karo.') };
+          return { ok: false, error: friendlyDbError(error, 'Report could not be sent. Please try again.') };
         }
         const record = mapReportRow(data as Record<string, unknown>);
         setState((latest) =>
@@ -3205,7 +3205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         setState((latest) => (latest ? { ...latest, reports: [record, ...(latest.reports ?? [])] } : latest));
       }
-      showToast('Report bhej di gayi — Moderator aur NOVA team check karegi.', 'success');
+      showToast('Report sent — a Moderator and the NOVA team will review it.', 'success');
       return { ok: true };
     },
     [showToast],
@@ -3214,12 +3214,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const reviewReport = useCallback(
     async (reportId: string, action: ModerationAction, note = ''): Promise<ActionResult> => {
       const previous = stateRef.current;
-      if (!previous) return { ok: false, error: 'Pehle login karo.' };
+      if (!previous) return { ok: false, error: 'Please log in first.' };
       if (!previous.account.isModerator) {
-        return { ok: false, error: 'Moderation queue sirf moderators ke liye hai.' };
+        return { ok: false, error: 'The moderation queue is only for moderators.' };
       }
       if (!useRemote()) {
-        return { ok: false, error: 'Moderation queue sirf real Account (Supabase) par chalti hai.' };
+        return { ok: false, error: 'The moderation queue works only on a real Account (Supabase).' };
       }
       const cleanNote = note.trim().slice(0, 500);
       const { data, error } = await supabase.rpc('review_report', {
@@ -3228,7 +3228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         p_note: cleanNote,
       });
       if (error || !data) {
-        return { ok: false, error: friendlyDbError(error, 'Moderation action nahi hua. Dobara try karo.') };
+        return { ok: false, error: friendlyDbError(error, 'Moderation action failed. Please try again.') };
       }
       const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown>;
       const updated = mapReportRow(row);
@@ -3239,13 +3239,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       if (action === 'remove') {
         await refreshFromSupabase();
-        showToast('Content remove ho gaya aur report resolve mark ho gayi.', 'success');
+        showToast('Content removed and report marked as resolved.', 'success');
       } else if (action === 'dismiss') {
-        showToast('Report dismiss ho gayi.', 'info');
+        showToast('Report dismissed.', 'info');
       } else if (action === 'resolve') {
-        showToast('Report resolved mark ho gayi.', 'success');
+        showToast('Report marked as resolved.', 'success');
       } else {
-        showToast('Report reviewing mein daal di gayi.', 'info');
+        showToast('Report moved to reviewing.', 'info');
       }
       return { ok: true };
     },
@@ -3256,10 +3256,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const requestPasswordReset = useCallback(async (emailInput: string): Promise<ActionResult> => {
     if (!isSupabaseConfigured) {
-      return { ok: false, error: 'Supabase configured nahi hai — abhi password reset nahi ho sakta.' };
+      return { ok: false, error: 'Supabase is not configured — password reset is not available right now.' };
     }
     const email = emailInput.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Sahi email address likho.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Please enter a valid email address.' };
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
     if (error) return { ok: false, error: friendlyAuthError(error.message) };
     return { ok: true };
@@ -3269,12 +3269,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const completePasswordReset = useCallback(
     async (newPassword: string): Promise<ActionResult> => {
-      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase configured nahi hai.' };
-      if (newPassword.length < 6) return { ok: false, error: 'Naya password kam se kam 6 characters ka rakho.' };
+      if (!isSupabaseConfigured) return { ok: false, error: 'Supabase is not configured.' };
+      if (newPassword.length < 6) return { ok: false, error: 'New password must be at least 6 characters.' };
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) return { ok: false, error: friendlyAuthError(error.message) };
       setPasswordRecovery(false);
-      showToast('Password set ho gaya — ab naye password se login kar sakte ho. 🔐', 'success');
+      showToast('Password set — you can now log in with your new password. 🔐', 'success');
       return { ok: true };
     },
     [showToast],
@@ -3282,13 +3282,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const reauthenticate = useCallback(async (currentPassword: string): Promise<ActionResult> => {
     const current = stateRef.current;
-    if (!current) return { ok: false, error: 'Pehle login karo.' };
+    if (!current) return { ok: false, error: 'Please log in first.' };
     if (modeRef.current !== 'supabase' || !isSupabaseConfigured) {
-      return { ok: false, error: 'Demo mode local hai — email ya password badalne ke liye real Account (Supabase) chahiye.' };
+      return { ok: false, error: 'Demo mode is local — you need a real Account (Supabase) to change your email or password.' };
     }
-    if (!currentPassword) return { ok: false, error: 'Pehle apna current password likho.' };
+    if (!currentPassword) return { ok: false, error: 'Please enter your current password first.' };
     const email = current.account.email;
-    if (!email) return { ok: false, error: 'Account email nahi mila.' };
+    if (!email) return { ok: false, error: 'Account email not found.' };
     const { error } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
     if (error) return { ok: false, error: friendlyAuthError(error.message) };
     return { ok: true };
@@ -3296,13 +3296,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string): Promise<ActionResult> => {
-      if (newPassword.length < 6) return { ok: false, error: 'Naya password kam se kam 6 characters ka rakho.' };
-      if (newPassword === currentPassword) return { ok: false, error: 'Naya password purane se alag hona chahiye.' };
+      if (newPassword.length < 6) return { ok: false, error: 'New password must be at least 6 characters.' };
+      if (newPassword === currentPassword) return { ok: false, error: 'New password must be different from the old one.' };
       const verified = await reauthenticate(currentPassword);
       if (!verified.ok) return verified;
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) return { ok: false, error: friendlyAuthError(error.message) };
-      showToast('Password badal gaya. 🔐', 'success');
+      showToast('Password changed. 🔐', 'success');
       return { ok: true };
     },
     [reauthenticate, showToast],
@@ -3311,9 +3311,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const changeEmail = useCallback(
     async (currentPassword: string, newEmailInput: string): Promise<ActionResult> => {
       const newEmail = newEmailInput.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return { ok: false, error: 'Sahi naya email address likho.' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return { ok: false, error: 'Please enter a valid new email address.' };
       if (stateRef.current && newEmail.toLowerCase() === stateRef.current.account.email.toLowerCase()) {
-        return { ok: false, error: 'Ye wahi email hai jo abhi Account par hai.' };
+        return { ok: false, error: 'This is already the email on your Account.' };
       }
       const verified = await reauthenticate(currentPassword);
       if (!verified.ok) return verified;
@@ -3324,9 +3324,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState((latest) =>
           latest ? { ...latest, account: { ...latest.account, email: newEmail } } : latest,
         );
-        showToast(`Account email ${newEmail} par update ho gaya.`, 'success');
+        showToast(`Account email updated to ${newEmail}.`, 'success');
       } else {
-        showToast(`Confirm link ${newEmail} par bhej diya - link kholne par email badal jayega.`, 'success');
+        showToast(`Confirmation link sent to ${newEmail} - your email will change once you open the link.`, 'success');
       }
       return { ok: true };
     },
@@ -3347,7 +3347,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     }
     const valid = await verifyAppLockPin(pin, config);
-    if (!valid) return { ok: false, error: 'Galat PIN. Dobara try karo.' };
+    if (!valid) return { ok: false, error: 'Incorrect PIN. Please try again.' };
     setIsLocked(false);
     return { ok: true };
   }, []);
@@ -3359,15 +3359,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     }
     if (!config.passkeyCredentialId) {
-      return { ok: false, error: 'Pehle App Lock settings mein biometric / passkey on karo.' };
+      return { ok: false, error: 'Please turn on biometric / passkey in App Lock settings first.' };
     }
     try {
       const valid = await verifyAppLockPasskey(config);
-      if (!valid) return { ok: false, error: 'Passkey verify nahi hui. PIN try karo.' };
+      if (!valid) return { ok: false, error: 'Passkey verification failed. Please try your PIN.' };
       setIsLocked(false);
       return { ok: true };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : 'Passkey verify nahi hui. PIN try karo.' };
+      return { ok: false, error: error instanceof Error ? error.message : 'Passkey verification failed. Please try your PIN.' };
     }
   }, []);
 
@@ -3380,10 +3380,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       appLockConfigRef.current = next;
       setAppLockConfig(next);
-      showToast('Biometric / Passkey unlock on ho gaya. PIN hamesha fallback rahega.', 'success');
+      showToast('Biometric / Passkey unlock is on. PIN will always work as a fallback.', 'success');
       return { ok: true };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : 'Passkey setup nahi hui.' };
+      return { ok: false, error: error instanceof Error ? error.message : 'Passkey setup failed.' };
     }
   }, [showToast]);
 
@@ -3391,7 +3391,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const next = removeAppLockPasskey(appLockConfigRef.current ?? readAppLockConfig());
     appLockConfigRef.current = next;
     setAppLockConfig(next);
-    showToast('Passkey unlock hata diya. Ab PIN se unlock karo.', 'info');
+    showToast('Passkey unlock removed. Please unlock with your PIN now.', 'info');
     return { ok: true };
   }, [showToast]);
 
@@ -3407,10 +3407,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const next = await createAppLockConfig(pin, chosen, current);
         appLockConfigRef.current = next;
         setAppLockConfig(next);
-        showToast('App Lock on ho gaya — PIN yaad rakho. 🔒', 'success');
+        showToast('App Lock is on — remember your PIN. 🔒', 'success');
         return { ok: true };
       } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : 'App Lock setup nahi hua.' };
+        return { ok: false, error: error instanceof Error ? error.message : 'App Lock setup failed.' };
       }
     },
     [showToast],
@@ -3423,7 +3423,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAppLockConfig(next);
       return { ok: true };
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : 'App Lock settings save nahi hui.' };
+      return { ok: false, error: error instanceof Error ? error.message : 'App Lock settings could not be saved.' };
     }
   }, []);
 
@@ -3435,12 +3435,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       }
       const valid = await verifyAppLockPin(pin, config);
-      if (!valid) return { ok: false, error: 'Galat PIN — App Lock off nahi hua.' };
+      if (!valid) return { ok: false, error: 'Incorrect PIN — App Lock was not turned off.' };
       clearAppLockConfig();
       appLockConfigRef.current = null;
       setAppLockConfig(null);
       setIsLocked(false);
-      showToast('App Lock off ho gaya.', 'info');
+      showToast('App Lock turned off.', 'info');
       return { ok: true };
     },
     [showToast],

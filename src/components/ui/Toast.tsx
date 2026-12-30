@@ -30,7 +30,7 @@ export function ToastHost() {
         <button
           type="button"
           onClick={dismissToast}
-          aria-label="Toast band karo"
+          aria-label="Dismiss notification"
           className="-mr-1 ml-1 grid size-6 shrink-0 place-items-center rounded-full text-white/50 transition hover:bg-white/10 hover:text-white"
         >
           <X className="size-3.5" />

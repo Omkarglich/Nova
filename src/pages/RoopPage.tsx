@@ -88,7 +88,7 @@ export function RoopPage() {
         return { ...previous, interests: previous.interests.filter((item) => item !== name) };
       }
       if (previous.interests.length >= 5) {
-        setError('Profile par max 5 interests chun sakte ho.');
+        setError('You can choose up to 5 interests on your Profile.');
         return previous;
       }
       return { ...previous, interests: [...previous.interests, name] };
@@ -99,16 +99,16 @@ export function RoopPage() {
     event.preventDefault();
     setError('');
     if (form.name.trim().length < 2) {
-      setError('Profile name kam se kam 2 letters ka ho.');
+      setError('Profile name must be at least 2 letters.');
       return;
     }
     const cleanHandle = form.handle.trim().replace(/^@+/, '');
     if (cleanHandle.length < 3) {
-      setError('Handle kam se kam 3 characters ka ho (jaise aarav.me).');
+      setError('Handle must be at least 3 characters (like aarav.me).');
       return;
     }
     if (form.interests.length < 2) {
-      setError('Kam se kam 2 interests chuno — isse aapka Profile Discover mein better dikhega.');
+      setError('Choose at least 2 interests — this helps your Profile show up better in Discover.');
       return;
     }
     const result = await updateLayer(ownProfile.id, {
@@ -122,7 +122,7 @@ export function RoopPage() {
       interests: [...form.interests],
     });
     if (!result.ok) {
-      setError(result.error ?? 'Kuch galat ho gaya. Dobara try karo.');
+      setError(result.error ?? 'Something went wrong. Please try again.');
       return;
     }
     closeModal();
@@ -135,7 +135,7 @@ export function RoopPage() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-base font-extrabold text-cream">Profile details</h3>
-              <p className="mt-0.5 text-xs text-muted">Yahi dikhta hai jab log aapka profile kholete hain.</p>
+              <p className="mt-0.5 text-xs text-muted">This is what people see when they open your Profile.</p>
             </div>
             <button
               type="button"
@@ -147,7 +147,7 @@ export function RoopPage() {
           </div>
 
           <dl className="mt-4 divide-y divide-white/[0.06]">
-            <DetailRow label="Naam">
+            <DetailRow label="Name">
               <span className="inline-flex items-center gap-2">
                 <Avatar
                   name={ownProfile.name}
@@ -163,7 +163,7 @@ export function RoopPage() {
             </DetailRow>
             <DetailRow label="Bio">
               <span className="text-cream/85">
-                {ownProfile.bio || <span className="text-muted">Abhi koi bio nahi — Edit se add karo.</span>}
+                {ownProfile.bio || <span className="text-muted">No bio yet — add one using Edit.</span>}
               </span>
             </DetailRow>
             <DetailRow label="Mode">
@@ -183,7 +183,7 @@ export function RoopPage() {
                     </span>
                   ))
                 ) : (
-                  <span className="text-muted">Abhi koi interest nahi chuna.</span>
+                  <span className="text-muted">No interests chosen yet.</span>
                 )}
               </span>
             </DetailRow>
@@ -198,7 +198,7 @@ export function RoopPage() {
               </span>
               <div>
                 <h3 className="font-display text-sm font-extrabold text-cream">Visibility & safety</h3>
-                <p className="text-[10.5px] text-muted">Kaun aapka profile dekh sakta hai</p>
+                <p className="text-[10.5px] text-muted">Who can see your Profile</p>
               </div>
             </div>
 
@@ -209,33 +209,33 @@ export function RoopPage() {
                 value={ownProfile.privacy === 'niji' ? 'Private' : 'Public'}
                 detail={
                   ownProfile.privacy === 'niji'
-                    ? 'Sirf approved followers content dekh sakte hain.'
+                    ? 'Only approved followers can see your content.'
                     : ownProfile.discoverable
-                      ? 'Discover mein dikhta hai aur naye log jud sakte hain.'
-                      : 'Discover mein nahi dikhta, sirf link se khulta hai.'
+                      ? 'Shows in Discover and new people can follow.'
+                      : 'Not shown in Discover, opens only with a link.'
                 }
               />
               <StatusRow
                 icon={<UserRound className="size-4" />}
-                title="Naye followers"
+                title="New followers"
                 value={
                   ownProfile.joinPolicy === 'khula'
-                    ? 'Khud jud sakte hain'
+                    ? 'Anyone can follow'
                     : ownProfile.joinPolicy === 'invite'
-                      ? 'Sirf invite se'
-                      : 'Approval se'
+                      ? 'By invite only'
+                      : 'With approval'
                 }
                 detail={
                   ownProfile.joinPolicy === 'khula'
-                    ? 'Koi bhi profile follow kar sakta hai.'
-                    : 'Follow request pehle aapke paas aayegi.'
+                    ? 'Anyone can follow your Profile.'
+                    : 'Follow requests come to you first.'
                 }
               />
               <StatusRow
                 icon={<Sparkles className="size-4" />}
                 title="Follower count"
                 value={hideFollowers ? 'Hidden' : 'Visible'}
-                detail={hideFollowers ? 'Is mode ne count chhupaya hua hai.' : 'Profile par count dikhta hai.'}
+                detail={hideFollowers ? 'This mode has hidden the count.' : 'The count is visible on your Profile.'}
               />
             </div>
 
@@ -244,17 +244,17 @@ export function RoopPage() {
               onClick={() => navigate('/nijta')}
               className="tap mt-4 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-primary-soft hover:text-cream"
             >
-              Privacy Center kholo <ArrowRight className="size-3.5" />
+              Open Privacy Center <ArrowRight className="size-3.5" />
             </button>
           </section>
 
           <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
-            <h3 className="font-display text-sm font-extrabold text-cream">Life Modes kaise kaam karte hain?</h3>
+            <h3 className="font-display text-sm font-extrabold text-cream">How Life Modes work</h3>
             <ol className="mt-3 space-y-2">
               {[
-                { n: '1', t: 'Ek Account, kai pehchanaayein', d: 'Har mode ki apni profile — naam, handle, bio aur followers alag.' },
-                { n: '2', t: 'Audience khud chuno', d: 'Private profile sirf approved followers ko dikhti hai. Public profile Discover mein aa sakta hai.' },
-                { n: '3', t: 'Modes mix nahi hote', d: 'Post, Story aur Chat sirf active mode ki hote hain.' },
+                { n: '1', t: 'One Account, many identities', d: 'Each mode has its own Profile — name, handle, bio and followers are separate.' },
+                { n: '2', t: 'Choose your audience', d: 'Private Profile is visible only to approved followers. Public Profile can appear in Discover.' },
+                { n: '3', t: 'Modes stay separate', d: 'Posts, Stories and Chats belong only to the active mode.' },
               ].map((step) => (
                 <li key={step.n} className="flex items-start gap-2.5">
                   <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[9.5px] font-extrabold text-primary-soft">
@@ -272,7 +272,7 @@ export function RoopPage() {
       </div>
 
       <p className="text-center text-[10.5px] text-muted/70">
-        Naam, handle, bio aur privacy sirf isi mode par badalte hain — doosre modes ki identity alag rehti hai.
+        Name, handle, bio and privacy change only for this mode — other modes keep their own identity.
       </p>
     </div>
   );
@@ -291,7 +291,7 @@ export function RoopPage() {
           <button
             type="button"
             onClick={() => navigate('/nijta')}
-            aria-label="Privacy Center kholo"
+            aria-label="Open Privacy Center"
             title="Privacy Center"
             className="tap grid size-9 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-muted hover:bg-white/[0.07] hover:text-cream"
           >
@@ -325,15 +325,15 @@ export function RoopPage() {
         grid={
           <ProfilePostsGrid
             posts={posts}
-            emptyTitle="Is profile se abhi koi post nahi"
-            emptyText="Home kholo aur apne profile se pehla post ya story share karo."
+            emptyTitle="No posts from this Profile yet"
+            emptyText="Open Home and share your first post or story from your Profile."
             emptyAction={
               <button
                 type="button"
                 onClick={() => navigate('/')}
                 className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong"
               >
-                Home kholo
+                Open Home
               </button>
             }
           />
@@ -345,20 +345,20 @@ export function RoopPage() {
         open={modalOpen}
         onClose={closeModal}
         title={`Edit ${activeMode?.name ?? kindMeta.label} Profile`}
-        subtitle={`Ye badlav sirf ${activeMode?.name ?? kindMeta.label} mode ki identity par lagenge — doosre modes ki Profile waisi hi rahegi.`}
+        subtitle={`These changes apply only to your ${activeMode?.name ?? kindMeta.label} mode identity — your Profile in other modes stays the same.`}
         size="lg"
       >
         <form onSubmit={submit} className="space-y-4 px-5 py-5 sm:px-6">
           <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
             <Avatar
-              name={form.name || 'Mera Profile'}
+              name={form.name || 'My Profile'}
               gradient={ownProfile.avatarGradient ?? GRADIENTS.violet}
               initials={form.name.trim().slice(0, 2).toUpperCase() || 'MP'}
               emoji={form.emoji}
               size="lg"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-base font-extrabold text-cream">{form.name.trim() || 'Mera Profile'}</p>
+              <p className="truncate font-display text-base font-extrabold text-cream">{form.name.trim() || 'My Profile'}</p>
               <p className="truncate text-xs text-muted">@{form.handle.trim().replace(/^@+/, '') || 'handle'}</p>
             </div>
             <div className="flex max-w-[180px] flex-wrap justify-end gap-1">
@@ -387,7 +387,7 @@ export function RoopPage() {
                 value={form.name}
                 onChange={(event) => setForm((previous) => ({ ...previous, name: event.target.value }))}
                 maxLength={32}
-                placeholder="Jaise: Aarav Sharma"
+                placeholder="For example: Aarav Sharma"
                 className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
               />
             </label>
@@ -403,7 +403,7 @@ export function RoopPage() {
                   className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] pl-8 pr-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                 />
               </div>
-              <span className="mt-1 block text-[10.5px] text-muted/75">Sirf letters, numbers, dot aur underscore.</span>
+              <span className="mt-1 block text-[10.5px] text-muted/75">Only letters, numbers, dot and underscore.</span>
             </label>
           </div>
 
@@ -414,7 +414,7 @@ export function RoopPage() {
               onChange={(event) => setForm((previous) => ({ ...previous, bio: event.target.value }))}
               rows={2}
               maxLength={140}
-              placeholder="Ek line mein apne baare mein..."
+              placeholder="One line about yourself..."
               className="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
             />
           </label>
@@ -438,7 +438,7 @@ export function RoopPage() {
                   {form.privacy === 'niji' && <Check className="size-4 text-primary-soft" />}
                 </div>
                 <p className="mt-2 text-sm font-bold text-cream">Private Profile</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-muted">Sirf approved followers. Discover mein nahi dikhega.</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted">Approved followers only. Won't show in Discover.</p>
               </button>
               <button
                 type="button"
@@ -456,7 +456,7 @@ export function RoopPage() {
                   {form.privacy === 'khula' && <Check className="size-4 text-sky-300" />}
                 </div>
                 <p className="mt-2 text-sm font-bold text-cream">Public Profile</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-muted">Discover mein dikh sakta hai, naye log jud sakte hain.</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-muted">Can show in Discover, new people can follow.</p>
               </button>
             </div>
           </div>
@@ -464,12 +464,12 @@ export function RoopPage() {
           {form.privacy === 'khula' ? (
             <div className="grid gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5 sm:grid-cols-2">
               <div>
-                <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Naye Followers kaise judein?</span>
+                <span className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">How can new followers join?</span>
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: 'khula', label: 'Khud jud sakte hain' },
-                      { id: 'approval', label: 'Aapki approval se' },
+                      { id: 'khula', label: 'Anyone can follow' },
+                      { id: 'approval', label: 'With your approval' },
                     ] as Array<{ id: JoinPolicy; label: string }>
                   ).map((option) => (
                     <button
@@ -491,7 +491,7 @@ export function RoopPage() {
               <div className="flex items-center justify-between gap-3 rounded-xl bg-black/15 px-3 py-2.5">
                 <div>
                   <p className="text-xs font-bold text-cream">Show in Discover</p>
-                  <p className="mt-0.5 text-[10.5px] leading-snug text-muted">Off karne par bhi profile link se khul sakta hai.</p>
+                  <p className="mt-0.5 text-[10.5px] leading-snug text-muted">Even when off, your Profile can still open through its link.</p>
                 </div>
                 <button
                   type="button"
@@ -508,13 +508,13 @@ export function RoopPage() {
           ) : (
             <div className="flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/[0.07] px-3.5 py-3 text-[11.5px] leading-relaxed text-muted">
               <LockKeyhole className="mt-0.5 size-4 shrink-0 text-primary-soft" />
-              Private Profile mein naye followers sirf aapki approval se judte hain, aur ye Profile Discover mein kabhi nahi dikhta.
+              In a Private Profile, new followers join only with your approval, and this Profile never shows in Discover.
             </div>
           )}
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Interests (2–5 chuno)</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Interests (choose 2–5)</span>
               <span className="text-[10.5px] text-muted/70">{form.interests.length}/5</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -559,7 +559,7 @@ export function RoopPage() {
               type="submit"
               className="tap inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-xs font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110"
             >
-              <Sparkles className="size-4" /> Badlav save karo
+              <Sparkles className="size-4" /> Save changes
             </button>
           </div>
         </form>

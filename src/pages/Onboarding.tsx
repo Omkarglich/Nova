@@ -27,10 +27,10 @@ import {
 } from '../lib/signupVerification';
 
 const STEPS = [
-  { id: 1, title: 'Account', hint: 'Aap kaun ho' },
-  { id: 2, title: 'Aapka Profile', hint: 'Duniya kya dekhegi' },
-  { id: 3, title: 'Interests & Privacy', hint: 'Kya pasand, kitni privacy' },
-  { id: 4, title: 'Email Verify', hint: 'Inbox check karo' },
+  { id: 1, title: 'Account', hint: 'Who you are' },
+  { id: 2, title: 'Your Profile', hint: 'What the world sees' },
+  { id: 3, title: 'Interests & Privacy', hint: 'Your interests and privacy' },
+  { id: 4, title: 'Email Verification', hint: 'Check your inbox' },
 ];
 
 export function Onboarding({ onBack }: { onBack: () => void }) {
@@ -68,8 +68,8 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
   const editingPending = Boolean(pendingSignup);
   const visibleSteps = EMAIL_VERIFICATION_ENABLED ? STEPS : STEPS.slice(0, 3);
   const effectiveHandle = useMemo(() => {
-    const source = handleTouched ? handle : layerName || name.split(' ')[0] || 'mera.profile';
-    return normalizeHandle(source) || '@mera.profile';
+    const source = handleTouched ? handle : layerName || name.split(' ')[0] || 'my.profile';
+    return normalizeHandle(source) || '@my.profile';
   }, [handle, handleTouched, layerName, name]);
   const pendingVerified = Boolean(pendingSignup?.verified);
   const verifyEmail = pendingSignup?.draft.email ?? verification?.email ?? email.trim();
@@ -90,32 +90,32 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
     setError('');
     setInfo('');
     if (step === 1) {
-      if (name.trim().length < 2) return setError('Apna naam likho (kam se kam 2 letters).');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Sahi email address likho — jaise aarav@example.com.');
+      if (name.trim().length < 2) return setError('Enter your name (at least 2 letters).');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setError('Enter a valid email address — like aarav@example.com.');
       if (isSupabaseConfigured && !editingPending) {
-        if (password.length < 6) return setError('Password kam se kam 6 characters ka rakho.');
-        if (password !== confirmPassword) return setError('Dono passwords match nahi kar rahe. Dobara check karo.');
+        if (password.length < 6) return setError('Password must be at least 6 characters.');
+        if (password !== confirmPassword) return setError('The two passwords do not match. Please check again.');
       }
       if (!layerName.trim()) setLayerName(name.trim().split(/\s+/)[0]);
       setStep(2);
       return;
     }
     if (step === 2) {
-      if (layerName.trim().length < 2) return setError('Profile name kam se kam 2 letters ka ho.');
-      if (effectiveHandle.length < 4) return setError('Handle kam se kam 3 characters ka ho.');
+      if (layerName.trim().length < 2) return setError('Profile name must be at least 2 letters.');
+      if (effectiveHandle.length < 4) return setError('Handle must be at least 3 characters.');
       if (SEED_PUBLIC_LAYERS.some((layer) => layer.handle.toLowerCase() === effectiveHandle.toLowerCase())) {
-        return setError('Ye handle pehle se kisi ke paas hai. Kuch aur try karo — jaise @aarav.me.');
+        return setError('This handle is already taken. Try another one — like @aarav.me.');
       }
       setStep(3);
       return;
     }
     if (step === 3) {
-      if (interests.length < 3) return setError('Kam se kam 3 Interests chuno — isse Discover better lagega.');
+      if (interests.length < 3) return setError('Choose at least 3 Interests — this makes Discover better for you.');
       setSubmitting(true);
       if (pendingSignup) {
         const result = await completePendingOnboarding(buildDraft(), password);
         if (!result.ok) {
-          setError(result.error ?? 'Profile complete nahi hua. Dobara try karo.');
+          setError(result.error ?? 'Could not complete your Profile. Please try again.');
           setSubmitting(false);
           return;
         }
@@ -134,7 +134,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
         password,
       });
       if (!result.ok) {
-        setError(result.error ?? 'Account nahi ban paya. Dobara try karo.');
+        setError(result.error ?? 'Could not create your Account. Please try again.');
         setSubmitting(false);
         return;
       }
@@ -155,7 +155,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
     setInfo('');
     const result = await completePendingOnboarding(pendingSignup ? buildDraft() : undefined, password);
     if (!result.ok) {
-      setError(result.error ?? 'Profile complete nahi hua. Dobara try karo.');
+      setError(result.error ?? 'Could not complete your Profile. Please try again.');
       setSubmitting(false);
     }
   };
@@ -168,10 +168,10 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
     const result = await resendVerificationEmail();
     setResending(false);
     if (!result.ok) {
-      setError(result.error ?? 'Verification email nahi bhej paye. Dobara try karo.');
+      setError(result.error ?? 'Could not send the verification email. Please try again.');
       return;
     }
-    setInfo('Naya verification link bhej diya — inbox (aur Spam) check karo.');
+    setInfo('A new verification link has been sent — check your inbox (and Spam).');
   };
 
   const handleCancelPending = async () => {
@@ -216,20 +216,20 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
             onClick={onBack}
             className="tap inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-muted hover:text-cream"
           >
-            <ArrowLeft className="size-3.5" /> Wapas
+            <ArrowLeft className="size-3.5" /> Back
           </button>
         </header>
 
         <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 py-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
           <aside className="hidden lg:block">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[10.5px] font-bold uppercase tracking-[0.18em] text-primary-soft">
-              <Sparkles className="size-3" /> Shuruaat
+              <Sparkles className="size-3" /> Get started
             </span>
             <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-cream balance">
-              Do minute mein apna <span className="text-gradient">NOVA</span> taiyaar karo.
+              Set up your <span className="text-gradient">NOVA</span> in two minutes.
             </h1>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted pretty">
-              Ek Account, apna Profile. Duniya ko sirf wahi dikhega jo aap chunoge — baaki sab aapke control mein.
+              One Account, your own Profile. The world only sees what you choose — everything else stays in your control.
             </p>
 
             <div className="mt-8 space-y-3">
@@ -264,7 +264,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
             <div className="mt-8 flex items-start gap-2.5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.05] p-3.5">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
               <p className="text-[11.5px] leading-relaxed text-muted">
-                <span className="font-bold text-cream">Privacy pehle se on.</span> Private Profile default hai, read receipts off, online status off, aur contact sync kabhi automatic nahi.
+                <span className="font-bold text-cream">Privacy is on from the start.</span> Private Profile is the default, read receipts are off, online status is off, and contact sync is never automatic.
               </p>
             </div>
           </aside>
@@ -284,13 +284,13 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
             <div className="mt-6">
               {step === 1 && (
                 <div className="animate-fade-up">
-                  <StepTitle eyebrow="Step 1 · Account" title="Aap kaun ho?" text="Account bilkul private rehta hai. Isse sirf aapka login aur Privacy settings judte hain." />
+                  <StepTitle eyebrow="Step 1 · Account" title="Who are you?" text="Your Account stays completely private. It is only used for your login and Privacy settings." />
                   <div className="mt-5 space-y-4">
-                    <Field label="Aapka naam">
+                    <Field label="Your name">
                       <input
                         value={name}
                         onChange={(event) => setName(event.target.value)}
-                        placeholder="Jaise: Ananya Sharma"
+                        placeholder="For example: Ananya Sharma"
                         autoComplete="name"
                         className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                       />
@@ -307,12 +307,12 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                       />
                       <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
                         {editingPending
-                          ? 'Email verification se juda hai, isliye abhi badal nahi sakte. Badalna ho to “Email galat hai? Wapas badlo” dabao.'
+                          ? 'This email is linked to verification, so it cannot be changed right now. To change it, tap “Email is wrong? Change it”.'
                           : isSupabaseConfigured
                             ? EMAIL_VERIFICATION_ENABLED
-                              ? 'Isi email par verification link aayega.'
-                              : 'Isi email se NOVA login hoga. Email verification abhi off hai — profile turant ban jayega.'
-                            : 'Demo mode mein email verify nahi hota.'}
+                              ? 'A verification link will be sent to this email.'
+                              : 'You will log in to NOVA with this email. Email verification is currently off — your Profile will be created right away.'
+                            : 'Email verification is not done in Demo mode.'}
                       </p>
                     </Field>
                     {isSupabaseConfigured && !editingPending && (
@@ -322,17 +322,17 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                             <input
                               value={password}
                               onChange={(event) => setPassword(event.target.value)}
-                              placeholder="Kam se kam 6 characters"
+                              placeholder="At least 6 characters"
                               type="password"
                               autoComplete="new-password"
                               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                             />
                           </Field>
-                          <Field label="Password dobara">
+                          <Field label="Confirm password">
                             <input
                               value={confirmPassword}
                               onChange={(event) => setConfirmPassword(event.target.value)}
-                              placeholder="Wahi password phir se"
+                              placeholder="Enter the same password again"
                               type="password"
                               autoComplete="new-password"
                               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
@@ -342,9 +342,9 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         <p className="flex items-center gap-1.5 text-[11px] text-muted">
                           <ShieldCheck className="size-3.5 text-emerald-300" />{' '}
                           {EMAIL_VERIFICATION_ENABLED
-                            ? 'Signup ke baad isi email par verification link aayega.'
-                            : 'Email verification abhi off hai — signup ke turant baad Profile ban jayega.'}{' '}
-                          Password sirf Supabase Auth ke paas safe rehta hai.
+                            ? 'After signup, a verification link will be sent to this email.'
+                            : 'Email verification is currently off — your Profile will be created right after signup.'}{' '}
+                          Your password is kept safe only with Supabase Auth.
                         </p>
                       </>
                     )}
@@ -354,12 +354,12 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
 
               {step === 2 && (
                 <div className="animate-fade-up">
-                  <StepTitle eyebrow="Step 2 · Aapka Profile" title="Duniya aapko kaise dekhe?" text="Profile aapki public pehchaan hai. Har Account ka ek hi Profile hota hai — naam, handle aur privacy kabhi bhi badal sakte ho." />
+                  <StepTitle eyebrow="Step 2 · Your Profile" title="How will the world see you?" text="Your Profile is your public identity. Each Account has only one Profile — you can change your name, handle and privacy at any time." />
                   <div className="mt-5 space-y-4">
                     <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
                       <Avatar name={layerName || name || 'NOVA'} gradient={GRADIENTS.violet} initials={initialsOf(layerName || name || 'N')} size="lg" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-base font-bold text-cream">{layerName.trim() || 'Aapka Profile'}</p>
+                        <p className="truncate font-display text-base font-bold text-cream">{layerName.trim() || 'Your Profile'}</p>
                         <p className="truncate text-xs text-muted">{effectiveHandle}</p>
                       </div>
                       <span className="rounded-full bg-white/[0.06] px-2 py-1 text-[10px] font-bold text-muted">Preview</span>
@@ -369,7 +369,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         <input
                           value={layerName}
                           onChange={(event) => setLayerName(event.target.value)}
-                          placeholder="Jaise: Ananya"
+                          placeholder="For example: Ananya"
                           className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                         />
                       </Field>
@@ -394,7 +394,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         onChange={(event) => setBio(event.target.value)}
                         rows={2}
                         maxLength={140}
-                        placeholder="Ek line mein apne baare mein..."
+                        placeholder="Tell us about yourself in one line..."
                         className="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                       />
                     </Field>
@@ -416,7 +416,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                             {privacy === 'niji' && <Check className="size-4 text-primary-soft" />}
                           </div>
                           <p className="mt-2.5 text-sm font-bold text-cream">Private Profile</p>
-                          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">Sirf approved followers. Discover mein nahi dikhega. Nayi follow request aap approve karoge.</p>
+                          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">Only approved followers. It will not appear in Discover. You approve every new follow request.</p>
                         </button>
                         <button
                           type="button"
@@ -432,7 +432,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                             {privacy === 'khula' && <Check className="size-4 text-sky-300" />}
                           </div>
                           <p className="mt-2.5 text-sm font-bold text-cream">Public Profile</p>
-                          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">Discover mein dikh sakta hai aur koi bhi follow request bhej sakta hai. Aap kabhi bhi Private kar sakte ho.</p>
+                          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">It can appear in Discover and anyone can send a follow request. You can make it Private at any time.</p>
                         </button>
                       </div>
                     </div>
@@ -442,7 +442,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
 
               {step === 3 && (
                 <div className="animate-fade-up">
-                  <StepTitle eyebrow="Step 3 · Interests & Privacy" title="Kya pasand hai, aur kitni privacy?" text="Kam se kam 3 Interests chuno. Isse Discover ke Profiles aur Posts aapke liye better honge." />
+                  <StepTitle eyebrow="Step 3 · Interests & Privacy" title="What do you like, and how much privacy?" text="Choose at least 3 Interests. This makes Profiles and Posts in Discover better for you." />
                   <div className="mt-5">
                     <div className="flex flex-wrap gap-1.5">
                       {INTERESTS.map((interest) => {
@@ -466,19 +466,19 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         );
                       })}
                     </div>
-                    <p className="mt-2.5 text-[11px] text-muted">{interests.length}/6 chuni hui · kam se kam 3 zaroori</p>
+                    <p className="mt-2.5 text-[11px] text-muted">{interests.length}/6 selected · at least 3 required</p>
 
                     <div className="mt-5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.05] p-4">
                       <div className="flex items-center gap-2">
                         <ShieldCheck className="size-4 text-emerald-300" />
-                        <p className="text-xs font-bold text-cream">Aapki shuruaati Privacy</p>
+                        <p className="text-xs font-bold text-cream">Your starting Privacy</p>
                         <span className="ml-auto rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">Safe defaults</span>
                       </div>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         {[
                           { icon: EyeOff, text: 'Read receipts off' },
                           { icon: EyeOff, text: 'Online status off' },
-                          { icon: UserRound, text: 'DM sirf followers se' },
+                          { icon: UserRound, text: 'DMs from followers only' },
                           { icon: Sparkles, text: 'Personalized ads off' },
                         ].map((item) => (
                           <div key={item.text} className="flex items-center gap-2 rounded-xl bg-black/15 px-2.5 py-2 text-[11.5px] font-medium text-cream/85">
@@ -487,7 +487,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         ))}
                       </div>
                       <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                        Sab kuch baad mein <span className="font-bold text-emerald-200">Privacy</span> se badal sakte ho — aur har badlav ka <span className="font-semibold text-cream">Consent History</span> banta rahega.
+                        You can change everything later from <span className="font-bold text-emerald-200">Privacy</span> — and every change will be recorded in <span className="font-semibold text-cream">Consent History</span>.
                       </p>
                     </div>
                   </div>
@@ -504,8 +504,8 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         </span>
                         <StepTitle
                           eyebrow="Step 4 · Email verified"
-                          title="Email verify ho gaya! ✓"
-                          text={`${verifyEmail} verify ho gaya. Bas ek click — aapki NOVA Profile aur teeno Life Modes ban jayenge.`}
+                          title="Email verified! ✓"
+                          text={`${verifyEmail} has been verified. Just one click — your NOVA Profile and all three Life Modes will be created.`}
                         />
                       </div>
                       <div className="mt-5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] p-4">
@@ -518,7 +518,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                             size="lg"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-display text-base font-bold text-cream">{layerName.trim() || name || 'Aapka Profile'}</p>
+                            <p className="truncate font-display text-base font-bold text-cream">{layerName.trim() || name || 'Your Profile'}</p>
                             <p className="truncate text-xs text-muted">{effectiveHandle}</p>
                             <p className="mt-1 truncate text-[11px] text-muted">{verifyEmail}</p>
                           </div>
@@ -526,17 +526,17 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                       </div>
                       {verificationMethod === 'confirm' && (
                         <div className="mt-4">
-                          <Field label="Password (agar link dusre device pe khola ho)">
+                          <Field label="Password (if you opened the link on another device)">
                             <input
                               value={password}
                               onChange={(event) => setPassword(event.target.value)}
-                              placeholder="Apna signup password"
+                              placeholder="Your signup password"
                               type="password"
                               autoComplete="current-password"
                               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
                             />
                             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-                              Isi browser mein link khola tha to password ki zaroorat nahi. Dusre device se verify kiya ho to yahan password daal ke Profile complete karo.
+                              If you opened the link in this browser, you do not need your password. If you verified on another device, enter your password here to complete your Profile.
                             </p>
                           </Field>
                         </div>
@@ -553,7 +553,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           disabled={submitting}
                           className="tap inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
                         >
-                          {submitting ? 'Profile ban raha hai…' : 'Profile complete karo'} {!submitting && <ArrowRight className="size-4" />}
+                          {submitting ? 'Creating your Profile…' : 'Complete Profile'} {!submitting && <ArrowRight className="size-4" />}
                         </button>
                         <button
                           type="button"
@@ -565,7 +565,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           disabled={submitting}
                           className="tap inline-flex h-12 items-center justify-center rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-xs font-bold text-muted hover:bg-white/[0.06] hover:text-cream disabled:opacity-60"
                         >
-                          Details edit karo
+                          Edit details
                         </button>
                       </div>
                     </>
@@ -577,15 +577,15 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         </span>
                         <StepTitle
                           eyebrow="Step 4 · Email verification"
-                          title="Apna email verify karo"
-                          text={`Humne ${verifyEmail} par verification link bheja hai. Inbox (aur Spam) kholo, link par click karo — phir yahin se Profile complete ho jayega.`}
+                          title="Verify your email"
+                          text={`We sent a verification link to ${verifyEmail}. Open your inbox (and Spam), click the link — then come back here to complete your Profile.`}
                         />
                       </div>
                       <div className="mt-5 space-y-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
                         {[
-                          'Email inbox kholo — subject “Confirm your signup” ya “Magic Link” ho sakta hai.',
-                          'Email ke andar diye link par click karo. Link isi browser mein kholna sabse aasaan hai.',
-                          'Wapas yahan aao aur “Maine email verify kar liya” dabao — Profile turant ban jayega.',
+                          'Open your email inbox — the subject may be “Confirm your signup” or “Magic Link”.',
+                          'Click the link inside the email. It is easiest to open the link in this browser.',
+                          'Come back here and tap “I have verified my email” — your Profile will be created right away.',
                         ].map((line, index) => (
                           <div key={line} className="flex items-start gap-2.5 text-[12px] leading-relaxed text-muted">
                             <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-sky-400/15 text-[10px] font-extrabold text-sky-200">
@@ -596,7 +596,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                         ))}
                         <p className="flex items-start gap-2 border-t border-white/[0.06] pt-2.5 text-[11px] leading-relaxed text-muted/85">
                           <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
-                          Verification ke bina aapka NOVA Profile nahi banta — isse spam aur galat email se account banne se bachav hota hai.
+                          Your NOVA Profile is not created without verification — this helps prevent accounts from being created with spam or wrong emails.
                         </p>
                       </div>
                       {info && (
@@ -616,7 +616,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           disabled={submitting || resending}
                           className="tap inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
                         >
-                          {submitting ? 'Check ho raha hai…' : 'Maine email verify kar liya'} {!submitting && <Check className="size-4" />}
+                          {submitting ? 'Checking…' : 'I have verified my email'} {!submitting && <Check className="size-4" />}
                         </button>
                         <button
                           type="button"
@@ -625,7 +625,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           className="tap inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 text-xs font-bold text-cream hover:bg-white/[0.07] disabled:opacity-60"
                         >
                           <RefreshCw className={cn('size-3.5', resending && 'animate-spin')} />
-                          {resending ? 'Bhej rahe hain…' : 'Email dobara bhejo'}
+                          {resending ? 'Sending…' : 'Resend email'}
                         </button>
                       </div>
                       <div className="mt-4 flex flex-col items-center gap-1 text-center">
@@ -635,9 +635,9 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                           disabled={cancelling || submitting || resending}
                           className="tap text-[11.5px] font-bold text-muted underline decoration-white/20 underline-offset-2 hover:text-cream disabled:opacity-50"
                         >
-                          {cancelling ? 'Cancel ho raha hai…' : 'Email galat hai? Wapas badlo'}
+                          {cancelling ? 'Cancelling…' : 'Email is wrong? Change it'}
                         </button>
-                        <p className="text-[10.5px] text-muted/65">Email badalne par purana adhoora signup cancel ho jayega.</p>
+                        <p className="text-[10.5px] text-muted/65">Changing your email will cancel the old unfinished signup.</p>
                       </div>
                     </>
                   )}
@@ -659,7 +659,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                   disabled={submitting}
                   className="tap inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted hover:bg-white/[0.05] hover:text-cream disabled:opacity-50"
                 >
-                  <ArrowLeft className="size-4" /> {step === 1 ? 'Wapas' : 'Peeche'}
+                  <ArrowLeft className="size-4" /> {step === 1 ? 'Back' : 'Previous'}
                 </button>
                 <button
                   type="button"
@@ -667,7 +667,7 @@ export function Onboarding({ onBack }: { onBack: () => void }) {
                   disabled={submitting}
                   className="tap inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
                 >
-                  {step === 3 ? (submitting ? 'Profile ban raha hai…' : 'NOVA kholo') : 'Aage badho'} {!submitting && <ArrowRight className="size-4" />}
+                  {step === 3 ? (submitting ? 'Creating your Profile…' : 'Open NOVA') : 'Next'} {!submitting && <ArrowRight className="size-4" />}
                 </button>
               </div>
             )}

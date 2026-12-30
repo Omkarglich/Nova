@@ -59,7 +59,7 @@ export function sanitizeSignupDraft(value: unknown): SignupDraft | null {
   const name = typeof raw.name === 'string' ? raw.name.trim() : '';
   const email = typeof raw.email === 'string' ? raw.email.trim() : '';
   if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  const handle = typeof raw.handle === 'string' ? raw.handle : '@mera.profile';
+  const handle = typeof raw.handle === 'string' ? raw.handle : '@my.profile';
   const bio = typeof raw.bio === 'string' ? raw.bio.trim().slice(0, 240) : '';
   const privacy: LayerPrivacy = raw.privacy === 'khula' ? 'khula' : 'niji';
   const interests = Array.isArray(raw.interests)

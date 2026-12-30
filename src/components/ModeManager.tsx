@@ -93,12 +93,12 @@ function ModeIdentity({
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">Profile ka naam</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">Profile name</span>
           <input
             value={name}
             onChange={(event) => onName(event.target.value)}
             maxLength={60}
-            placeholder="Jaise: Ananya / Quarter Life"
+            placeholder="Example: Ananya / Quarter Life"
             className="field w-full rounded-xl px-3 py-2.5 text-[13px] font-semibold"
           />
         </label>
@@ -127,7 +127,7 @@ function ModeIdentity({
           </span>
           <span className="min-w-0">
             <span className="block text-[12.5px] font-bold text-cream">Public</span>
-            <span className="block text-[10.5px] text-muted">Aapki public profile aur posts</span>
+            <span className="block text-[10.5px] text-muted">Your public Profile and posts</span>
           </span>
         </button>
         <button
@@ -143,7 +143,7 @@ function ModeIdentity({
           </span>
           <span className="min-w-0">
             <span className="block text-[12.5px] font-bold text-cream">Private</span>
-            <span className="block text-[10.5px] text-muted">Sirf approved followers / friends</span>
+            <span className="block text-[10.5px] text-muted">Only approved followers / friends</span>
           </span>
         </button>
       </div>
@@ -278,9 +278,9 @@ function ModeForm({
       </div>
 
       <section className="space-y-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Mode pehchaan</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Mode identity</p>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">Mode ka naam</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">Mode name</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -303,7 +303,7 @@ function ModeForm({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             maxLength={160}
-            placeholder="Ye mode kis cheez ke liye hai?"
+            placeholder="What is this mode for?"
             className="field w-full rounded-xl px-3 py-2.5 text-[13px] font-medium"
           />
         </label>
@@ -311,8 +311,8 @@ function ModeForm({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Is mode ki Profile</p>
-          <span className="text-[10px] text-muted/70">Doosre modes se poori tarah alag</span>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Profile for this mode</p>
+          <span className="text-[10px] text-muted/70">Completely separate from other modes</span>
         </div>
         <ModeIdentity
           name={profileName}
@@ -329,7 +329,7 @@ function ModeForm({
             onChange={(event) => setBio(event.target.value)}
             rows={2}
             maxLength={240}
-            placeholder="Is pehchaan ke baare mein ek line..."
+            placeholder="One line about this identity..."
             className="field w-full resize-none rounded-xl px-3 py-2.5 text-[13px] font-medium"
           />
         </label>
@@ -337,8 +337,8 @@ function ModeForm({
           <Toggle
             checked={preferences.discovery !== false}
             onChange={(value) => setPreferences((prev) => ({ ...prev, discovery: value }))}
-            label="Discover mein dikhao"
-            hint="Is mode ki Profile Discover aur search mein aa sakti hai."
+            label="Show in Discover"
+            hint="This mode's Profile can appear in Discover and search."
           />
         )}
       </section>
@@ -367,12 +367,12 @@ function ModeForm({
           <Toggle
             checked={preferences.showFollowerCount !== false}
             onChange={(value) => setPreferences((prev) => ({ ...prev, showFollowerCount: value }))}
-            label="Follower count dikhao"
-            hint="Off karne par sirf aapko apna follower count dikhega."
+            label="Show follower count"
+            hint="If off, only you will see your follower count."
           />
           <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3.5">
             <p className="text-[12.5px] font-bold text-cream">Discovery interests</p>
-            <p className="mt-0.5 text-[11px] text-muted">Is mode ke liye alag interests — max 8 chuno.</p>
+            <p className="mt-0.5 text-[11px] text-muted">Separate interests for this mode — choose up to 8.</p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {INTERESTS.slice(0, 18).map((interest) => {
                 const selected = (preferences.discoveryInterests ?? []).includes(interest.name);
@@ -399,8 +399,8 @@ function ModeForm({
 
       {isSecret && (
         <div className="rounded-2xl border border-slate-400/15 bg-slate-500/10 px-3.5 py-3 text-[11.5px] leading-relaxed text-slate-200">
-          Secret mode mein named Posts, Stories ya Chats nahi hoti — sirf Anonymous discussions, questions aur polls. Iski
-          Profile kisi ko dikhti nahi hai.
+          Secret mode has no named Posts, Stories or Chats — only Anonymous discussions, questions and polls. Its
+          Profile is not visible to anyone.
         </div>
       )}
 
@@ -418,7 +418,7 @@ function ModeForm({
           className="tap inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 py-2.5 text-[12.5px] font-extrabold text-white shadow-[0_12px_28px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:opacity-60"
         >
           <Save className="size-4" />
-          {submitting ? 'Save ho raha hai...' : 'Changes save karo'}
+          {submitting ? 'Saving...' : 'Save changes'}
         </button>
       </div>
     </form>
@@ -490,23 +490,23 @@ function CreateModeForm({
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-extrabold text-cream">{name || 'Naya Mode'}</p>
+          <p className="text-[13px] font-extrabold text-cream">{name || 'New Mode'}</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-            {description || 'Apne liye ek nayi pehchaan — jaise Freelance, Work ya Family.'}
+            {description || 'A new identity for yourself — like Freelance, Work or Family.'}
           </p>
         </div>
       </div>
 
       <section className="space-y-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Mode pehchaan</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Mode identity</p>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">Mode ka naam</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-muted">Mode name</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={32}
             required
-            placeholder="Jaise: Freelance / Work"
+            placeholder="Example: Freelance / Work"
             className="field w-full rounded-xl px-3 py-2.5 text-[13px] font-semibold"
           />
         </label>
@@ -524,7 +524,7 @@ function CreateModeForm({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             maxLength={160}
-            placeholder="Ye mode kis cheez ke liye hai?"
+            placeholder="What is this mode for?"
             className="field w-full rounded-xl px-3 py-2.5 text-[13px] font-medium"
           />
         </label>
@@ -532,8 +532,8 @@ function CreateModeForm({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Is mode ki Profile</p>
-          <span className="text-[10px] text-muted/70">Doosre modes se poori tarah alag</span>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted/70">Profile for this mode</p>
+          <span className="text-[10px] text-muted/70">Completely separate from other modes</span>
         </div>
         <ModeIdentity
           name={profileName}
@@ -550,7 +550,7 @@ function CreateModeForm({
             onChange={(event) => setBio(event.target.value)}
             rows={2}
             maxLength={240}
-            placeholder="Is pehchaan ke baare mein ek line..."
+            placeholder="One line about this identity..."
             className="field w-full resize-none rounded-xl px-3 py-2.5 text-[13px] font-medium"
           />
         </label>
@@ -579,13 +579,13 @@ function CreateModeForm({
           </button>
         </div>
         {privacy === 'khula' && (
-          <Toggle checked={discovery} onChange={setDiscovery} label="Discover mein dikhao" hint="Public mode Discover aur search mein aa sakta hai." />
+          <Toggle checked={discovery} onChange={setDiscovery} label="Show in Discover" hint="Public mode can appear in Discover and search." />
         )}
         <Toggle
           checked={showFollowerCount}
           onChange={setShowFollowerCount}
-          label="Follower count dikhao"
-          hint="Off karne par sirf aapko apna follower count dikhega."
+          label="Show follower count"
+          hint="If off, only you will see your follower count."
         />
       </section>
 
@@ -603,7 +603,7 @@ function CreateModeForm({
           className="tap inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 py-2.5 text-[12.5px] font-extrabold text-white shadow-[0_12px_28px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:opacity-60"
         >
           <Plus className="size-4" />
-          {submitting ? 'Ban raha hai...' : 'Mode banao'}
+          {submitting ? 'Creating...' : 'Create Mode'}
         </button>
       </div>
     </form>
@@ -651,15 +651,15 @@ export function ModeManager({ open, onClose }: ModeManagerProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Life Modes manage karo">
-      <button type="button" aria-label="Band karo" onClick={onClose} className="absolute inset-0 cursor-default" />
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Manage Life Modes">
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 cursor-default" />
       <div className="modal-enter relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[28px] border border-white/[0.08] bg-[#12121f] shadow-2xl sm:max-w-2xl sm:rounded-[28px]">
         <div className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-4">
           {screen.kind !== 'list' && (
             <button
               type="button"
               onClick={() => setScreen({ kind: 'list' })}
-              aria-label="Wapas"
+              aria-label="Back"
               className="tap grid size-9 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-muted hover:text-cream"
             >
               <ArrowLeft className="size-4" />
@@ -667,18 +667,18 @@ export function ModeManager({ open, onClose }: ModeManagerProps) {
           )}
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-[18px] font-extrabold tracking-tight text-cream">
-              {screen.kind === 'list' ? 'Life Modes' : screen.kind === 'create' ? 'Naya Mode banao' : `${editingMode?.icon ?? ''} ${editingMode?.name ?? 'Mode'} edit karo`}
+              {screen.kind === 'list' ? 'Life Modes' : screen.kind === 'create' ? 'Create a new Mode' : `Edit ${editingMode?.icon ?? ''} ${editingMode?.name ?? 'Mode'}`}
             </h2>
             <p className="mt-0.5 text-[11.5px] font-medium text-muted">
               {screen.kind === 'list'
-                ? 'Ek Account, kai pehchanaayein — har mode ki apni Profile, Feed, Chat aur Notifications.'
-                : 'Sirf is mode ki pehchaan aur preferences badalengi — baaki modes waisi hi rahengi.'}
+                ? 'One Account, many identities — every mode has its own Profile, Feed, Chat and Notifications.'
+                : "Only this mode's identity and preferences will change — other modes will stay the same."}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Band karo"
+            aria-label="Close"
             className="tap grid size-9 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-muted hover:text-cream"
           >
             <X className="size-4" />
@@ -741,11 +741,11 @@ export function ModeManager({ open, onClose }: ModeManagerProps) {
                           type="button"
                           onClick={async () => {
                             const result = await deactivateMode(mode.id, !mode.deactivated);
-                            if (!result.ok) showToast(result.error ?? 'Mode update nahi hua.', 'info');
+                            if (!result.ok) showToast(result.error ?? 'Could not update mode.', 'info');
                           }}
                           className="tap inline-flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-bold text-muted hover:text-cream"
                         >
-                          <Power className="size-3" /> {mode.deactivated ? 'Wapas on karo' : 'Deactivate'}
+                          <Power className="size-3" /> {mode.deactivated ? 'Turn back on' : 'Deactivate'}
                         </button>
                       )}
                       {isCustom && !confirming && (
@@ -759,7 +759,7 @@ export function ModeManager({ open, onClose }: ModeManagerProps) {
                       )}
                       {isCustom && confirming && (
                         <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10.5px] font-bold text-rose-200">Pakka delete karna hai? Saari content hat jayegi.</span>
+                          <span className="text-[10.5px] font-bold text-rose-200">Delete for sure? All content will be removed.</span>
                           <button
                             type="button"
                             onClick={async () => {
@@ -767,24 +767,24 @@ export function ModeManager({ open, onClose }: ModeManagerProps) {
                               const result = await deleteMode(mode.id);
                               setSubmitting(false);
                               setConfirmDeleteId(null);
-                              if (!result.ok) showToast(result.error ?? 'Mode delete nahi hua.', 'info');
+                              if (!result.ok) showToast(result.error ?? 'Could not delete mode.', 'info');
                             }}
                             disabled={submitting}
                             className="tap rounded-lg bg-rose-500 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-rose-400 disabled:opacity-60"
                           >
-                            Haan, delete
+                            Yes, delete
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
                             className="tap rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11px] font-bold text-muted hover:text-cream"
                           >
-                            Nahi
+                            No
                           </button>
                         </span>
                       )}
                       {!isCustom && (
-                        <span className="ml-auto text-[10px] font-medium text-muted/60">Default mode — sirf edit kar sakte ho</span>
+                        <span className="ml-auto text-[10px] font-medium text-muted/60">Default mode — you can only edit it</span>
                       )}
                     </div>
                   </div>
@@ -798,10 +798,10 @@ export function ModeManager({ open, onClose }: ModeManagerProps) {
                 className="tap mt-1 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/35 bg-primary/[0.06] px-4 py-3.5 text-[12.5px] font-extrabold text-primary-soft transition hover:bg-primary/[0.12] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="size-4" />
-                {customCount >= 8 ? 'Maximum 8 custom modes ho gaye' : 'Naya custom mode banao'}
+                {customCount >= 8 ? 'Maximum of 8 custom modes reached' : 'Create a new custom mode'}
               </button>
               <p className="px-1 pt-1 text-center text-[10.5px] leading-relaxed text-muted/70">
-                Har mode ki Profile, followers, posts, chats aur notifications alag rehti hain. NOVA kisi ko ye nahi batata ki kaunse modes ek hi Account se hain.
+                Every mode has its own Profile, followers, posts, chats and notifications. NOVA does not tell anyone which modes belong to the same Account.
               </p>
             </div>
           )}

@@ -100,7 +100,7 @@ type LayerIdSource = string | Set<string> | string[];
 const LEGACY_CAMPUS_INTERESTS = new Set(['Campus', 'Study Together']);
 const LEGACY_CAMPUS_RE = /campus|college/i;
 const LEGACY_CAMPUS_DESCRIPTION = 'College, classmates, campus events aur student networking.';
-const LEGACY_CAMPUS_REPLACEMENT_DESCRIPTION = 'Apni pasand ki cheezein, apne log aur apni preferences.';
+const LEGACY_CAMPUS_REPLACEMENT_DESCRIPTION = 'Your favourite things, your people and your preferences.';
 const VALID_MODE_KINDS: LayerModeKind[] = ['friends', 'creator', 'secret', 'custom'];
 
 function isOwnLayerId(source: LayerIdSource, layerId: string): boolean {
@@ -182,7 +182,7 @@ export function mapLayerRow(row: Row): Layer {
   const privacy = row.privacy === 'public' ? 'khula' : 'niji';
   const discoverable = Boolean(row.discoverable);
   const rawTagline = String(
-    row.tagline ?? (privacy === 'niji' ? 'Private Profile' : discoverable ? 'Public Profile · Discover mein dikhta hai' : 'Public Profile'),
+    row.tagline ?? (privacy === 'niji' ? 'Private Profile' : discoverable ? 'Public Profile · Visible in Discover' : 'Public Profile'),
   );
   return sanitizeLayer({
     id: String(row.id),
@@ -325,7 +325,7 @@ function mapSessionRow(row: Row): DeviceSession {
     device: String(row.device ?? 'Device'),
     browser: String(row.browser ?? ''),
     location: String(row.location ?? ''),
-    lastActive: current ? 'Abhi yahan' : timeAgo(ms(row.last_active_at)),
+    lastActive: current ? 'Here now' : timeAgo(ms(row.last_active_at)),
     current,
   };
 }
@@ -410,7 +410,7 @@ export function detectBrowser() {
 }
 
 function detectDevice() {
-  if (typeof navigator === 'undefined') return 'Yeh Device';
+  if (typeof navigator === 'undefined') return 'This Device';
   return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
 }
 
@@ -439,7 +439,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
   try {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     const user = userData?.user;
-    if (userError || !user) return { state: null, error: 'Login zaroori hai.' };
+    if (userError || !user) return { state: null, error: 'Login required.' };
     const userId = user.id;
 
     const accountResult = await supabase.rpc('my_account');
@@ -799,17 +799,17 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
 
     return { state, userId };
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Supabase se data load nahi hua.';
+    const message = error instanceof Error ? error.message : 'Could not load data from Supabase.';
     return { state: null, error: friendlyLoadError(message) };
   }
 }
 
 function friendlyLoadError(message: string) {
   if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(message)) {
-    return 'Supabase se connect nahi ho paya. Internet check karo aur dobara try karo.';
+    return 'Could not connect to Supabase. Check your internet and try again.';
   }
   if (/permission denied for table|not found|PGRST205|does not exist|life_modes|layers_view|schema cache/i.test(message)) {
-    return 'Supabase tables ready nahi hain. Migrations apply karo (supabase/migrations, khaas kar Life Modes) aur dobara try karo.';
+    return 'Supabase tables are not ready yet. Apply the migrations (supabase/migrations, especially Life Modes) and try again.';
   }
   return message;
 }
@@ -824,14 +824,104 @@ export function friendlyDbError(error: unknown, fallback: string) {
   const message = err.message ?? '';
   if (!message) return fallback;
   if (err.code === '23505' || /duplicate key|unique constraint/i.test(message)) {
-    return 'Ye handle ya cheez pehle se le li gayi hai. Kuch aur try karo.';
+    return 'This handle or item is already taken. Try something else.';
   }
   if (err.code === '23514' || err.code === '23502') return fallback;
   if (/row-level security|permission denied|violates row-level|JWT|not authenticated/i.test(message)) {
     return fallback;
   }
+  const rpcHinglish: Array<[RegExp, string]> = [
+    [/Login zaroori hai/i, 'Please log in.'],
+    [/Pehle apna email verify karo/i, 'Please verify your email first, then complete your Profile.'],
+    [/Pehle onboarding complete karo/i, 'Please complete onboarding first.'],
+    [/Apna naam likho/i, 'Enter your name (1-80 characters).'],
+    [/Profile ka naam likho/i, 'Enter a Profile name (1-60 characters).'],
+    [/Mode ka naam/i, 'Keep the mode name 1-32 characters long.'],
+    [/Mode description/i, 'Keep the mode description under 160 characters.'],
+    [/Circle banane ke liye pehle apna Profile banao/i, 'Create your Profile first to make a Circle.'],
+    [/Pehle apna Profile banao/i, 'Create your Profile first.'],
+    [/Circle ka naam likho/i, 'Enter a Circle name (1-60 characters).'],
+    [/Circle description/i, 'Keep the Circle description under 240 characters.'],
+    [/Circles sirf Friends mode/i, 'Circles can only be made in Friends mode.'],
+    [/Ek Circle mein maximum 50 members/i, 'A Circle can have up to 50 members.'],
+    [/Sirf Circle ka owner naye members/i, 'Only the Circle owner can add new members.'],
+    [/Circle owner ko remove nahi/i, 'The Circle owner cannot be removed.'],
+    [/Sirf apne aap ko ya/i, 'You can only remove yourself, or remove a member as the owner.'],
+    [/Is Profile ko Circle mein add nahi/i, 'This Profile cannot be added to the Circle.'],
+    [/Ye Circle mili nahi/i, 'Circle not found.'],
+    [/Ye Circle aapki nahi hai/i, 'This Circle is not yours.'],
+    [/Handle sirf letters/i, 'Handle can only use letters, numbers, dot and underscore (2-30 characters).'],
+    [/Ye handle already liya|handle already liya/i, 'This handle is already taken. Try another handle.'],
+    [/Profile privacy private ya public/i, 'Profile privacy must be private or public.'],
+    [/Bio 240 characters/i, 'Keep your bio under 240 characters.'],
+    [/Caption 2200 characters/i, 'Keep the caption under 2200 characters.'],
+    [/Story caption 500 characters/i, 'Keep the Story caption under 500 characters.'],
+    [/12 se zyada Interests select/i, 'You can select up to 12 Interests.'],
+    [/10 se zyada Interests add/i, 'You can add up to 10 Interests.'],
+    [/Join policy open, approval ya invite/i, 'Join policy must be open, approval or invite.'],
+    [/Maximum 8 custom modes/i, 'You can make up to 8 custom modes.'],
+    [/Apni hi Profile ko follow nahi/i, 'You cannot follow your own Profile.'],
+    [/Ye Profile mili nahi|Ye Profile available nahi|Ye Layer available nahi/i, 'This Profile is not available.'],
+    [/Ye Profile sirf invite se follow/i, 'This Profile can only be followed by invite.'],
+    [/Follow request/i, 'Follow request was not found.'],
+    [/Follow apne active mode/i, 'You can only follow from your active mode.'],
+    [/Unfollow apne active mode/i, 'You can only unfollow from your active mode.'],
+    [/Khud ko message nahi/i, 'You cannot message yourself.'],
+    [/Is Profile ko message nahi/i, 'You cannot message this Profile.'],
+    [/Is Profile ne Message Request accept nahi/i, 'This Profile has not accepted the Message Request.'],
+    [/Is Profile ne messages band/i, 'This Profile has turned off messages.'],
+    [/Message Request already bheji/i, 'A Message Request is already sent. Wait for a reply.'],
+    [/Message Request pehle accept karo/i, 'Accept the Message Request first.'],
+    [/Message Request nahi mili|Ye Message Request/i, 'Message Request was not found.'],
+    [/Is Chat mein message nahi bhej sakte/i, 'You cannot send messages in this Chat. Wait for the Message Request to be accepted.'],
+    [/Message 1-4000 characters/i, 'Message must be 1-4000 characters.'],
+    [/Message 4000 characters/i, 'Keep the message under 4000 characters.'],
+    [/Post ki audience followers ya circle/i, 'Post audience must be followers or circle.'],
+    [/Story ki audience followers ya circle/i, 'Story audience must be followers or circle.'],
+    [/Secret mode mein named Post nahi banti/i, 'Named Posts are not available in Secret mode — use an Anonymous thread instead.'],
+    [/Secret mode mein named Story nahi banti/i, 'Named Stories are not available in Secret mode.'],
+    [/Secret mode ki content share nahi/i, 'Secret mode content cannot be shared.'],
+    [/Secret mode par named Post share nahi/i, 'Named Posts cannot be shared to Secret mode.'],
+    [/Secret mode mein hi/i, 'This is only available in Secret mode.'],
+    [/Circle audience sirf Friends mode/i, 'Circle audience is only available in Friends mode.'],
+    [/Is Circle mein Post karne ke liye pehle us Circle ka member bano/i, 'Join the Circle before posting in it.'],
+    [/Is Circle mein Story daalne ke liye pehle us Circle ka member bano/i, 'Join the Circle before adding a Story in it.'],
+    [/Post mein kuch content toh daalo/i, 'Add some content to your Post.'],
+    [/Story mein kuch content toh daalo/i, 'Add some content to your Story.'],
+    [/Post apne active mode se hi publish/i, 'Publish Posts from your active mode only.'],
+    [/Story apne active mode se hi publish/i, 'Publish Stories from your active mode only.'],
+    [/Ye Post is mode par pehle se shared/i, 'This Post is already shared in this mode.'],
+    [/Ye Post mili nahi|Ye Post aapke liye available nahi/i, 'This Post is not available.'],
+    [/Ye Story aapke liye available nahi/i, 'This Story is not available.'],
+    [/Ye thread lock ho chuka/i, 'This thread is locked. New replies are not allowed.'],
+    [/Ye thread mila nahi/i, 'Thread not found.'],
+    [/Thread ka title/i, 'Keep the thread title between 3 and 140 characters.'],
+    [/Thread 4000 characters/i, 'Keep the thread under 4000 characters.'],
+    [/Tag 30 characters/i, 'Keep the tag under 30 characters.'],
+    [/Reply 1-2000 characters/i, 'Reply must be 1-2000 characters.'],
+    [/Ye reply mila nahi/i, 'Reply not found.'],
+    [/Sirf moderator reports review/i, 'Only moderators can review reports.'],
+    [/Moderation action sahi nahi/i, 'Invalid moderation action.'],
+    [/Report mili nahi/i, 'Report not found.'],
+    [/Profile ko queue se remove nahi/i, 'Cannot remove this Profile from the queue — resolve or dismiss it instead.'],
+    [/Cross-mode share ke liye confirmation/i, 'Please confirm before sharing across modes.'],
+    [/Sirf apni Post share/i, 'You can only share your own Post.'],
+    [/Circle-only Post doosre mode/i, 'Circle-only Posts cannot be shared to another mode.'],
+    [/Source aur target mode alag/i, 'Source and target modes must be different.'],
+    [/Target mode aapka nahi|Ye mode aapka nahi/i, 'This mode is not yours.'],
+    [/mode deactivate ho chuka/i, 'This mode is deactivated.'],
+    [/Default modes/i, 'Default modes cannot be deactivated or deleted.'],
+    [/bharosemand/i, 'This action is only for trusted members.'],
+    [/apne active mode se hi/i, 'Use your active mode for this action.'],
+  ];
+  for (const [pattern, translated] of rpcHinglish) {
+    if (pattern.test(message)) return translated;
+  }
   // Our RPCs raise short Hinglish exception messages meant for the user.
   if (/[A-Za-z]/.test(message) && message.length <= 180 && !/^(ERROR|PGRST|PostgREST|Failed|TypeError)/i.test(message)) {
+    if (/\b(?:hai|karo|nahi|nahin|pehle|zaroori|likho|banao|mili|apne|aapka|aapki|sakte|sakti|chuka|chuki|mein|aur|honi|hona|hoon|raha|rahi|wala|wali|bharosemand)\b/i.test(message)) {
+      return fallback;
+    }
     return message;
   }
   return fallback;
@@ -839,19 +929,19 @@ export function friendlyDbError(error: unknown, fallback: string) {
 
 export function friendlyAuthError(message: string | undefined) {
   const text = message ?? '';
-  if (/invalid login credentials/i.test(text)) return 'Email ya password galat hai. Dobara check karo.';
-  if (/email not confirmed/i.test(text)) return 'Pehle apna email verify karo, phir login karo.';
-  if (/user already registered|already been registered/i.test(text)) return 'Ye email pehle se registered hai — “Login” karo.';
-  if (/password should be at least|password.*6/i.test(text)) return 'Password kam se kam 6 characters ka rakho.';
+  if (/invalid login credentials/i.test(text)) return 'Email or password is wrong. Please check again.';
+  if (/email not confirmed/i.test(text)) return 'Please verify your email first, then log in.';
+  if (/user already registered|already been registered/i.test(text)) return 'This email is already registered — tap “Login”.';
+  if (/password should be at least|password.*6/i.test(text)) return 'Keep your password at least 6 characters long.';
   if (/unable to validate email|invalid email|email address .* is invalid/i.test(text)) {
-    return 'Sahi email address likho — jaise aarav@example.com.';
+    return 'Enter a valid email address — like aarav@example.com.';
   }
-  if (/rate limit|too many/i.test(text)) return 'Bahut zyada try ho gaye. Thodi der baad try karo.';
+  if (/rate limit|too many/i.test(text)) return 'Too many tries. Please try again in a little while.';
   if (/error sending|smtp|email address not authorized/i.test(text)) {
-    return 'Verification email nahi bhej paya. Supabase SMTP settings check karo ya thodi der baad try karo.';
+    return 'Could not send the verification email. Check Supabase SMTP settings or try again later.';
   }
-  if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return 'Supabase se connect nahi ho paya. Internet check karo.';
-  return text || 'Kuch galat ho gaya. Dobara try karo.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(text)) return 'Could not connect to Supabase. Check your internet.';
+  return text || 'Something went wrong. Please try again.';
 }
 
 /* -------------------------------------------------------------------------- */

@@ -86,26 +86,26 @@ export function StoryViewer({
     const text = reply.trim();
     if (!text) return;
     if (isOwn) {
-      showToast('Yeh aapki hi Story hai 😄', 'info');
+      showToast('This is your own Story 😄', 'info');
       return;
     }
     const existing = state.conversations.find(
       (conversation) => conversation.kind === 'dm' && conversation.layerId === layer.id && conversation.myLayerId === activeLayer?.id,
     );
     if (existing?.request) {
-      showToast(`Pehle ${layer.name} ki Message Request accept karo, phir Story reply bhejo.`, 'info');
+      showToast(`Accept ${layer.name}'s Message Request first, then send a Story reply.`, 'info');
       return;
     }
     const conversationId = await startConversationWithLayer(layer.id);
     if (conversationId) {
       sendMessage(conversationId, `Story reply: ${text}`);
-      showToast(`Reply ${layer.name} ki Chat mein bhej diya.`, 'success');
+      showToast(`Reply sent in ${layer.name}'s Chat.`, 'success');
       setReply('');
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/92 p-0 backdrop-blur-xl sm:p-6" role="dialog" aria-modal="true" aria-label={`${layer.name} ki Story`}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/92 p-0 backdrop-blur-xl sm:p-6" role="dialog" aria-modal="true" aria-label={`${layer.name}'s Story`}>
       <button type="button" aria-label="Close Story" onClick={onClose} className="absolute inset-0 cursor-default" />
 
       <div className="relative z-10 flex h-dvh w-full max-w-[440px] flex-col overflow-hidden bg-[#101019] animate-fade-in sm:h-[min(880px,92dvh)] sm:rounded-[30px] sm:border sm:border-white/10 sm:shadow-[0_40px_120px_-20px_rgba(0,0,0,0.95)]">
@@ -135,15 +135,15 @@ export function StoryViewer({
             </div>
             {isOwn && (
               <span className="hidden items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[10px] font-semibold text-white/85 backdrop-blur sm:inline-flex">
-                <Eye className="size-3" /> Aapki Story
+                <Eye className="size-3" /> Your Story
               </span>
             )}
             {!isOwn && (
               <button
                 type="button"
-                onClick={() => openReport({ targetType: 'story', targetId: story.id, label: `${layer.name} ki Story` })}
-                aria-label="Story report karo"
-                title="Story report karo"
+                onClick={() => openReport({ targetType: 'story', targetId: story.id, label: `${layer.name}'s Story` })}
+                aria-label="Report Story"
+                title="Report Story"
                 className="tap grid size-9 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-rose-500/35"
               >
                 <Flag className="size-4" />
@@ -152,7 +152,7 @@ export function StoryViewer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Band karo"
+              aria-label="Close"
               className="tap grid size-9 place-items-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20"
             >
               <X className="size-4.5" />
@@ -200,7 +200,7 @@ export function StoryViewer({
         <div className="absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/85 to-transparent px-3 pb-4 pt-8">
           {isOwn ? (
             <div className="flex items-center justify-between gap-2 rounded-full border border-white/15 bg-black/35 px-4 py-2.5 backdrop-blur-xl">
-              <span className="text-xs text-white/80">Yeh aapki Story hai — apne log dekh rahe hain.</span>
+              <span className="text-xs text-white/80">This is your Story — your people are watching.</span>
               <span className="rounded-full bg-emerald-400/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200">Live · 24h</span>
             </div>
           ) : (
@@ -208,14 +208,14 @@ export function StoryViewer({
               <input
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
-                placeholder={`${layer.name.split(' ')[0]} ko Story reply bhejo...`}
+                placeholder={`Send a Story reply to ${layer.name.split(' ')[0]}...`}
                 aria-label="Story reply"
                 className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-black/40 px-4 text-sm text-white placeholder:text-white/55 backdrop-blur-xl focus:border-white/35"
               />
               <button
                 type="submit"
                 disabled={!reply.trim()}
-                aria-label="Reply bhejo"
+                aria-label="Send reply"
                 className={cn(
                   'tap grid size-11 shrink-0 place-items-center rounded-full transition',
                   reply.trim() ? 'bg-white text-[#11111a] hover:bg-white/90' : 'bg-white/15 text-white/40',

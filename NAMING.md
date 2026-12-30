@@ -1,8 +1,8 @@
 # NOVA Naming Guide
 
-NOVA's user-facing feature names are now **common social-media names** (English / everyday words) instead of heavy Hinglish terms. Hinglish is still used for short helper sentences, toasts and explanations where it makes things friendlier.
+NOVA's user-facing feature names are now **common social-media names** (English / everyday words). All user-facing copy — labels, helper sentences, toasts and explanations — uses simple, friendly English for an Indian audience.
 
-The in-app **Feature Guide** (`Feature Guide` button in the sidebar, topbar, landing page and Privacy page) lists every feature with its new name and a one-line Hinglish meaning.
+The in-app **Feature Guide** (`Feature Guide` button in the sidebar, topbar, landing page and Privacy page) lists every feature with its new name and a one-line English meaning.
 
 ## 1. Feature name mapping (old → new)
 
@@ -48,13 +48,13 @@ Only **internal identifiers** were left untouched so routes, state and persisted
 - Data/model names: the `layers` array holds identity records (one own entry per active Life Mode, selected through `lifeModes` + `activeLayerId`), and `layerId` foreign keys still point at the publishing identity; `activeLayer`, `followLayer`, `updateLayer` are kept. `LayerPrivacy = 'niji' | 'khula'`, `JoinPolicy = 'khula' | 'approval' | 'invite'`, `AudienceType = 'sathi' | 'circle'`, notification type ids `'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta'`, Privacy tab ids `'settings' | 'sahmati' | 'suraksha' | 'data'`.
 - localStorage key: `nova-store-v1`; the seed is `version: 4` with `lifeModes`; older demo data (including the removed Campus mode) is discarded on load.
 - Seed ids such as `layer-aarav`, `thread-1`.
-- The anonymous alias pool (`Neela Pankh`, `Sunehra Tara`, ...) is content, not a feature name, so it stays.
+- The anonymous alias pool (`Blue Feather`, `Golden Star`, ...) is display content, not a feature name; its values were translated to English while keeping the same colours.
 
 No user-facing label uses Layer, Layer switching, Community or Communities anymore (verified by grepping `src/` and checking the built app).
 
 ## 3. Database naming (Supabase SQL)
 
-The production schema in `supabase/` follows the same common-name rule. Hinglish appears only inside user-facing `raise exception` messages, e.g. `'Circle banane ke liye pehle apna Profile banao.'`
+The production schema in `supabase/` follows the same common-name rule. Some older SQL `raise exception` messages are still in Hinglish (e.g. `'Circle banane ke liye pehle apna Profile banao.'`); the frontend `friendlyDbError` helper maps these to simple English before showing them to users.
 
 | UI concept | Table(s) | Enum-like values (English) |
 | --- | --- | --- |

@@ -39,10 +39,10 @@ export function StoryBar() {
           </span>
           <div>
             <h2 className="font-display text-[15px] font-bold leading-tight text-cream">
-              {activeMode?.name ?? 'Friends'} mode ki Stories
+              Stories from {activeMode?.name ?? 'Friends'} mode
             </h2>
             <p className="text-[10.5px] font-medium text-muted">
-              24 ghante mein gayab · sirf {activeMode?.name ?? 'is'} mode ki identity se
+              Disappears in 24 hours · only from your {activeMode?.name ?? 'current'} mode identity
             </p>
           </div>
         </div>
@@ -51,7 +51,7 @@ export function StoryBar() {
           onClick={() => openComposer({ mode: 'story' })}
           className="tap inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[11px] font-bold text-primary-soft hover:bg-primary/20 hover:text-cream"
         >
-          <Plus className="size-3.5" /> Story banao
+          <Plus className="size-3.5" /> Create Story
         </button>
       </div>
 
@@ -61,7 +61,7 @@ export function StoryBar() {
             <button
               type="button"
               onClick={() => (ownStory ? openStory(ownStory.id) : openComposer({ mode: 'story' }))}
-              aria-label={ownStory ? 'Aapki Story dekho' : 'Apni pehli Story banao'}
+              aria-label={ownStory ? 'View your Story' : 'Create your first Story'}
               className="tap block rounded-full p-[2.5px] story-ring"
             >
               <div className="rounded-full bg-ink p-[2px]">
@@ -71,13 +71,13 @@ export function StoryBar() {
             <button
               type="button"
               onClick={() => openComposer({ mode: 'story' })}
-              aria-label="Nayi Story banao"
+              aria-label="Create a new Story"
               className="tap absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full border-2 border-card bg-primary text-white hover:bg-primary-strong"
             >
               <Plus className="size-3" strokeWidth={3} />
             </button>
           </div>
-          <span className="max-w-full truncate text-[10.5px] font-semibold text-cream">Aapki Story</span>
+          <span className="max-w-full truncate text-[10.5px] font-semibold text-cream">Your Story</span>
         </div>
 
         {otherStories.map((story) => {
@@ -88,7 +88,7 @@ export function StoryBar() {
               key={story.id}
               type="button"
               onClick={() => openStory(story.id)}
-              aria-label={`${layer.name} ki Story dekho${story.seen ? '' : ' — naya'}`}
+              aria-label={`View ${layer.name}'s Story${story.seen ? '' : ' — new'}`}
               className="tap flex w-[68px] shrink-0 flex-col items-center gap-1.5"
             >
               <span className={cn('block rounded-full p-[2.5px] transition', story.seen ? 'story-ring-seen' : 'story-ring')}>

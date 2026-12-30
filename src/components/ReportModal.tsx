@@ -6,13 +6,13 @@ import { cn } from '../lib/utils';
 import type { ReportTargetType } from '../types';
 
 const REASON_OPTIONS = [
-  'Harassment ya bullying',
-  'Fake Profile ya impersonation',
-  'Spam ya scam',
-  'Galat ya misleading jaankari',
-  'Bina permission personal info',
-  'Galat / NSFW content',
-  'Dhamki ya hate speech',
+  'Harassment or bullying',
+  'Fake Profile or impersonation',
+  'Spam or scam',
+  'False or misleading information',
+  'Personal info shared without permission',
+  'Wrong / NSFW content',
+  'Threats or hate speech',
 ];
 
 const TARGET_LABEL: Record<ReportTargetType, string> = {
@@ -66,7 +66,7 @@ export function ReportModal() {
   const submit = async () => {
     if (busy || alreadyReported) return;
     if (!reason.trim() && !note.trim()) {
-      setError('Report ki wajah chuno ya neeche detail likho.');
+      setError('Choose a reason for the report or write details below.');
       return;
     }
     const finalReason = (reason.trim() || note.trim()).slice(0, 80);
@@ -75,7 +75,7 @@ export function ReportModal() {
     const result = await createReport({ target: reportTarget, reason: finalReason, note });
     setBusy(false);
     if (!result.ok) {
-      setError(result.error ?? 'Report nahi bhej payi. Dobara try karo.');
+      setError(result.error ?? 'Could not send the report. Please try again.');
       return;
     }
     closeReport();
@@ -85,8 +85,8 @@ export function ReportModal() {
     <Modal
       open={Boolean(reportTarget)}
       onClose={close}
-      title="Report bhejo"
-      subtitle="Moderator aur NOVA team is content ko check karegi. Aapki pehchaan reporter ko dikhti hai, par jis content ko report kiya hai unhe aapka naam nahi bataya jaata."
+      title="Send report"
+      subtitle="Moderators and the NOVA team will review this content. Your identity is visible with the report, but the person whose content you reported will not be told your name."
       size="md"
     >
       <div className="space-y-4 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
@@ -96,14 +96,14 @@ export function ReportModal() {
           </span>
           <div className="min-w-0">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-muted/75">
-              {TARGET_LABEL[reportTarget.targetType]} report ho rahi hai
+              {TARGET_LABEL[reportTarget.targetType]} is being reported
             </p>
             <p className="mt-1 break-words text-[13px] font-extrabold text-cream">
               {reportTarget.label || `${TARGET_LABEL[reportTarget.targetType]} content`}
             </p>
             <p className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted">
               <ShieldCheck className="size-3 text-emerald-300" />
-              Report bhejne wale ki identity: {activeLayer?.name ?? 'Aapka active Profile'} ({activeLayer?.handle ?? ''})
+              Reporter identity: {activeLayer?.name ?? 'Your active Profile'} ({activeLayer?.handle ?? ''})
             </p>
           </div>
         </div>
@@ -111,8 +111,8 @@ export function ReportModal() {
         {alreadyReported ? (
           <>
             <div className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-3.5 text-[12px] leading-relaxed text-amber-100">
-              <p className="font-extrabold">Aap is content ko pehle hi report kar chuke ho</p>
-              <p className="mt-1">Moderator isko check kar raha hai. Naya report dobara bhejne ki zaroorat nahi hai.</p>
+              <p className="font-extrabold">You have already reported this content</p>
+              <p className="mt-1">A moderator is reviewing it. You do not need to send the report again.</p>
             </div>
             <div className="flex justify-end">
               <button
@@ -120,14 +120,14 @@ export function ReportModal() {
                 onClick={close}
                 className="tap inline-flex h-10 items-center justify-center rounded-xl bg-white/[0.06] px-4 text-[12.5px] font-bold text-cream hover:bg-white/[0.1]"
               >
-                Band karo
+                Close
               </button>
             </div>
           </>
         ) : (
           <>
             <div>
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kya problem hai?</p>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">What is the problem?</p>
               <div className="grid gap-1.5 sm:grid-cols-2">
                 {REASON_OPTIONS.map((item) => {
                   const selected = reason === item;
@@ -164,7 +164,7 @@ export function ReportModal() {
 
             <label className="block">
               <span className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                <span>Aur detail (optional)</span>
+                <span>More details (optional)</span>
                 <span className="font-medium normal-case tracking-normal text-muted/65">
                   {note.length}/{MAX_NOTE}
                 </span>
@@ -177,7 +177,7 @@ export function ReportModal() {
                 }}
                 rows={3}
                 maxLength={MAX_NOTE}
-                placeholder="Kya hua, kahan aur kaise — short mein likho (screenshots/links zaroori nahi)..."
+                placeholder="What happened, where and how — write briefly (screenshots/links not required)..."
                 className="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-3 text-[13px] leading-relaxed text-cream placeholder:text-muted/55 transition focus:border-primary/50 focus:bg-white/[0.055]"
               />
             </label>
@@ -207,7 +207,7 @@ export function ReportModal() {
                 className="tap inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 px-5 text-[12.5px] font-extrabold text-white shadow-[0_14px_34px_-14px_rgba(244,63,94,0.9)] hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
               >
                 <Flag className="size-4" />
-                {busy ? 'Report ja rahi hai...' : 'Report bhejo'}
+                {busy ? 'Sending report...' : 'Send report'}
               </button>
             </div>
           </>

@@ -66,7 +66,7 @@ async function ensureServiceWorker(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration('/');
   if (existing) return existing;
   const created = await registerServiceWorker();
-  if (!created) throw new Error('Service worker register nahi hua.');
+  if (!created) throw new Error('Service worker did not register.');
   return created;
 }
 
@@ -105,7 +105,7 @@ export async function getPushStatus(): Promise<PushStatus> {
  * closed. Otherwise device alerts still work while NOVA is open in a tab.
  */
 export async function enableDeviceNotifications(): Promise<PushActionResult> {
-  if (!swSupported()) return { ok: false, error: 'Is browser mein notifications support nahi karti.' };
+  if (!swSupported()) return { ok: false, error: 'Notifications are not supported in this browser.' };
 
   let permission: NotificationPermission = Notification.permission;
   if (permission === 'default') {
@@ -121,8 +121,8 @@ export async function enableDeviceNotifications(): Promise<PushActionResult> {
       ok: false,
       error:
         permission === 'denied'
-          ? 'Notifications browser settings mein blocked hain. Address bar ke lock icon se Allow karo.'
-          : 'Notification permission nahi mili. Dobara try karo.',
+          ? 'Notifications are blocked in your browser settings. Allow them from the lock icon in the address bar.'
+          : 'Notification permission was not granted. Please try again.',
     };
   }
   setLocalAlertsEnabled(true);
@@ -148,7 +148,7 @@ export async function enableDeviceNotifications(): Promise<PushActionResult> {
 
     const { data: userData, error: userError } = await supabase.auth.getUser();
     const userId = userData?.user?.id;
-    if (userError || !userId) throw new Error('Pehle login karo.');
+    if (userError || !userId) throw new Error('Please log in first.');
 
     const { error } = await supabase.from('push_subscriptions').upsert(
       {
@@ -173,8 +173,8 @@ export async function enableDeviceNotifications(): Promise<PushActionResult> {
       ok: true,
       serverPush: false,
       warning: tableMissing
-        ? 'Server push table abhi setup nahi hua - abhi sirf is device par, app khula ho tab notifications aayengi.'
-        : 'Server push subscribe nahi hua - abhi sirf is device par, app khula ho tab notifications aayengi.',
+        ? 'Server push table is not set up yet — for now notifications only work on this device while the app is open.'
+        : 'Server push did not subscribe — for now notifications only work on this device while the app is open.',
     };
   }
 }
@@ -197,7 +197,7 @@ export async function disableDeviceNotifications(): Promise<PushActionResult> {
     }
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Notifications off nahi hui. Dobara try karo.' };
+    return { ok: false, error: 'Could not turn off notifications. Please try again.' };
   }
 }
 

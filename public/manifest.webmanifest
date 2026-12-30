@@ -1,8 +1,8 @@
 {
-  "name": "NOVA — Apni marzi se social",
+  "name": "NOVA — Social on your own terms",
   "short_name": "NOVA",
-  "description": "India ka privacy-first social app. Apni mode identity, private Circles aur Anonymous discussions ke saath share karo, apni marzi se.",
-  "lang": "hi-IN",
+  "description": "India's privacy-first social app. Share with your own mode identity, private Circles and Anonymous discussions, on your own terms.",
+  "lang": "en-IN",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",

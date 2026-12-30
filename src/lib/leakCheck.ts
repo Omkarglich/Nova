@@ -23,7 +23,7 @@ const PHONE_PATTERN = /(?:\+?91[\s-]?)?[6-9]\d{9}\b/;
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s]+/i;
 const SOCIAL_HANDLE_PATTERN = /\b(?:instagram|insta|ig|snapchat|snap|telegram|whatsapp|twitter|x)\.com\/[^\s]+|@[a-z0-9._]{3,}/i;
 const PERSONAL_CUES: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /\b(?:room\s*(?:no\.?|number)?|flat\s*(?:no\.?|number)?|address)\b/i, label: 'ghar ka address' },
+  { pattern: /\b(?:room\s*(?:no\.?|number)?|flat\s*(?:no\.?|number)?|address)\b/i, label: 'home address' },
   { pattern: /\b(?:roll\s*(?:no\.?|number)?|enrollment|registration\s*(?:no\.?|number)?)\b/i, label: 'roll number / ID' },
   { pattern: /\b(?:whatsapp|phone\s*number|mobile\s*number|call\s*me\s*on)\b/i, label: 'phone/WhatsApp number' },
 ];
@@ -48,8 +48,8 @@ export function checkIdentityLeaks(input: LeakCheckInput): LeakIssue[] {
     add({
       id: 'email',
       severity: 'high',
-      title: 'Email address dikh raha hai',
-      detail: 'Apna ya kisi aur ka email public Post/Story mein personal pehchaan jod sakta hai. Isse hatao.',
+      title: 'Email address is visible',
+      detail: 'Your or someone else\'s email in a public Post/Story can reveal personal identity. Remove it.',
     });
   }
 
@@ -57,8 +57,8 @@ export function checkIdentityLeaks(input: LeakCheckInput): LeakIssue[] {
     add({
       id: 'phone',
       severity: 'high',
-      title: 'Phone number jaisa number mila',
-      detail: '10-digit number ya +91 number aapki pehchaan aur location reveal kar sakta hai. Sirf zaroori ho toh hi rakho.',
+      title: 'Found something like a phone number',
+      detail: 'A 10-digit or +91 number can reveal your identity and location. Keep it only if it is really needed.',
     });
   }
 
@@ -66,8 +66,8 @@ export function checkIdentityLeaks(input: LeakCheckInput): LeakIssue[] {
     add({
       id: 'link',
       severity: 'medium',
-      title: 'Bahari link ya social handle mila',
-      detail: 'Doosri site ya social profile ka link aapke is mode ko asli pehchaan se jod sakta hai. Check karo ki link dena zaroori hai.',
+      title: 'Found an outside link or social handle',
+      detail: 'A link to another site or social profile can connect this mode to your real identity. Check if the link is really needed.',
     });
   }
 
@@ -81,8 +81,8 @@ export function checkIdentityLeaks(input: LeakCheckInput): LeakIssue[] {
       add({
         id: `handle-${layer.id}`,
         severity: 'high',
-        title: 'Doosre mode ka handle mila',
-        detail: `Caption mein ${layer.handle} (${layer.modeKind ?? 'doosra'} mode) ka handle hai. Ye dono modes ko aapas mein link kar sakta hai.`,
+        title: 'Found a handle from another mode',
+        detail: `Your caption has the handle ${layer.handle} (${layer.modeKind ?? 'another'} mode). This can link both modes together.`,
       });
     }
   }
@@ -92,8 +92,8 @@ export function checkIdentityLeaks(input: LeakCheckInput): LeakIssue[] {
       add({
         id: `cue-${cue.label}`,
         severity: 'medium',
-        title: 'Personal detail ka ishara',
-        detail: `Text mein ${cue.label} jaisi cheez hai. Agar audience public hai toh isse hata lena behtar hai.`,
+        title: 'A hint of personal detail',
+        detail: `The text includes something like ${cue.label}. If the audience is public, it is better to remove it.`,
       });
     }
   }
@@ -111,8 +111,8 @@ export function checkIdentityLeaks(input: LeakCheckInput): LeakIssue[] {
       add({
         id: 'media-reuse',
         severity: 'high',
-        title: 'Yahi media doosre mode mein pehle se hai',
-        detail: `${source?.name ?? 'Doosre mode'} (${source?.handle ?? 'unknown handle'}) ki Post mein yahi photo/video pehle se publish hai. Isse dono modes ka connection samne aa sakta hai.`,
+        title: 'This media is already in another mode',
+        detail: `The same photo/video is already published in a Post by ${source?.name ?? 'another mode'} (${source?.handle ?? 'unknown handle'}). This can reveal a connection between both modes.`,
       });
     }
   }

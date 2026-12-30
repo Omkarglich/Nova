@@ -63,12 +63,12 @@ export function AnonymousPage() {
             🎭
           </span>
           <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-400/25 bg-slate-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-200">
-            <EyeOff className="size-3" /> Sirf Secret mode mein
+            <EyeOff className="size-3" /> Only in Secret mode
           </span>
-          <h2 className="mt-3 font-display text-xl font-extrabold text-cream">Anonymous discussions Secret mode mein hoti hain</h2>
+          <h2 className="mt-3 font-display text-xl font-extrabold text-cream">Anonymous discussions are in Secret mode</h2>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-            Abhi aap <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'} mode</span> mein ho. Anonymous posts bina naam ke
-            hoti hain, isliye NOVA unhe sirf Secret mode ki alag pehchaan se jodta hai — aapka named Profile yahan kabhi expose nahi hota.
+            You are currently in <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'} mode</span>. Anonymous posts have no name,
+            so NOVA links them only to a separate Secret mode identity — your named Profile is never exposed here.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
             {secretMode && (
@@ -79,7 +79,7 @@ export function AnonymousPage() {
                 }}
                 className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-5 text-xs font-extrabold text-white hover:brightness-110"
               >
-                🎭 Secret mode on karo
+                🎭 Turn on Secret mode
               </button>
             )}
             <button
@@ -87,10 +87,10 @@ export function AnonymousPage() {
               onClick={() => navigate('/')}
               className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
             >
-              Wapas Home
+              Back to Home
             </button>
           </div>
-          <p className="mt-4 text-[10.5px] text-muted/70">Mode switcher se kabhi bhi Secret mode on kar sakte ho.</p>
+          <p className="mt-4 text-[10.5px] text-muted/70">You can turn on Secret mode anytime from the mode switcher.</p>
         </section>
       </div>
     );
@@ -112,16 +112,16 @@ export function AnonymousPage() {
     event.preventDefault();
     setError('');
     if (title.trim().length < 8) {
-      setError('Sawal ka title thoda detail mein likho (kam se kam 8 letters).');
+      setError('Write the question title in a bit more detail (at least 8 characters).');
       return;
     }
     if (body.trim().length < 15) {
-      setError('Thodi aur detail do (kam se kam 15 letters) — tab log better jawab denge.');
+      setError('Add a little more detail (at least 15 characters) — people will give better answers.');
       return;
     }
     const id = createThread({ title: title.trim(), body: body.trim(), tag });
     if (!id) {
-      setError('Thread post nahi ho saka. Dobara try karo.');
+      setError('Could not post the thread. Please try again.');
       return;
     }
     setModalOpen(false);
@@ -134,9 +134,9 @@ export function AnonymousPage() {
   };
 
   const tabs: Array<{ id: AnonymousTab; label: string; icon: ReactNode; count: number }> = [
-    { id: 'sab', label: 'Naye Threads', icon: <Sparkles className="size-4" />, count: allThreads.length },
+    { id: 'sab', label: 'New Threads', icon: <Sparkles className="size-4" />, count: allThreads.length },
     { id: 'trending', label: 'Trending', icon: <TrendingUp className="size-4" />, count: allThreads.length },
-    { id: 'mere', label: 'Mere Threads', icon: <EyeOff className="size-4" />, count: myThreadsCount },
+    { id: 'mere', label: 'My Threads', icon: <EyeOff className="size-4" />, count: myThreadsCount },
   ];
 
   return (
@@ -150,11 +150,11 @@ export function AnonymousPage() {
               <EyeOff className="size-3" /> Anonymous · Ask without a name
             </span>
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
-              Naam chhupa. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Chat sacchi.</span>
+              Hide your name. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Speak your truth.</span>
             </h2>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Career stress, dosti, situationships ya 2 AM ke overthinking — jo cheez dil mein hai, woh bina pehchaan ke poochho. Aur
-              har thread mein ek naya <span className="font-semibold text-cream">Anonymous Name</span>.
+              Career stress, friendship, situationships or 2 AM overthinking — ask whatever is on your mind, without revealing who you are. And
+              a new <span className="font-semibold text-cream">Anonymous Name</span> in every thread.
             </p>
           </div>
           <button
@@ -162,14 +162,14 @@ export function AnonymousPage() {
             onClick={openModal}
             className="tap inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-xs font-extrabold text-emerald-950 shadow-[0_14px_36px_-14px_rgba(52,211,153,0.8)] hover:brightness-110"
           >
-            <Plus className="size-4" /> Naya Anonymous question
+            <Plus className="size-4" /> New Anonymous question
           </button>
         </div>
 
         <div className="relative mt-6 grid grid-cols-3 gap-2.5">
           <AnonymousStat icon={<EyeOff className="size-4" />} value={`${allThreads.length}`} label="Anonymous Threads" hint={`${totalReplies} replies`} />
-          <AnonymousStat icon={<Sparkles className="size-4" />} value={`${myThreadsCount}`} label="Aapke Threads" hint="Aapne jo poochha" />
-          <AnonymousStat icon={<ShieldCheck className="size-4" />} value="1 thread = 1 naam" label="Naya Anonymous Name" hint="Threads aapas mein link nahi" />
+          <AnonymousStat icon={<Sparkles className="size-4" />} value={`${myThreadsCount}`} label="Your Threads" hint="Questions you asked" />
+          <AnonymousStat icon={<ShieldCheck className="size-4" />} value="1 thread = 1 name" label="New Anonymous Name" hint="Threads are not linked to each other" />
         </div>
       </section>
 
@@ -202,15 +202,15 @@ export function AnonymousPage() {
                   <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Thread dhoondo..."
-                    aria-label="Anonymous thread search karo"
+                    placeholder="Search threads..."
+                    aria-label="Search Anonymous threads"
                     className="h-10 w-full rounded-xl border border-white/[0.07] bg-white/[0.035] pl-9 pr-9 text-xs text-cream placeholder:text-muted/60 transition focus:border-emerald-400/45"
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery('')}
-                      aria-label="Search saaf karo"
+                      aria-label="Clear search"
                       className="tap absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/[0.07] text-muted hover:text-cream"
                     >
                       <X className="size-3" />
@@ -226,15 +226,15 @@ export function AnonymousPage() {
                 tone="emerald"
                 title={
                   tab === 'mere' && !query.trim()
-                    ? 'Aapne abhi koi Anonymous thread nahi banaya'
+                    ? "You haven't created any Anonymous thread yet"
                     : tab === 'trending'
-                      ? 'Abhi koi trending thread nahi'
-                      : 'Is filter se koi thread nahi mila'
+                      ? 'No trending thread yet'
+                      : 'No thread found with this filter'
                 }
                 text={
                   tab === 'mere' && !query.trim()
-                    ? 'Pehla sawal aap poochho — bina naam ke. Aapka Anonymous Name sirf us thread mein dikhega, baaki kisi ko aapki pehchaan nahi milegi.'
-                    : 'Filter badlo ya search saaf karke saare threads dobara dekho. Ya ek naya Anonymous question poochho.'
+                    ? 'Ask the first question — without a name. Your Anonymous Name will show only in that thread, and no one else will know who you are.'
+                    : 'Change the filter or clear the search to see all threads again. Or ask a new Anonymous question.'
                 }
                 action={
                   hasFilters && !(tab === 'mere' && !query.trim()) ? (
@@ -243,7 +243,7 @@ export function AnonymousPage() {
                       onClick={clearFilters}
                       className="tap inline-flex items-center gap-2 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-cream hover:bg-white/[0.08]"
                     >
-                      Filters saaf karo
+                      Clear filters
                     </button>
                   ) : (
                     <button
@@ -251,7 +251,7 @@ export function AnonymousPage() {
                       onClick={openModal}
                       className="tap inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-xs font-extrabold text-emerald-950 hover:brightness-110"
                     >
-                      <Plus className="size-4" /> Naya Anonymous question
+                      <Plus className="size-4" /> New Anonymous question
                     </button>
                   )
                 }
@@ -272,13 +272,13 @@ export function AnonymousPage() {
                   <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
                     <EyeOff className="size-4" />
                   </span>
-                  <h3 className="text-xs font-extrabold text-cream">Anonymous kaise kaam karta hai?</h3>
+                  <h3 className="text-xs font-extrabold text-cream">How Anonymous works</h3>
                 </div>
                 <ol className="mt-3 space-y-2.5">
                   {[
-                    { n: '1', t: 'Thread kholo ya banao', d: 'Koi bhi sawal poochho — bina naam ke, bina jhijhak.' },
-                    { n: '2', t: 'Naya Anonymous Name milta hai', d: 'Har thread ke liye alag alias — do threads aapas mein link nahi hote.' },
-                    { n: '3', t: 'Support karo, jawab do', d: 'Support dabao ya jawab likho. Aapki asli pehchaan kabhi nahi dikhti.' },
+                    { n: '1', t: 'Open or create a thread', d: 'Ask any question — no name, no hesitation.' },
+                    { n: '2', t: 'You get a new Anonymous Name', d: 'A different alias for every thread — threads are not linked to each other.' },
+                    { n: '3', t: 'Show support, give answers', d: 'Tap Support or write a reply. Your real identity is never shown.' },
                   ].map((step) => (
                     <li key={step.n} className="flex items-start gap-2.5 rounded-2xl bg-black/15 px-3 py-2.5">
                       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-[10px] font-extrabold text-emerald-200">{step.n}</span>
@@ -297,8 +297,8 @@ export function AnonymousPage() {
                     <MessageCircle className="size-4" />
                   </span>
                   <div>
-                    <h3 className="font-display text-sm font-extrabold text-cream">Aapke Threads</h3>
-                    <p className="mt-0.5 text-[10.5px] text-muted">Aapne ab tak {myThreadsCount} sawal poochhe hain</p>
+                    <h3 className="font-display text-sm font-extrabold text-cream">Your Threads</h3>
+                    <p className="mt-0.5 text-[10.5px] text-muted">You have asked {myThreadsCount} questions so far</p>
                   </div>
                 </div>
                 <button
@@ -309,7 +309,7 @@ export function AnonymousPage() {
                   }}
                   className="tap mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-[11px] font-bold text-emerald-200 hover:bg-emerald-400/20"
                 >
-                  Mere threads dekho <ArrowRight className="size-3.5" />
+                  View my threads <ArrowRight className="size-3.5" />
                 </button>
               </section>
 
@@ -319,7 +319,7 @@ export function AnonymousPage() {
                   <h3 className="text-xs font-extrabold text-cream">Safety promise</h3>
                 </div>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Anonymous ka matlab badtameezi nahi. Har thread par NOVA ke rules lagte hain. Harassment, doxxing ya personal attacks par Report bhejo — Moderator action lega.
+                  Anonymous does not mean rude. NOVA rules apply to every thread. Report harassment, doxxing or personal attacks — Moderators will take action.
                 </p>
               </section>
             </div>
@@ -329,39 +329,39 @@ export function AnonymousPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Naya Anonymous question"
-        subtitle="Bina naam ke poochho. Aapka Anonymous Name sirf is thread ke liye hoga."
+        title="New Anonymous question"
+        subtitle="Ask without a name. Your Anonymous Name will be only for this thread."
         size="lg"
       >
         <form onSubmit={submit} className="space-y-4 px-5 py-5 sm:px-6">
           <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] px-3.5 py-3">
             <EyeOff className="mt-0.5 size-4 shrink-0 text-emerald-300" />
             <p className="text-[11.5px] leading-relaxed text-muted">
-              <span className="font-bold text-cream">Aapki pehchaan hidden rahegi.</span> Aapka Profile name, handle ya photo kabhi nahi dikhega. Thread post hone ke baad aapko ek naya
-              Anonymous Name milega — wahi is thread mein aapki pehchaan hogi.
+              <span className="font-bold text-cream">Your identity stays hidden.</span> Your Profile name, handle or photo is never shown. After posting the thread you will get a new
+              Anonymous Name — that will be your identity in this thread.
             </p>
           </div>
 
           <label className="block">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Sawal ya topic</span>
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Question or topic</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={120}
-              placeholder="Jaise: Social media par comparison kaise rokein?"
+              placeholder="For example: How to stop comparing on social media?"
               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-emerald-400/45"
             />
             <span className="mt-1 block text-right text-[10px] text-muted/70">{title.length}/120</span>
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Thodi detail do</span>
+            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Add some detail</span>
             <textarea
               value={body}
               onChange={(event) => setBody(event.target.value)}
               rows={4}
               maxLength={700}
-              placeholder="Kya hua, aap kya jaanna chahte ho, aur kis tarah ka jawab chahiye?"
+              placeholder="What happened, what do you want to know, and what kind of answer are you looking for?"
               className="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm leading-relaxed text-cream placeholder:text-muted/55 transition focus:border-emerald-400/45"
             />
             <span className="mt-1 block text-right text-[10px] text-muted/70">{body.length}/700</span>
@@ -407,7 +407,7 @@ export function AnonymousPage() {
               type="submit"
               className="tap inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 text-xs font-extrabold text-emerald-950 shadow-[0_14px_34px_-14px_rgba(52,211,153,0.8)] hover:brightness-110"
             >
-              <EyeOff className="size-4" /> Anonymous thread post karo
+              <EyeOff className="size-4" /> Post Anonymous thread
             </button>
           </div>
         </form>
@@ -441,7 +441,7 @@ function ThreadCard({ thread, onOpen }: { thread: Thread; onOpen: () => void }) 
           <span className="size-1.5 rounded-full" style={{ backgroundColor: thread.aliasColor }} />
           {thread.alias}
         </span>
-        {thread.isOwn && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-bold text-primary-soft">Aapka thread</span>}
+        {thread.isOwn && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9px] font-bold text-primary-soft">Your thread</span>}
         <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9.5px] font-semibold text-muted">{thread.tag}</span>
         <span className="ml-auto text-[10px] text-muted/70">{timeAgo(thread.createdAt)}</span>
       </div>
@@ -452,10 +452,10 @@ function ThreadCard({ thread, onOpen }: { thread: Thread; onOpen: () => void }) 
           <Heart className={cn('size-3.5', thread.upvoted ? 'fill-pink-400 text-pink-400' : 'text-pink-300')} /> {formatCount(thread.upvotes)} support
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <MessageCircle className="size-3.5 text-sky-300" /> {thread.replies.length} jawab
+          <MessageCircle className="size-3.5 text-sky-300" /> {thread.replies.length} replies
         </span>
         <span className="ml-auto inline-flex items-center gap-1 text-emerald-200/80 transition group-hover:text-emerald-100">
-          Thread kholo <ArrowRight className="size-3.5" />
+          Open thread <ArrowRight className="size-3.5" />
         </span>
       </div>
     </button>

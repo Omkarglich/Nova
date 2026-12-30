@@ -54,10 +54,10 @@ export function AnonymousThreadPage() {
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
             🎭
           </span>
-          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Ye Anonymous thread Secret mode mein khulta hai</h2>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">This Anonymous thread opens in Secret mode</h2>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-            Aap abhi <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'} mode</span> mein ho. Anonymous thread ka apna
-            alias hota hai jo aapki named Profile se linked nahi dikhta — isliye ise dekhne aur reply karne ke liye Secret mode on karo.
+            You are currently in <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'} mode</span>. An Anonymous thread has its own
+            alias that does not appear linked to your named Profile — so turn on Secret mode to view it and reply.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
             {secretMode && (
@@ -68,14 +68,14 @@ export function AnonymousThreadPage() {
                 }}
                 className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-5 text-xs font-extrabold text-white hover:brightness-110"
               >
-                🎭 Secret mode on karo
+                🎭 Turn on Secret mode
               </button>
             )}
             <Link
               to="/"
               className="tap inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-5 text-xs font-bold text-cream hover:bg-white/[0.06]"
             >
-              Wapas Home
+              Back to Home
             </Link>
           </div>
         </section>
@@ -89,11 +89,11 @@ export function AnonymousThreadPage() {
         <EmptyState
           icon={<EyeOff className="size-6" />}
           tone="emerald"
-          title="Ye Anonymous thread nahi mila"
-          text="Ho sakta hai thread hata diya gaya ho. Anonymous feed mein wapas jao aur kuch aur dhoondo."
+          title="Anonymous thread not found"
+          text="The thread may have been removed. Go back to the Anonymous feed and look for something else."
           action={
             <Link to="/gumnaam" className="tap inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary-strong">
-              Anonymous discussions kholo
+              Open Anonymous discussions
             </Link>
           }
         />
@@ -115,9 +115,9 @@ export function AnonymousThreadPage() {
     const url = `${window.location.origin}/gumnaam/${thread.id}`;
     try {
       await navigator.clipboard.writeText(url);
-      showToast('Thread ka link copy ho gaya. Apne logon ke saath share karo.', 'success');
+      showToast('Thread link copied. Share it with your people.', 'success');
     } catch {
-      showToast('Link copy nahi ho paya. Address bar se URL copy kar lo.', 'info');
+      showToast('Could not copy the link. Copy the URL from the address bar.', 'info');
     }
   };
 
@@ -151,7 +151,7 @@ export function AnonymousThreadPage() {
                   {thread.alias}
                 </span>
                 {thread.isOwn && (
-                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9.5px] font-bold text-primary-soft">Aapka thread</span>
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[9.5px] font-bold text-primary-soft">Your thread</span>
                 )}
                 <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[10px] font-semibold text-muted">{thread.tag}</span>
                 <span className="text-[10.5px] text-muted/70">· {timeAgo(thread.createdAt)}</span>
@@ -176,7 +176,7 @@ export function AnonymousThreadPage() {
                   {formatCount(thread.upvotes)} Support
                 </button>
                 <span className="inline-flex items-center gap-1.5 px-2 text-[11.5px] font-semibold text-muted">
-                  <MessageCircle className="size-4 text-sky-300" /> {thread.replies.length} jawab
+                  <MessageCircle className="size-4 text-sky-300" /> {thread.replies.length} replies
                 </span>
                 <div className="ml-auto flex items-center gap-1.5">
                   <button
@@ -203,8 +203,8 @@ export function AnonymousThreadPage() {
                   <div>
                     <h2 className="font-display text-lg font-extrabold text-cream">Anonymous Replies</h2>
                     <p className="mt-0.5 text-xs text-muted">
-                      Har jawab apne Anonymous Name se aata hai. Aapka naam is thread mein{' '}
-                      <span className="font-bold text-emerald-200">{ownAlias.alias}</span> hoga.
+                      Every reply comes with its own Anonymous Name. Your name in this thread will be{' '}
+                      <span className="font-bold text-emerald-200">{ownAlias.alias}</span>.
                     </p>
                   </div>
                 </div>
@@ -214,9 +214,9 @@ export function AnonymousThreadPage() {
                     <span className="grid size-12 place-items-center rounded-2xl bg-sky-400/12 text-sky-300">
                       <MessageCircle className="size-5" />
                     </span>
-                    <h3 className="mt-3 text-sm font-extrabold text-cream">Abhi koi jawab nahi</h3>
+                    <h3 className="mt-3 text-sm font-extrabold text-cream">No replies yet</h3>
                     <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">
-                      Pehla jawab aap do — apna experience share karo ya ek helpful suggestion. Neeche likhna shuru karo.
+                      Be the first to reply — share your experience or a helpful suggestion. Start writing below.
                     </p>
                   </div>
                 ) : (
@@ -231,7 +231,7 @@ export function AnonymousThreadPage() {
                           openReport({
                             targetType: 'reply',
                             targetId: reply.id,
-                            label: `Anonymous jawab — ${reply.alias}`,
+                            label: `Anonymous reply — ${reply.alias}`,
                           })
                         }
                       />
@@ -247,10 +247,10 @@ export function AnonymousThreadPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-extrabold text-cream">
-                      Jawab do as <span className="text-emerald-200">{ownAlias.alias}</span>
+                      Reply as <span className="text-emerald-200">{ownAlias.alias}</span>
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                      Aapki asli pehchaan, Profile ka naam ya photo kabhi nahi dikhegi. Sirf is thread mein aapka Anonymous Name dikhega.
+                      Your real identity, Profile name or photo is never shown. Only your Anonymous Name will show in this thread.
                     </p>
                   </div>
                 </div>
@@ -260,12 +260,12 @@ export function AnonymousThreadPage() {
                     onChange={(event) => setDraft(event.target.value)}
                     rows={3}
                     maxLength={600}
-                    placeholder="Apna jawab ya experience likho... (bina kisi personal detail ke)"
-                    aria-label="Anonymous reply likho"
+                    placeholder="Write your reply or experience... (without any personal details)"
+                    aria-label="Write an Anonymous reply"
                     className="w-full resize-none rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm leading-relaxed text-cream placeholder:text-muted/55 transition focus:border-emerald-400/45"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10.5px] text-muted/70">{draft.length}/600 · Rules yaad rakho: koi personal attack nahi.</span>
+                    <span className="text-[10.5px] text-muted/70">{draft.length}/600 · Remember the rules: no personal attacks.</span>
                     <button
                       type="submit"
                       disabled={!draft.trim()}
@@ -276,7 +276,7 @@ export function AnonymousThreadPage() {
                           : 'cursor-not-allowed bg-white/[0.05] text-muted',
                       )}
                     >
-                      <Send className="size-3.5" /> Anonymous reply bhejo
+                      <Send className="size-3.5" /> Send Anonymous reply
                     </button>
                   </div>
                 </form>
@@ -286,8 +286,8 @@ export function AnonymousThreadPage() {
             <section className="space-y-3">
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-lg font-extrabold text-cream">Aur Anonymous Discussions</h2>
-                  <p className="mt-0.5 text-xs text-muted">Anonymous feed ke dusre threads.</p>
+                  <h2 className="font-display text-lg font-extrabold text-cream">More Anonymous Discussions</h2>
+                  <p className="mt-0.5 text-xs text-muted">Other threads from the Anonymous feed.</p>
                 </div>
                 <Link to="/gumnaam" className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-bold text-emerald-200 hover:text-cream">
                   View all <ArrowRight className="size-3.5" />
@@ -334,12 +334,12 @@ export function AnonymousThreadPage() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="truncate font-display text-sm font-extrabold text-cream">Is thread ka Anonymous Name</h3>
-                  <p className="text-[10.5px] text-muted">Sirf isi discussion ke andar use hoga</p>
+                  <p className="text-[10.5px] text-muted">Used only inside this discussion</p>
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <MiniStat label="Support" value={formatCount(thread.upvotes)} />
-                <MiniStat label="Jawab" value={`${thread.replies.length}`} />
+                <MiniStat label="Replies" value={`${thread.replies.length}`} />
               </div>
             </section>
 
@@ -348,35 +348,35 @@ export function AnonymousThreadPage() {
                 <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
                   <EyeOff className="size-4" />
                 </span>
-                <h3 className="text-xs font-extrabold text-cream">Aapki pehchaan yahan</h3>
+                <h3 className="text-xs font-extrabold text-cream">Your identity here</h3>
               </div>
               <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
                 {thread.isOwn ? (
                   <>
-                    Ye thread aapne banaya hai. Isliye yahan aapka Anonymous Name{' '}
-                    <span className="font-bold text-emerald-200">{thread.alias}</span> hai — aur aapke saare jawab bhi isi naam se dikhenge.
+                    You created this thread. So your Anonymous Name here is{' '}
+                    <span className="font-bold text-emerald-200">{thread.alias}</span> — and all your replies will also show with this name.
                   </>
                 ) : (
                   <>
-                    Is thread mein aapka Anonymous Name <span className="font-bold text-emerald-200">{ownAlias.alias}</span> hai. Dusre threads mein aapka naam alag hoga — koi aapko link nahi kar sakta.
+                    In this thread your Anonymous Name is <span className="font-bold text-emerald-200">{ownAlias.alias}</span>. In other threads your name will be different — no one can link you.
                   </>
                 )}
               </p>
               <div className="mt-3 flex items-start gap-2 rounded-xl bg-black/15 px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
-                Apne thread ya jawab mein apna address, phone number ya kisi aur ki personal info mat likho.
+                Don't write your address, phone number or anyone else's personal info in your thread or reply.
               </div>
             </section>
 
             <section className="rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4">
               <div className="flex items-center gap-2 text-sky-200">
                 <Sparkles className="size-4" />
-                <h3 className="text-xs font-extrabold text-cream">Achhe Anonymous reply ke tips</h3>
+                <h3 className="text-xs font-extrabold text-cream">Tips for a good Anonymous reply</h3>
               </div>
               <ul className="mt-3 space-y-2 text-[11.5px] leading-relaxed text-muted">
-                <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Apna asli experience share karo, advice sirf suni-suni baaton par nahi.</span></li>
-                <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Dusron ko judge mat karo — yahan log honest baat karte hain.</span></li>
-                <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Serious baat ho toh professional helpline ya counsellor ka support bhi suggest karo.</span></li>
+                <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Share your real experience, not advice based only on hearsay.</span></li>
+                <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Don't judge others — people here speak honestly.</span></li>
+                <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>If it is serious, also suggest a professional helpline or counsellor.</span></li>
               </ul>
             </section>
           </div>
@@ -410,7 +410,7 @@ function ReplyCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-extrabold text-cream">{reply.alias}</span>
             {reply.alias === threadAlias && (
-              <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-emerald-200">Thread shuru karne wale</span>
+              <span className="rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-emerald-200">Thread starter</span>
             )}
             {reply.isAuthor && reply.alias !== threadAlias && (
               <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[8.5px] font-extrabold uppercase tracking-wide text-primary-soft">Thread Author</span>

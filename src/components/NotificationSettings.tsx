@@ -40,7 +40,7 @@ export function NotificationSettings() {
     setBusy(false);
     await refresh();
     if (!result.ok) {
-      setError(result.error ?? 'Device notifications on nahi ho payi. Dobara try karo.');
+      setError(result.error ?? 'Could not turn on device notifications. Please try again.');
       return;
     }
     if (result.warning) {
@@ -50,8 +50,8 @@ export function NotificationSettings() {
     }
     showToast(
       result.serverPush
-        ? 'Device notifications on ho gayi — app band ho tab bhi push aayegi.'
-        : 'Device notifications on ho gayi — NOVA khula ho tab alert milega.',
+        ? 'Device notifications are on — you will get push alerts even when the app is closed.'
+        : 'Device notifications are on — you will get alerts while NOVA is open.',
       'success',
     );
   };
@@ -65,28 +65,28 @@ export function NotificationSettings() {
     setBusy(false);
     await refresh();
     if (!result.ok) {
-      setError(result.error ?? 'Device notifications off nahi hui. Dobara try karo.');
+      setError(result.error ?? 'Could not turn off device notifications. Please try again.');
       return;
     }
-    showToast('Device notifications off ho gayi.', 'info');
+    showToast('Device notifications are off.', 'info');
   };
 
   const enabled = Boolean(status && (status.localAlertsEnabled || status.subscribed));
   const permissionLabel =
     status?.permission === 'granted'
-      ? 'Allowed hai'
+      ? 'Allowed'
       : status?.permission === 'denied'
-        ? 'Blocked hai'
+        ? 'Blocked'
         : status?.permission === 'default'
-          ? 'Abhi poochha nahi'
-          : 'Support nahi hai';
+          ? 'Not asked yet'
+          : 'Not supported';
   const serverLabel = !status
     ? ''
     : !status.serverPushConfigured
-      ? 'Setup baaki hai'
+      ? 'Setup pending'
       : status.subscribed
-        ? 'Subscribed hai'
-        : 'Configured, subscribe nahi hua';
+        ? 'Subscribed'
+        : 'Configured, not subscribed';
   const showEnable = Boolean(
     status &&
       status.supported &&
@@ -96,10 +96,10 @@ export function NotificationSettings() {
   );
   const primaryLabel =
     status?.permission === 'denied'
-      ? 'Permission check karke dobara try karo'
+      ? 'Check permission and try again'
       : status?.serverPushConfigured && status.permission === 'granted' && !status.subscribed
-        ? 'Push subscription dobara save karo'
-        : 'Device notifications on karo';
+        ? 'Save push subscription again'
+        : 'Turn on device notifications';
 
   return (
     <section className="surface-card rounded-[26px] p-4 sm:p-5">
@@ -116,7 +116,7 @@ export function NotificationSettings() {
                 enabled ? 'bg-emerald-400/15 text-emerald-200' : 'bg-white/[0.06] text-muted',
               )}
             >
-              {!status ? 'Check ho raha' : enabled ? 'On hai' : 'Off hai'}
+              {!status ? 'Checking' : enabled ? 'On' : 'Off'}
             </span>
             {status && (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2 py-0.5 text-[9.5px] font-bold text-muted">
@@ -126,19 +126,19 @@ export function NotificationSettings() {
             )}
           </div>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-            NOVA khula ho tab is device par nayi notifications ke alerts pao. Server push setup hone par app band ho tab bhi notifications aa sakti hain.
+            Get alerts for new notifications on this device while NOVA is open. Once server push is set up, you can get notifications even when the app is closed.
           </p>
         </div>
       </div>
 
       {!status ? (
         <div className="mt-4 flex items-center gap-2 text-[11.5px] font-semibold text-muted">
-          <Loader2 className="size-4 animate-spin" /> Device status check ho raha hai...
+          <Loader2 className="size-4 animate-spin" /> Checking device status...
         </div>
       ) : !status.supported ? (
         <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-3.5 text-[11.5px] leading-relaxed text-amber-100">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
-          <span>Is browser mein notifications support nahi hain. Chrome, Edge, Firefox ya installed PWA mein try karo.</span>
+          <span>This browser does not support notifications. Try Chrome, Edge, Firefox or the installed PWA.</span>
         </div>
       ) : (
         <div className="mt-4 space-y-3">
@@ -159,9 +159,9 @@ export function NotificationSettings() {
               </p>
             </div>
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
-              <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted/70">Is device par alerts</p>
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted/70">Alerts on this device</p>
               <p className={cn('mt-1 text-[12px] font-extrabold', status.localAlertsEnabled ? 'text-emerald-200' : 'text-muted')}>
-                {status.localAlertsEnabled ? 'On hain' : 'Off hain'}
+                {status.localAlertsEnabled ? 'On' : 'Off'}
               </p>
             </div>
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
@@ -175,7 +175,7 @@ export function NotificationSettings() {
           {status.permission === 'denied' && (
             <div className="flex items-start gap-2.5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-3.5 text-[11.5px] leading-relaxed text-amber-100">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" />
-              <span>Notifications browser settings mein blocked hain. Address bar ke lock icon ya browser settings se is site ko Allow karo, phir neeche button dabao.</span>
+              <span>Notifications are blocked in your browser settings. Allow this site from the lock icon in the address bar or from browser settings, then press the button below.</span>
             </div>
           )}
 
@@ -183,7 +183,7 @@ export function NotificationSettings() {
             <div className="flex items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5 text-[11.5px] leading-relaxed text-muted">
               <Bell className="mt-0.5 size-4 shrink-0 text-amber-300" />
               <span>
-                Server push abhi configure nahi hua — abhi alerts sirf tab dikhenge jab NOVA khula ho. App band ho tab push ke liye <span className="font-bold text-cream">VITE_VAPID_PUBLIC_KEY</span> aur <span className="font-bold text-cream">push-notify</span> function setup karna hoga (Supabase README dekho).
+                Server push is not configured yet — for now, alerts will show only while NOVA is open. To get push notifications when the app is closed, set up <span className="font-bold text-cream">VITE_VAPID_PUBLIC_KEY</span> and the <span className="font-bold text-cream">push-notify</span> function (see the Supabase README).
               </span>
             </div>
           )}
@@ -191,7 +191,7 @@ export function NotificationSettings() {
           {status.serverPushConfigured && status.permission === 'granted' && !status.subscribed && (
             <div className="flex items-start gap-2.5 rounded-2xl border border-sky-400/20 bg-sky-400/[0.06] p-3.5 text-[11.5px] leading-relaxed text-sky-100">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-sky-300" />
-              <span>Permission mili hai par server push subscription save nahi hui. Neeche button se dobara try karo.</span>
+              <span>Permission is granted, but the server push subscription was not saved. Try again with the button below.</span>
             </div>
           )}
 
@@ -215,7 +215,7 @@ export function NotificationSettings() {
                 className="tap inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 text-[11.5px] font-extrabold text-amber-950 shadow-[0_12px_28px_-14px_rgba(251,191,36,0.8)] hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
               >
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <BellRing className="size-3.5" />}
-                {busy ? 'Permission check ho rahi hai...' : primaryLabel}
+                {busy ? 'Checking permission...' : primaryLabel}
               </button>
             )}
             {enabled && (
@@ -226,13 +226,13 @@ export function NotificationSettings() {
                 className="tap inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/[0.09] bg-white/[0.035] px-4 text-[11.5px] font-bold text-muted hover:bg-white/[0.07] hover:text-cream disabled:cursor-wait disabled:opacity-60"
               >
                 {busy ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
-                {busy ? 'Save ho raha hai...' : 'Notifications off karo'}
+                {busy ? 'Saving...' : 'Turn off notifications'}
               </button>
             )}
           </div>
 
           <p className="text-[10.5px] leading-relaxed text-muted/70">
-            Lock screen aur notification preview aapki Privacy setting <span className="font-bold text-muted">“Notification preview”</span> follow karta hai — off ho toh sirf itna dikhega ki nayi notification aayi hai. Permission aur subscription kabhi bhi yahan se off kar sakte ho.
+            Lock screen and notification preview follow your Privacy setting <span className="font-bold text-muted">“Notification preview”</span> — if it is off, you will only see that a new notification has arrived. You can turn off permission and subscription from here anytime.
           </p>
         </div>
       )}

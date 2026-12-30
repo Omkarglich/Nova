@@ -27,7 +27,7 @@ import type { Conversation, Message } from '../types';
 
 type BaatTab = 'sab' | 'sathi' | 'circle';
 
-const QUICK_REPLIES = ['Hey! Kaisa hai? 👋', 'Kal milte hain?', 'Ye toh mast hai! 🔥', 'Chai pe baat? ☕'];
+const QUICK_REPLIES = ['Hey! How are you? 👋', 'Meet tomorrow?', 'This is awesome! 🔥', 'Chat over chai? ☕'];
 
 export function BaatPage() {
   const {
@@ -127,10 +127,10 @@ export function BaatPage() {
           <span className="mx-auto grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
             {activeMode?.icon ?? '🎭'}
           </span>
-          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Secret mode mein named Chat nahi hoti</h2>
+          <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Named Chat is not available in Secret mode</h2>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-            Anonymous mode mein aapki koi pehchaan aur inbox nahi hoti — na aap kisi ko named message bhej sakte ho, na koi
-            aapko. Baat karne ke liye Anonymous thread kholo, ya koi doosra mode on karo.
+            In Anonymous mode you have no identity or inbox — you cannot send named messages to anyone, and no one can
+            message you. To talk, open an Anonymous thread or turn on another mode.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
             <button
@@ -138,12 +138,12 @@ export function BaatPage() {
               onClick={() => navigate('/gumnaam')}
               className="tap inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 px-5 text-xs font-extrabold text-white hover:brightness-110"
             >
-              🎭 Anonymous kholo
+              🎭 Open Anonymous
             </button>
             <ModeSwitcher variant="profile" />
           </div>
           <p className="mt-4 text-[10.5px] text-muted/70">
-            Aapki baaki modes ki chats alag rehti hain — Secret mode unhe kabhi nahi dikhata.
+            Chats from your other modes stay separate — Secret mode never shows them.
           </p>
         </section>
       </div>
@@ -193,7 +193,7 @@ export function BaatPage() {
             {activeMode?.name ?? 'Friends'} · {modeKindMeta.label} mode
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <LockKeyhole className="size-3.5 text-emerald-300" /> Sirf aapke aur unke beech. End-to-end privacy-first design.
+            <LockKeyhole className="size-3.5 text-emerald-300" /> Just between you and them. End-to-end privacy-first design.
           </span>
         </div>
         <button
@@ -210,11 +210,11 @@ export function BaatPage() {
           {activeMode?.icon ?? '🌙'}
         </span>
         <span>
-          Aap abhi <span className="font-extrabold text-cream">{activeLayer.name}</span> ({activeLayer.handle}) ki pehchaan se
-          baat kar rahe ho — <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode.
+          You are chatting as <span className="font-extrabold text-cream">{activeLayer.name}</span> ({activeLayer.handle})
+          — <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode.
         </span>
         <span className="flex items-center gap-1 text-[10.5px] text-muted/75 sm:ml-auto">
-          <ShieldCheck className="size-3.5 text-emerald-300" /> Doosre modes ki chats yahan nahi dikhti.
+          <ShieldCheck className="size-3.5 text-emerald-300" /> Chats from other modes are not shown here.
         </span>
       </div>
 
@@ -232,15 +232,15 @@ export function BaatPage() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Chat ya naam dhoondo..."
-                aria-label="Chat search karo"
+                placeholder="Search chats or names..."
+                aria-label="Search chats"
                 className="h-10 w-full rounded-xl border border-white/[0.07] bg-white/[0.035] pl-9 pr-9 text-xs text-cream placeholder:text-muted/60 transition focus:border-primary/45"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
-                  aria-label="Search saaf karo"
+                  aria-label="Clear search"
                   className="tap absolute right-2.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white/[0.07] text-muted hover:text-cream"
                 >
                   <X className="size-3" />
@@ -268,7 +268,7 @@ export function BaatPage() {
             </div>
             {requests.length > 0 && (
               <p className="flex items-center gap-1.5 text-[10.5px] font-semibold text-amber-200/85">
-                <Inbox className="size-3.5" /> {requests.length} Message Request{requests.length > 1 ? 's' : ''} — pehle accept karo, phir reply.
+                <Inbox className="size-3.5" /> {requests.length} Message Request{requests.length > 1 ? 's' : ''} — accept first, then reply.
               </p>
             )}
           </div>
@@ -277,7 +277,7 @@ export function BaatPage() {
             {filteredRequests.length > 0 && (
               <div className="px-3 pt-3">
                 <p className="px-1 pb-1.5 text-[9.5px] font-bold uppercase tracking-[0.18em] text-amber-200/75">
-                  Message Requests {requestUnread > 0 ? `· ${requestUnread} nayi` : ''}
+                  Message Requests {requestUnread > 0 ? `· ${requestUnread} new` : ''}
                 </p>
                 <div className="space-y-1">
                   {filteredRequests.map((conversation) => (
@@ -298,9 +298,9 @@ export function BaatPage() {
                 <span className="grid size-12 place-items-center rounded-2xl bg-white/[0.05] text-muted">
                   <MessageCircle className="size-5" />
                 </span>
-                <p className="text-sm font-bold text-cream">{needle ? 'Koi Chat nahi mili' : 'Is tab mein koi Chat nahi'}</p>
+                <p className="text-sm font-bold text-cream">{needle ? 'No Chat found' : 'No Chat in this tab'}</p>
                 <p className="max-w-[220px] text-[11.5px] leading-relaxed text-muted">
-                  {needle ? 'Koi aur naam ya keyword try karo.' : 'Start New Chat ya kisi follower ko message bhejo.'}
+                  {needle ? 'Try another name or keyword.' : 'Start New Chat or send a message to a follower.'}
                 </p>
                 <button
                   type="button"
@@ -327,7 +327,7 @@ export function BaatPage() {
           <div className="flex items-center gap-2 border-t border-white/[0.06] px-4 py-3 text-[10.5px] text-muted">
             <ShieldCheck className="size-3.5 shrink-0 text-emerald-300" />
             <span>
-              {state.privacy.readReceipts ? 'Read receipts ON hain' : 'Read receipts OFF hain'} · {unreadTotal} unread
+              {state.privacy.readReceipts ? 'Read receipts are ON' : 'Read receipts are OFF'} · {unreadTotal} unread
             </span>
             <button type="button" onClick={() => navigate('/nijta')} className="ml-auto shrink-0 font-bold text-primary-soft hover:text-cream">
               Privacy
@@ -368,11 +368,11 @@ export function BaatPage() {
                 <MessageCircle className="size-7" />
               </span>
               <div>
-                <h3 className="font-display text-xl font-extrabold text-cream">{conversationId ? 'Ye Chat nahi mili' : 'Apni Chat chuno'}</h3>
+                <h3 className="font-display text-xl font-extrabold text-cream">{conversationId ? 'Chat not found' : 'Choose a Chat'}</h3>
                 <p className="mx-auto mt-1.5 max-w-sm text-[13px] leading-relaxed text-muted pretty">
                   {conversationId
-                    ? 'Ho sakta hai request decline ho gayi ho ya Chat delete ho gayi ho. Start New Chat.'
-                    : 'Left se koi chat kholo, ya kisi follower ko message bhejo. Circle wali group chat bhi yahin milti hai.'}
+                    ? 'The request may have been declined or the Chat deleted. Start New Chat.'
+                    : 'Open a chat from the left, or send a message to a follower. Circle group chats are here too.'}
                 </p>
               </div>
               <button
@@ -394,15 +394,15 @@ export function BaatPage() {
           setLayerSearch('');
         }}
         title="Start New Chat"
-        subtitle={`Chat shuru karne wali identity: ${activeLayer.name} (${activeLayer.handle}) · ${activeMode?.name ?? 'Friends'} mode. Jo aapko follow nahi karte, unhe Message Request jaati hai.`}
+        subtitle={`Starting chat as: ${activeLayer.name} (${activeLayer.handle}) · ${activeMode?.name ?? 'Friends'} mode. People who don't follow you receive a Message Request.`}
         size="md"
       >
         <div className="px-5 py-4 sm:px-6">
           <div className="mb-3 flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5 text-[11.5px] text-muted">
             <Avatar name={activeLayer.name} gradient={activeLayer.avatarGradient} initials={activeLayer.initials} size="sm" />
             <span className="min-w-0 flex-1">
-              Ye chat <span className="font-bold text-cream">{activeLayer.name}</span> ki pehchaan se shuru hogi · sirf{' '}
-              <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode mein dikhegi.
+              This chat will start as <span className="font-bold text-cream">{activeLayer.name}</span> · only visible in{' '}
+              <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode.
             </span>
           </div>
           <div className="relative">
@@ -410,8 +410,8 @@ export function BaatPage() {
             <input
               value={layerSearch}
               onChange={(event) => setLayerSearch(event.target.value)}
-              placeholder="Profile ka naam ya handle dhoondo..."
-              aria-label="Profile dhoondo"
+              placeholder="Search Profile name or handle..."
+              aria-label="Search Profiles"
               className="h-11 w-full rounded-xl border border-white/[0.07] bg-white/[0.035] pl-9 pr-4 text-sm text-cream placeholder:text-muted/60 focus:border-primary/45"
             />
           </div>
@@ -421,8 +421,8 @@ export function BaatPage() {
                 <span className="grid size-11 place-items-center rounded-2xl bg-white/[0.05] text-muted">
                   <UsersRound className="size-5" />
                 </span>
-                <p className="text-sm font-bold text-cream">Koi Profile nahi mila</p>
-                <p className="max-w-xs text-xs text-muted">Koi aur naam try karo, ya pehle Discover se naye log jodo.</p>
+                <p className="text-sm font-bold text-cream">No Profile found</p>
+                <p className="max-w-xs text-xs text-muted">Try another name, or follow new people from Discover first.</p>
               </div>
             ) : (
               chatLayers.map((layer) => {
@@ -444,7 +444,7 @@ export function BaatPage() {
                         <span className="truncate">{layer.name}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[11px] text-muted">
-                        {layer.handle} · {following ? 'Following' : 'Naya Profile'}
+                        {layer.handle} · {following ? 'Following' : 'New Profile'}
                       </span>
                     </span>
                     <span
@@ -459,7 +459,7 @@ export function BaatPage() {
                               : 'bg-sky-400/10 text-sky-200',
                       )}
                     >
-                      {existing?.request ? 'Request' : existing ? 'Kholo' : following ? <><UserPlus className="size-3" /> Chat</> : 'Message Request'}
+                      {existing?.request ? 'Request' : existing ? 'Open' : following ? <><UserPlus className="size-3" /> Chat</> : 'Message Request'}
                     </span>
                   </button>
                 );
@@ -469,8 +469,8 @@ export function BaatPage() {
           <div className="mt-3 flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3.5 py-3 text-[11px] leading-relaxed text-muted">
             <LockKeyhole className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
             {modeKind === 'friends'
-              ? 'Group Chat aapke Circle se banti hai — Circle banao aur uske members ke saath private group chat shuru karo.'
-              : 'Is mode mein sirf DM chats hoti hain. Group Chat sirf Friends mode ke Circles mein milti hai.'}
+              ? 'Group Chats come from your Circle — create a Circle and start a private group chat with its members.'
+              : 'Only DM chats are available in this mode. Group Chats are only available in Circles in Friends mode.'}
           </div>
         </div>
       </Modal>
@@ -521,11 +521,11 @@ function ConversationRow({ conversation, active, onClick }: { conversation: Conv
           {isCircle && !conversation.request && (
             <span className="shrink-0 rounded-full bg-pink-400/10 px-1.5 py-0.5 text-[8.5px] font-bold text-pink-200">Group</span>
           )}
-          <span className="ml-auto shrink-0 text-[9.5px] font-medium text-muted/70">{last ? timeAgo(last.createdAt) : 'Naya'}</span>
+          <span className="ml-auto shrink-0 text-[9.5px] font-medium text-muted/70">{last ? timeAgo(last.createdAt) : 'New'}</span>
         </span>
         <span className="mt-0.5 flex items-center gap-2">
           <span className={cn('min-w-0 flex-1 truncate text-[11.5px]', conversation.unread > 0 ? 'font-semibold text-cream/85' : 'text-muted')}>
-            {last ? `${last.sender === 'me' ? 'Aap: ' : ''}${last.text}` : 'Message likho...'}
+            {last ? `${last.sender === 'me' ? 'You: ' : ''}${last.text}` : 'Write a message...'}
           </span>
           {conversation.unread > 0 && (
             <span className="grid min-w-5 shrink-0 place-items-center rounded-full bg-pink px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#2b0b1d]">
@@ -577,14 +577,14 @@ function ChatPane({
   const conversationMode = (state.lifeModes ?? []).find((mode) => mode.layerId === conversation.myLayerId);
   const activeModeMeta = modeAccent(activeMode?.accent);
   const subtitle = wrongMode
-    ? 'Doosre mode ki Chat — bhejne ke liye wahi mode on karo'
+    ? 'Chat from another mode — turn on that mode to send'
     : conversation.request
-      ? 'Message Request — pehle accept karo'
+      ? 'Message Request — accept first'
       : isCircle
         ? `${circle?.members.length ?? 0} members · Private Group Chat`
         : online
           ? 'Active Now'
-          : (conversation.lastActive ?? 'Abhi online nahi');
+          : (conversation.lastActive ?? 'Not online right now');
 
   return (
     <>
@@ -592,7 +592,7 @@ function ChatPane({
         <button
           type="button"
           onClick={onBack}
-          aria-label="Chat list par wapas"
+          aria-label="Back to Chat list"
           className="tap grid size-9 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-muted hover:text-cream lg:hidden"
         >
           <ArrowLeft className="size-4.5" />
@@ -623,7 +623,7 @@ function ChatPane({
             onClick={() => onOpenCircle(circle.id)}
             className="tap hidden shrink-0 items-center gap-1.5 rounded-full border border-pink-400/20 bg-pink-400/10 px-3 py-1.5 text-[10.5px] font-bold text-pink-200 hover:bg-pink-400/20 sm:inline-flex"
           >
-            <LockKeyhole className="size-3" /> Circle kholo
+            <LockKeyhole className="size-3" /> Open Circle
           </button>
         )}
         {!isCircle && layer && (
@@ -632,18 +632,18 @@ function ChatPane({
             onClick={() => onOpenLayer(layer.id)}
             className="tap hidden shrink-0 rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-[10.5px] font-bold text-muted hover:text-cream sm:inline-flex"
           >
-            Profile dekho
+            View Profile
           </button>
         )}
       </header>
 
       {wrongMode ? (
         <div className="mx-4 mt-4 rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-4 text-[12px] leading-relaxed text-amber-100 sm:mx-5">
-          <p className="font-extrabold">Ye Chat {conversationMode?.name ?? 'doosre'} mode ki hai</p>
+          <p className="font-extrabold">This Chat belongs to {conversationMode?.name ?? 'another'} mode</p>
           <p className="mt-1">
-            Isse {conversationModeLayer ? `${conversationModeLayer.name} (${conversationModeLayer.handle})` : 'doosri'} ki pehchaan
-            se shuru kiya gaya tha. Galat identity se message na chala jaye, isliye yahan reply band hai — pehle{' '}
-            <span className="font-bold">{conversationMode?.name ?? 'wahi'}</span> mode on karo.
+            It was started as {conversationModeLayer ? `${conversationModeLayer.name} (${conversationModeLayer.handle})` : 'another'} identity.
+            To avoid sending from the wrong identity, replies are disabled here — first turn on{' '}
+            <span className="font-bold">{conversationMode?.name ?? 'that'}</span> mode.
           </p>
         </div>
       ) : (
@@ -652,8 +652,8 @@ function ChatPane({
           {activeMode?.icon ?? '💬'}
         </span>
         <span className="text-muted">
-          Bhej rahe ho as <span className="font-bold text-cream">{activeLayer.name}</span> ({activeLayer.handle}) ·{' '}
-          <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode se
+          Sending as <span className="font-bold text-cream">{activeLayer.name}</span> ({activeLayer.handle}) ·{' '}
+          from <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode
         </span>
       </div>
       )}
@@ -668,8 +668,8 @@ function ChatPane({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-extrabold text-cream">Message Request</p>
                 <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
-                  <span className="font-bold text-cream">{conversation.title}</span> aapse Chat karna chahta hai. Accept karne se pehle soch lo — decline karne par unhe koi
-                  notification nahi jaata.
+                  <span className="font-bold text-cream">{conversation.title}</span> wants to Chat with you. Think before you accept — they are not
+                  notified if you decline.
                 </p>
               </div>
             </div>
@@ -679,7 +679,7 @@ function ChatPane({
                 onClick={onAccept}
                 className="tap inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary text-xs font-extrabold text-white hover:bg-primary-strong"
               >
-                <Check className="size-4" /> Accept karo
+                <Check className="size-4" /> Accept
               </button>
               <button
                 type="button"
@@ -698,9 +698,9 @@ function ChatPane({
               <MessageCircle className="size-6" />
             </span>
             <div>
-              <p className="font-display text-base font-extrabold text-cream">{conversation.title} ke saath Chat shuru karo</p>
+              <p className="font-display text-base font-extrabold text-cream">Start a Chat with {conversation.title}</p>
               <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-muted">
-                Aap abhi <span className="font-bold text-cream">{activeLayer.name}</span> Profile se baat kar rahe ho. Neeche se pehla message bhejo.
+                You are chatting as <span className="font-bold text-cream">{activeLayer.name}</span> Profile. Send the first message below.
               </p>
             </div>
             {!conversation.request && (
@@ -721,7 +721,7 @@ function ChatPane({
         ) : (
           <>
             <div className="mx-auto w-fit rounded-full bg-white/[0.035] px-3 py-1 text-[10px] font-semibold text-muted/75">
-              <LockKeyhole className="mr-1 inline size-3 text-emerald-300" /> Chat sirf aap dono ke beech private hai
+              <LockKeyhole className="mr-1 inline size-3 text-emerald-300" /> This Chat is private between just the two of you
             </div>
             {conversation.messages.map((message) => (
               <MessageBubble
@@ -738,11 +738,11 @@ function ChatPane({
 
       {wrongMode ? (
         <div className="flex shrink-0 items-center justify-center gap-2 border-t border-white/[0.06] bg-black/15 px-4 py-3.5 text-[11.5px] font-medium text-amber-100">
-          <LockKeyhole className="size-3.5" /> Wrong-mode send rok diya gaya — pehle {conversationMode?.name ?? 'wahi'} mode on karo.
+          <LockKeyhole className="size-3.5" /> Sending is blocked from the wrong mode — turn on {conversationMode?.name ?? 'that'} mode first.
         </div>
       ) : conversation.request ? (
         <div className="flex shrink-0 items-center justify-center gap-2 border-t border-white/[0.06] bg-black/15 px-4 py-3.5 text-[11.5px] font-medium text-muted">
-          <LockKeyhole className="size-3.5 text-amber-200" /> Reply bhejne ke liye pehle Message Request accept karo.
+          <LockKeyhole className="size-3.5 text-amber-200" /> Accept the Message Request before sending a reply.
         </div>
       ) : (
         <div className="shrink-0 border-t border-white/[0.06] bg-black/15 px-3 py-3 sm:px-4">
@@ -766,15 +766,15 @@ function ChatPane({
               <input
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder={isCircle ? `Group Chat mein likho as ${activeLayer.name}...` : `Message likho as ${activeLayer.name}...`}
-                aria-label="Message likho"
+                placeholder={isCircle ? `Write in Group Chat as ${activeLayer.name}...` : `Write a message as ${activeLayer.name}...`}
+                aria-label="Write a message"
                 maxLength={1000}
                 className="h-11 w-full rounded-2xl border border-white/[0.08] bg-white/[0.045] pl-4 pr-12 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/45 focus:bg-white/[0.06]"
               />
               <button
                 type="submit"
                 disabled={!draft.trim()}
-                aria-label="Message bhejo"
+                aria-label="Send message"
                 className={cn(
                   'tap absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full transition',
                   draft.trim() ? 'bg-primary text-white hover:bg-primary-strong' : 'text-muted/35',
@@ -785,7 +785,7 @@ function ChatPane({
             </div>
           </form>
           <p className="mt-1.5 pl-1 text-[10px] text-muted/65">
-            {state.privacy.readReceipts ? 'Read receipts ON hain — samne wale ko aapka “Seen” dikhega.' : 'Read receipts OFF hain — samne wale ko sirf “Pahuncha” dikhega.'}
+            {state.privacy.readReceipts ? 'Read receipts are ON — the other person will see “Seen”.' : 'Read receipts are OFF — the other person will only see “Delivered”.'}
           </p>
         </div>
       )}
@@ -815,9 +815,9 @@ function MessageBubble({
     ? message.status === 'dekha'
       ? 'Seen'
       : message.status === 'gaya'
-        ? 'Bhej diya'
-        : 'Pahuncha'
-    : 'Bhej diya';
+        ? 'Sent'
+        : 'Delivered'
+    : 'Sent';
 
   return (
     <div className={cn('flex items-end gap-2', isMine ? 'justify-end' : 'justify-start')}>
@@ -826,7 +826,7 @@ function MessageBubble({
       )}
       <div className={cn('max-w-[82%] sm:max-w-[72%]', isMine && 'flex flex-col items-end')}>
         {isGroup && !isMine && <p className="mb-1 pl-1 text-[10px] font-bold text-muted">{senderName}</p>}
-        {isGroup && isMine && <p className="mb-1 pr-1 text-[10px] font-bold text-primary-soft">Aap · {senderName}</p>}
+        {isGroup && isMine && <p className="mb-1 pr-1 text-[10px] font-bold text-primary-soft">You · {senderName}</p>}
         <div
           className={cn(
             'rounded-[20px] px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-sm',
@@ -847,7 +847,7 @@ function MessageBubble({
               ) : (
                 <Check className="size-3" />
               )}
-              <span title={state.privacy.readReceipts ? 'Read receipts on hain' : 'Read receipts off hain — isliye sirf “Bhej diya” dikhta hai'}>{statusLabel}</span>
+              <span title={state.privacy.readReceipts ? 'Read receipts are on' : 'Read receipts are off — so it only shows “Sent”'}>{statusLabel}</span>
             </>
           )}
         </div>
@@ -858,11 +858,11 @@ function MessageBubble({
               openReport({
                 targetType: 'message',
                 targetId: message.id,
-                label: `${senderName} ka message: ${message.text.slice(0, 60)}${message.text.length > 60 ? '…' : ''}`,
+                label: `${senderName}'s message: ${message.text.slice(0, 60)}${message.text.length > 60 ? '…' : ''}`,
               })
             }
-            aria-label="Is message ko report karo"
-            title="Report karo"
+            aria-label="Report this message"
+            title="Report"
             className="tap mt-0.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold text-muted/55 transition hover:bg-white/[0.06] hover:text-rose-200"
           >
             <Flag className="size-2.5" /> Report

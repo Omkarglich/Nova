@@ -29,13 +29,13 @@ import { EMAIL_VERIFICATION_ENABLED } from '../lib/signupVerification';
 import { cn } from '../lib/utils';
 
 const FEATURES = [
-  { icon: UserRound, name: 'Profile', english: 'One Profile per Account', text: 'Naam, handle, bio aur privacy — sab ek hi Profile mein. Posts, Stories aur Chats isi se judte hain.', tone: 'from-violet-500/25 to-fuchsia-500/10 text-violet-200' },
-  { icon: LockKeyhole, name: 'Circles', english: 'Private Circles', text: 'Sirf invite se judne wale bharosemand log. Circle ke Posts aur Chat bahar kabhi nahi jaate.', tone: 'from-pink-500/25 to-rose-500/10 text-pink-200' },
-  { icon: Sparkles, name: 'Stories', english: '24-hour updates', text: '24 ghante ke moments. View receipts default off — aap dekho, unhe pata na chale.', tone: 'from-amber-400/25 to-orange-500/10 text-amber-200' },
-  { icon: EyeOff, name: 'Anonymous', english: 'Anonymous Discussions', text: 'Bina naam ke khule discussions. Har thread mein naya Anonymous Name, koi pehchaan nahi.', tone: 'from-emerald-400/25 to-teal-500/10 text-emerald-200' },
-  { icon: ShieldCheck, name: 'Privacy', english: 'Privacy Center', text: 'Settings, Consent History, data export aur devices — aapke data ka poora control room.', tone: 'from-teal-400/25 to-emerald-500/10 text-teal-200' },
-  { icon: MessageCircle, name: 'Chat', english: 'Private Messages', text: 'Dost, Circle ya group — private chat with Message Requests aur block-first safety.', tone: 'from-indigo-400/25 to-violet-500/10 text-indigo-200' },
-  { icon: Compass, name: 'Discover', english: 'Search & Interests', text: 'Apni Interests chuno aur naye Profiles, Posts aur Anonymous threads dhoondo. Sirf public content.', tone: 'from-cyan-400/25 to-sky-500/10 text-cyan-200' },
+  { icon: UserRound, name: 'Profile', english: 'One Profile per Account', text: 'Name, handle, bio and privacy — all in one Profile. Posts, Stories and Chats all stay connected to it.', tone: 'from-violet-500/25 to-fuchsia-500/10 text-violet-200' },
+  { icon: LockKeyhole, name: 'Circles', english: 'Private Circles', text: 'Trusted people connected by invite only. Circle Posts and Chat never go outside.', tone: 'from-pink-500/25 to-rose-500/10 text-pink-200' },
+  { icon: Sparkles, name: 'Stories', english: '24-hour updates', text: 'Moments that last 24 hours. View receipts are off by default — you can look without them knowing.', tone: 'from-amber-400/25 to-orange-500/10 text-amber-200' },
+  { icon: EyeOff, name: 'Anonymous', english: 'Anonymous Discussions', text: 'Open discussions without a name. A new Anonymous Name in every thread, no identity revealed.', tone: 'from-emerald-400/25 to-teal-500/10 text-emerald-200' },
+  { icon: ShieldCheck, name: 'Privacy', english: 'Privacy Center', text: 'Settings, Consent History, data export and devices — the full control room for your data.', tone: 'from-teal-400/25 to-emerald-500/10 text-teal-200' },
+  { icon: MessageCircle, name: 'Chat', english: 'Private Messages', text: 'Friends, Circle or group — private chat with Message Requests and block-first safety.', tone: 'from-indigo-400/25 to-violet-500/10 text-indigo-200' },
+  { icon: Compass, name: 'Discover', english: 'Search & Interests', text: 'Choose your Interests and find new Profiles, Posts and Anonymous threads. Public content only.', tone: 'from-cyan-400/25 to-sky-500/10 text-cyan-200' },
 ];
 
 export function Landing() {
@@ -85,7 +85,7 @@ export function Landing() {
     const result = await login(loginEmail, loginPassword);
     setLoggingIn(false);
     if (!result.ok) {
-      setLoginError(result.error ?? 'Login nahi hua. Dobara try karo.');
+      setLoginError(result.error ?? "Couldn't log in. Please try again.");
       return;
     }
     setLoginOpen(false);
@@ -100,7 +100,7 @@ export function Landing() {
     const result = await requestPasswordReset(resetEmail.trim() || loginEmail.trim());
     setResetBusy(false);
     if (!result.ok) {
-      setResetError(result.error ?? 'Reset email nahi bhej paye. Dobara try karo.');
+      setResetError(result.error ?? "Couldn't send the reset email. Please try again.");
       return;
     }
     setResetSent(true);
@@ -119,8 +119,8 @@ export function Landing() {
           <Logo />
           <nav className="hidden items-center gap-7 text-xs font-semibold text-muted md:flex">
             <a href="#features" className="transition hover:text-cream">Features</a>
-            <a href="#kyun" className="transition hover:text-cream">Kyun NOVA</a>
-            <a href="#nijta" className="transition hover:text-cream">Privacy</a>
+            <a href="#why" className="transition hover:text-cream">Why NOVA</a>
+            <a href="#privacy" className="transition hover:text-cream">Privacy</a>
           </nav>
           <div className="flex items-center gap-2">
             <button
@@ -145,7 +145,7 @@ export function Landing() {
                 onClick={resumeSession}
                 className="tap inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary-strong to-primary px-4 py-2 text-xs font-extrabold text-white shadow-glow hover:brightness-110"
               >
-                Wapas Aao <ArrowRight className="size-3.5" />
+                Welcome back <ArrowRight className="size-3.5" />
               </button>
             ) : (
               <button
@@ -153,7 +153,7 @@ export function Landing() {
                 onClick={() => setOnboarding(true)}
                 className="tap inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary-strong to-primary px-4 py-2 text-xs font-extrabold text-white shadow-glow hover:brightness-110"
               >
-                Shuru Karo <ArrowRight className="size-3.5" />
+                Get Started <ArrowRight className="size-3.5" />
               </button>
             )}
           </div>
@@ -168,19 +168,19 @@ export function Landing() {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-soft opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-primary-soft" />
               </span>
-              Bharat ka privacy-first social · Gen Z ke liye
+              India's privacy-first social app · Made for Gen Z
             </span>
             <h1 className="mt-5 font-display text-[42px] font-extrabold leading-[1.03] tracking-[-0.04em] text-cream sm:text-6xl lg:text-[68px] balance">
-              Apni pehchaan.
+              Your identity.
               <br />
-              Apne log.
+              Your people.
               <br />
-              <span className="text-gradient">Apni marzi.</span>
+              <span className="text-gradient">Your rules.</span>
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-muted sm:text-base pretty">
-              Instagram jaisa aasaan, par pehchaan aur privacy aapke haath mein. Ek Account, ek <span className="font-semibold text-cream">Profile</span> — apne{' '}
-              <span className="font-semibold text-cream">Followers</span> aur <span className="font-semibold text-cream">Circles</span> ke saath share karo, aur{' '}
-              <span className="font-semibold text-emerald-200">Privacy Center</span> se har cheez control karo.
+              As easy as Instagram, but with your identity and privacy in your hands. One Account, one <span className="font-semibold text-cream">Profile</span> — share with your{' '}
+              <span className="font-semibold text-cream">Followers</span> and <span className="font-semibold text-cream">Circles</span>, and control everything from{' '}
+              <span className="font-semibold text-emerald-200">Privacy Center</span>.
             </p>
 
             <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -191,14 +191,14 @@ export function Landing() {
                     onClick={resumeSession}
                     className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-6 text-sm font-extrabold text-white shadow-[0_18px_44px_-16px_rgba(139,92,246,0.95)] hover:brightness-110"
                   >
-                    Wapas Aao <ArrowRight className="size-4" />
+                    Welcome back <ArrowRight className="size-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setOnboarding(true)}
                     className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/[0.1] bg-white/[0.04] px-5 text-sm font-bold text-cream hover:bg-white/[0.08]"
                   >
-                    Naya Account banao
+                    Create a new Account
                   </button>
                   {remoteReady && (
                     <button
@@ -217,7 +217,7 @@ export function Landing() {
                     onClick={() => setOnboarding(true)}
                     className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-6 text-sm font-extrabold text-white shadow-[0_18px_44px_-16px_rgba(139,92,246,0.95)] hover:brightness-110"
                   >
-                    Shuru Karo — 2 min <ArrowRight className="size-4" />
+                    Get Started — 2 min <ArrowRight className="size-4" />
                   </button>
                   {remoteReady && (
                     <button
@@ -233,27 +233,27 @@ export function Landing() {
                     onClick={startDemo}
                     className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/[0.1] bg-white/[0.04] px-5 text-sm font-bold text-cream hover:bg-white/[0.08]"
                   >
-                    <Play className="size-4 fill-current text-primary-soft" /> Demo dekho
+                    <Play className="size-4 fill-current text-primary-soft" /> See Demo
                   </button>
                 </>
               )}
             </div>
             <p className="mt-3 text-[11.5px] text-muted/75">
               {hasSavedAccount
-                ? 'Aapka pichhla session is browser mein safe hai.'
+                ? 'Your previous session is safe in this browser.'
                 : remoteReady && backend === 'supabase'
                   ? EMAIL_VERIFICATION_ENABLED
-                    ? 'Naya account Supabase par banta hai — pehle email verify karo, phir data sirf aapke private account ka.'
-                    : 'Naya account Supabase par banta hai — data sirf aapke private account ka.'
-                  : 'Demo mein sab kuch aapke browser mein hi rehta hai. Koi signup nahi, koi data upload nahi.'}
+                    ? 'New accounts are created on Supabase — verify your email first, then your data belongs only to your private account.'
+                    : 'New accounts are created on Supabase — data belongs only to your private account.'
+                  : 'In the Demo, everything stays in your browser. No signup, no data upload.'}
             </p>
             {EMAIL_VERIFICATION_ENABLED && pendingSignup && !onboarding && (
               <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-sky-400/20 bg-sky-400/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2.5">
                   <MailCheck className="mt-0.5 size-4 shrink-0 text-sky-300" />
                   <p className="text-[11.5px] leading-relaxed text-muted">
-                    <span className="font-bold text-cream">Email verification pending hai.</span>{' '}
-                    {pendingSignup.draft.email} par bheja link kholo, phir yahin se Profile complete karo.
+                    <span className="font-bold text-cream">Email verification is pending.</span>{' '}
+                    Open the link sent to {pendingSignup.draft.email}, then complete your Profile from here.
                   </p>
                 </div>
                 <button
@@ -261,7 +261,7 @@ export function Landing() {
                   onClick={() => setOnboarding(true)}
                   className="tap shrink-0 rounded-xl border border-sky-400/25 bg-sky-400/10 px-3.5 py-2 text-[11.5px] font-extrabold text-sky-200 hover:bg-sky-400/20 hover:text-white"
                 >
-                  Verification complete karo
+                  Complete verification
                 </button>
               </div>
             )}
@@ -309,11 +309,11 @@ export function Landing() {
                       <Avatar name="Aarav" gradient="from-violet-500 via-fuchsia-500 to-pink-500" initials="A" size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-bold text-cream">Aarav</p>
-                        <p className="text-[9px] text-muted">@aarav · 2h pehle</p>
+                        <p className="text-[9px] text-muted">@aarav · 2h ago</p>
                       </div>
                       <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-[8px] font-semibold text-amber-200">Public Profile</span>
                     </div>
-                    <ImageWithFallback src={IMAGES.sunset} alt="Terrace se shaam ka sunset" className="aspect-[4/3] w-full" eager />
+                    <ImageWithFallback src={IMAGES.sunset} alt="Evening sunset from the terrace" className="aspect-[4/3] w-full" eager />
                     <div className="px-4 pb-4 pt-3">
                       <div className="flex items-center gap-3 text-[10px] font-bold text-muted">
                         <span className="inline-flex items-center gap-1 text-pink-300"><Heart className="size-3.5 fill-pink-400 text-pink-400" /> 124</span>
@@ -321,7 +321,7 @@ export function Landing() {
                         <span className="ml-auto inline-flex items-center gap-1"><LockKeyhole className="size-3 text-emerald-300" /> Followers</span>
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-cream/90">
-                        <span className="font-bold">Aarav</span> Chhat se aaj ka sunset. Dil khush ho gaya. 🧡
+                        <span className="font-bold">Aarav</span> Today's sunset from the rooftop. Made my day. 🧡
                       </p>
                     </div>
                   </div>
@@ -329,11 +329,11 @@ export function Landing() {
               </div>
 
               <div className="glass-strong absolute left-0 top-10 w-[186px] rounded-[22px] border border-white/10 p-3 shadow-2xl animate-float sm:left-2">
-                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted">Aapka Profile</p>
+                <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted">Your Profile</p>
                 <div className="mt-2 space-y-1.5">
                   <MiniLayer name="Aarav" handle="@aarav" gradient="from-violet-500 via-fuchsia-500 to-pink-500" initials="A" active icon={<LockKeyhole className="size-3 text-primary-soft" />} />
                 </div>
-                <p className="mt-2.5 text-[8.5px] leading-relaxed text-muted">Ek Account, ek Profile — posts, comments aur chats sab isi se.</p>
+                <p className="mt-2.5 text-[8.5px] leading-relaxed text-muted">One Account, one Profile — posts, comments and chats all through it.</p>
               </div>
 
               <div className="glass-strong absolute bottom-8 right-0 w-[190px] rounded-[22px] border border-emerald-400/20 p-3.5 shadow-2xl animate-float [animation-delay:1.4s] sm:right-2">
@@ -348,13 +348,13 @@ export function Landing() {
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-200/80">Privacy Center</p>
                     <p className="text-xs font-extrabold text-cream">Strong Privacy</p>
-                    <p className="text-[9px] text-muted">Sab control aapke paas</p>
+                    <p className="text-[9px] text-muted">You're in full control</p>
                   </div>
                 </div>
                 <div className="mt-3 space-y-1.5 border-t border-white/[0.07] pt-2.5 text-[9.5px] font-semibold text-muted">
                   <p className="flex items-center justify-between"><span>Read receipts</span><span className="text-emerald-300">Off</span></p>
                   <p className="flex items-center justify-between"><span>Online status</span><span className="text-emerald-300">Off</span></p>
-                  <p className="flex items-center justify-between"><span>DM sirf followers se</span><span className="text-emerald-300">On</span></p>
+                  <p className="flex items-center justify-between"><span>DMs from followers only</span><span className="text-emerald-300">On</span></p>
                 </div>
               </div>
 
@@ -366,7 +366,7 @@ export function Landing() {
                     <p className="text-[8.5px] text-muted">Chai Squad · 7 followers</p>
                   </div>
                 </div>
-                <p className="mt-2 rounded-lg bg-black/20 px-2 py-1.5 text-[9px] leading-snug text-cream/80">“2 AM maggi. Kaun kaun?”</p>
+                <p className="mt-2 rounded-lg bg-black/20 px-2 py-1.5 text-[9px] leading-snug text-cream/80">“2 AM maggi. Who's in?”</p>
               </div>
             </div>
           </div>
@@ -376,14 +376,13 @@ export function Landing() {
           <div className="max-w-2xl">
             <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-primary-soft">Feature Guide</span>
             <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-cream sm:text-4xl balance">
-              Naam aasaan, matlab <span className="text-gradient-warm">seedha.</span>
+              Simple names, clear <span className="text-gradient-warm">meaning.</span>
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted pretty">
-              Har feature ka wahi common naam jo aap pehle se jaante ho — aur saath mein simple Hinglish matlab bhi, taaki pehli baar mein hi samajh aa jaye. Koi confusion ho toh{' '}
+              Every feature keeps the same common name you already know — along with a simple explanation, so you get it right away. If anything is confusing, open the{' '}
               <button type="button" onClick={() => setGlossaryOpen(true)} className="font-bold text-primary-soft underline decoration-primary/40 underline-offset-2 hover:text-cream">
                 Feature Guide
-              </button>{' '}
-              kholo.
+              </button>.
             </p>
           </div>
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -400,24 +399,24 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="kyun" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+        <section id="why" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
           <div className="surface-card overflow-hidden rounded-[32px] p-5 sm:p-8 lg:p-10">
             <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-sky-300">Kyun NOVA</span>
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-sky-300">Why NOVA</span>
                 <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-cream sm:text-4xl balance">
-                  Ek app, apni pehchaan. <br />
+                  One app, your identity. <br />
                   <span className="text-gradient">Zero confusion.</span>
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-muted pretty">
-                  Aapke dost, family aur photography clients — sab ek hi jagah, par ek hi Profile ke andar. Jo dikhana chahte ho, sirf wahi dikhta hai.
+                  Your friends, family and photography clients — all in one place, inside one Profile. Only what you want to show is visible.
                 </p>
               </div>
               <div className="space-y-3">
                 {[
-                  { step: '01', title: 'Apna Profile banao', text: 'Ek Account, ek Profile — apna naam, handle aur bio. Har jagah yahi pehchaan dikhti hai.' },
-                  { step: '02', title: 'Audience chuno', text: 'Followers = log jo aapko follow karte hain. Circles = sirf trusted log. Private Profile Discover mein nahi aata.' },
-                  { step: '03', title: 'Share karo, control rakho', text: 'Privacy Center se audience, receipts aur data kabhi bhi badlo. Purana content turant access se hat jaata hai.' },
+                  { step: '01', title: 'Create your Profile', text: 'One Account, one Profile — your name, handle and bio. This is the identity shown everywhere.' },
+                  { step: '02', title: 'Choose your audience', text: "Followers = people who follow you. Circles = trusted people only. A Private Profile doesn't appear in Discover." },
+                  { step: '03', title: 'Share and stay in control', text: 'Change your audience, receipts and data anytime from Privacy Center. Old content is removed from access instantly.' },
                 ].map((item) => (
                   <div key={item.step} className="flex items-start gap-3.5 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3.5">
                     <span className="font-display text-xl font-extrabold text-primary/70">{item.step}</span>
@@ -432,24 +431,24 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="nijta" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <section id="privacy" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
             <div>
               <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-emerald-300">Privacy Center</span>
               <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-cream sm:text-4xl balance">
-                Privacy settings nahi — <span className="text-gradient">privacy system.</span>
+                Not privacy settings — <span className="text-gradient">a privacy system.</span>
               </h2>
               <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted pretty">
-                NOVA mein privacy ek chhupa hua settings page nahi hai. Har feature ke saath audience dikhta hai, aur Privacy Center mein aapka poora data control ek jagah hai.
+                In NOVA, privacy isn't a hidden settings page. Every feature shows its audience, and your full data control is in one place in Privacy Center.
               </p>
               <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
                 {[
-                  'Private Profile default — Discover mein nahi',
-                  'Read receipts aur online status off',
-                  'Circle aur Private Profile kabhi discover nahi',
-                  'Anonymous Name har thread mein naya',
-                  'Contact sync kabhi automatic nahi',
-                  'Download Data aur Delete Account — ek click',
+                  'Private Profile by default — not in Discover',
+                  'Read receipts and online status off',
+                  'Circles and Private Profiles are never discoverable',
+                  'New Anonymous Name in every thread',
+                  'Contact sync is never automatic',
+                  'Download Data and Delete Account — one click',
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-2 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 text-[12.5px] font-medium text-cream/85">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> {item}
@@ -464,14 +463,14 @@ export function Landing() {
                   <span className="grid size-10 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300"><ShieldCheck className="size-5" /></span>
                   <div>
                     <h3 className="font-display text-lg font-extrabold text-cream">Privacy Center</h3>
-                    <p className="text-[11px] text-muted">Aapka data, aapki marzi</p>
+                    <p className="text-[11px] text-muted">Your data, your choice</p>
                   </div>
                 </div>
                 <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-200">91 / 100</span>
               </div>
               <div className="mt-5 space-y-2">
                 {[
-                  { label: 'Show in Discover', value: 'Sirf Public Profile', on: true },
+                  { label: 'Show in Discover', value: 'Public Profile only', on: true },
                   { label: 'Read receipts', value: 'Off', on: false },
                   { label: 'Online status', value: 'Off', on: false },
                   { label: 'Personalized recommendations', value: 'Off', on: false },
@@ -499,24 +498,24 @@ export function Landing() {
             <div className="relative mx-auto max-w-2xl">
               <Logo className="justify-center" />
               <h2 className="mt-5 font-display text-3xl font-extrabold tracking-tight text-cream sm:text-4xl balance">
-                Apni marzi se social, <span className="text-gradient">aaj se.</span>
+                Social on your own terms, <span className="text-gradient">starting today.</span>
               </h2>
               <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted pretty">
-                Apna Profile banao, apne log jodo, aur dekho ki privacy-first social bhi kitna maza aata hai.
+                Create your Profile, bring your people together, and see how much fun privacy-first social can be.
               </p>
               <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
                 {hasSavedAccount ? (
                   <button type="button" onClick={resumeSession} className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-sm font-extrabold text-[#15121f] hover:bg-white/90">
-                    Wapas Aao <ArrowRight className="size-4" />
+                    Welcome back <ArrowRight className="size-4" />
                   </button>
                 ) : (
                   <button type="button" onClick={() => setOnboarding(true)} className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-sm font-extrabold text-[#15121f] hover:bg-white/90">
-                    Shuru Karo <ArrowRight className="size-4" />
+                    Get Started <ArrowRight className="size-4" />
                   </button>
                 )}
                 {!hasSavedAccount && (
                   <button type="button" onClick={startDemo} className="tap inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] px-6 text-sm font-bold text-cream hover:bg-white/[0.12]">
-                    <Play className="size-4 fill-current" /> Demo dekho
+                    <Play className="size-4 fill-current" /> See Demo
                   </button>
                 )}
               </div>
@@ -528,10 +527,10 @@ export function Landing() {
       <footer className="relative border-t border-white/[0.06] px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center text-[11px] text-muted sm:flex-row sm:text-left">
           <p>
-            © 2026 NOVA · Apni marzi se social.{' '}
+            © 2026 NOVA · Social on your own terms.{' '}
             {backend === 'supabase' && remoteReady
-              ? 'Supabase-backed account — data aapke private account mein RLS ke saath safe rehta hai.'
-              : 'Demo experience — data aapke browser mein rehta hai.'}
+              ? 'Supabase-backed account — your data stays safe in your private account with RLS.'
+              : 'Demo experience — data stays in your browser.'}
           </p>
           <div className="flex items-center gap-4">
             <button type="button" onClick={() => setGlossaryOpen(true)} className="font-semibold hover:text-cream">Feature Guide</button>
@@ -543,11 +542,11 @@ export function Landing() {
       <Modal
         open={loginOpen}
         onClose={closeLogin}
-        title={forgotMode ? 'Password bhool gaye?' : 'Wapas aao'}
+        title={forgotMode ? 'Forgot password?' : 'Welcome back'}
         subtitle={
           forgotMode
-            ? 'Apna Account email daalo — hum reset link bhej denge. Link kholne par naya password set kar sakte ho.'
-            : 'Apne email aur password se login karo — aapka Profile, Posts aur Chats wahin milenge.'
+            ? "Enter your Account email — we'll send you a reset link. Open the link to set a new password."
+            : 'Log in with your email and password — your Profile, Posts and Chats will be right there.'
         }
         size="sm"
       >
@@ -558,10 +557,10 @@ export function Landing() {
                 <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
                   <MailCheck className="size-5" />
                 </span>
-                <p className="mt-3 text-sm font-extrabold text-cream">Reset link bhej diya!</p>
+                <p className="mt-3 text-sm font-extrabold text-cream">Reset link sent!</p>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-muted">
-                  <span className="font-bold text-cream">{resetEmail.trim() || loginEmail.trim()}</span> par password reset link bheja hai. Inbox (aur spam) check karo —
-                  link kholne par yahin naya password set karne ka screen khulega.
+                  We've sent a password reset link to <span className="font-bold text-cream">{resetEmail.trim() || loginEmail.trim()}</span>. Check your inbox (and spam) —
+                  opening the link will bring up the screen to set a new password.
                 </p>
               </div>
               <button
@@ -573,7 +572,7 @@ export function Landing() {
                 }}
                 className="tap inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-extrabold text-white hover:bg-primary-strong"
               >
-                Login par wapas jao
+                Back to Login
               </button>
             </div>
           ) : (
@@ -602,7 +601,7 @@ export function Landing() {
                 disabled={resetBusy || !(resetEmail.trim() || loginEmail.trim())}
                 className="tap inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <MailCheck className="size-4" /> {resetBusy ? 'Reset link bhej rahe hain…' : 'Reset link bhejo'}
+                <MailCheck className="size-4" /> {resetBusy ? 'Sending reset link…' : 'Send reset link'}
               </button>
               <p className="text-center text-xs text-muted">
                 <button
@@ -613,7 +612,7 @@ export function Landing() {
                   }}
                   className="font-bold text-primary-soft underline decoration-primary/40 underline-offset-2 hover:text-cream"
                 >
-                  Login par wapas jao
+                  Back to Login
                 </button>
               </p>
             </form>
@@ -638,7 +637,7 @@ export function Landing() {
               onChange={(event) => setLoginPassword(event.target.value)}
               type="password"
               autoComplete="current-password"
-              placeholder="Aapka password"
+              placeholder="Your password"
               className="h-12 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm text-cream placeholder:text-muted/55 transition focus:border-primary/50"
             />
           </label>
@@ -652,7 +651,7 @@ export function Landing() {
             disabled={loggingIn}
             className="tap inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-5 text-sm font-extrabold text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
           >
-            <LogIn className="size-4" /> {loggingIn ? 'Login ho raha hai…' : 'Login karo'}
+            <LogIn className="size-4" /> {loggingIn ? 'Logging in…' : 'Log in'}
           </button>
           <p className="text-center text-xs text-muted">
             <button
@@ -665,11 +664,11 @@ export function Landing() {
               }}
               className="font-bold text-primary-soft underline decoration-primary/40 underline-offset-2 hover:text-cream"
             >
-              Password bhool gaye?
+              Forgot password?
             </button>
           </p>
           <p className="text-center text-xs text-muted">
-            Naye ho?{' '}
+            New here?{' '}
             <button
               type="button"
               onClick={() => {
@@ -678,7 +677,7 @@ export function Landing() {
               }}
               className="font-bold text-primary-soft underline decoration-primary/40 underline-offset-2 hover:text-cream"
             >
-              Naya Account banao
+              Create a new Account
             </button>
           </p>
         </form>

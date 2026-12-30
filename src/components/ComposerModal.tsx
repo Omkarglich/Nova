@@ -58,14 +58,14 @@ const DEMO_MEDIA = [
 const GRADIENT_OPTIONS = Object.entries(GRADIENTS).slice(0, 8);
 
 const AUDIENCE_META: Record<AudienceType, { label: string; hint: string; icon: typeof UserCheck }> = {
-  sathi: { label: 'Followers', hint: 'Aapke Profile ke followers', icon: UserCheck },
-  circle: { label: 'Circles', hint: 'Sirf bharosemand members', icon: LockKeyhole },
+  sathi: { label: 'Followers', hint: 'Followers of your Profile', icon: UserCheck },
+  circle: { label: 'Circles', hint: 'Only trusted members', icon: LockKeyhole },
 };
 
 const MODE_AUDIENCE_COPY: Record<string, { label: string; hint: string }> = {
-  friends: { label: 'Friends', hint: 'Aapke approved friends aur followers' },
-  creator: { label: 'Public followers', hint: 'Public creator profile ke followers' },
-  custom: { label: 'Followers', hint: 'Is mode ki Profile ke followers' },
+  friends: { label: 'Friends', hint: 'Your approved friends and followers' },
+  creator: { label: 'Public followers', hint: 'Followers of your public creator Profile' },
+  custom: { label: 'Followers', hint: 'Followers of the Profile in this mode' },
 };
 
 export function ComposerModal({ open, onClose, initialMode = 'post', preset }: ComposerModalProps) {
@@ -173,15 +173,15 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
       if (processed.kind === 'image') {
         showToast(
           processed.strippedMetadata
-            ? `Tasveer ready - EXIF/GPS metadata hata diya aur ${processed.width ?? 0}x${processed.height ?? 0} size mein optimize kiya.`
-            : 'Tasveer ready.',
+            ? `Image ready - EXIF/GPS metadata removed and optimized to ${processed.width ?? 0}x${processed.height ?? 0}.`
+            : 'Image ready.',
           'success',
         );
       } else {
-        showToast('Video ready. Video ka metadata jaisa hai waisa upload hoga.', 'info');
+        showToast('Video ready. It will be uploaded with its metadata as-is.', 'info');
       }
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'File process nahi hui. Dobara try karo.', 'info');
+      showToast(error instanceof Error ? error.message : 'Could not process the file. Please try again.', 'info');
     } finally {
       setPreparing(false);
     }
@@ -191,7 +191,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
     setInterests((previous) => {
       if (previous.includes(name)) return previous.filter((item) => item !== name);
       if (previous.length >= 3) {
-        showToast('Max 3 interests chuno.', 'info');
+        showToast('Choose up to 3 interests.', 'info');
         return previous;
       }
       return [...previous, name];
@@ -208,13 +208,13 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
   const previewText = () => {
     if (audience === 'sathi') {
       if (modeKind === 'creator' || (modeKind === 'custom' && ownProfile.privacy === 'khula')) {
-        return `${ownProfile.followers} followers (public) dekh payenge`;
+        return `${ownProfile.followers} followers can see this (public)`;
       }
       return ownProfile.privacy === 'niji'
-        ? `${ownProfile.followers} approved followers dekh payenge`
-        : `${ownProfile.followers} Followers dekh payenge`;
+        ? `${ownProfile.followers} approved followers can see this`
+        : `${ownProfile.followers} Followers can see this`;
     }
-    return selectedCircle ? `${selectedCircle.members.length} Circle members dekh payenge` : 'Pehle ek Circles banao';
+    return selectedCircle ? `${selectedCircle.members.length} Circle members can see this` : 'Create a Circle first';
   };
 
   const canPublish =
@@ -227,17 +227,17 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
 
   const publish = async () => {
     if (isSecretMode) {
-      showToast('Secret mode mein named Post nahi banti — Anonymous thread share karo.', 'info');
+      showToast('Named posts are not available in Secret mode — share an Anonymous thread instead.', 'info');
       return;
     }
     if (preparing || publishing) return;
     if (leakIssues.length > 0 && !leakAcknowledged) {
-      showToast('Pehle Identity Leak Check warnings padho aur confirm karo.', 'info');
+      showToast('Please read and confirm the Identity Leak Check warnings first.', 'info');
       return;
     }
     if (!canPublish) {
-      if (!caption.trim() && !media) showToast('Kuch likho ya Tasveer/Video add karo.', 'info');
-      else if (audience === 'circle' && !circleId) showToast('Circle chuno ya pehle Circles banao.', 'info');
+      if (!caption.trim() && !media) showToast('Write something or add an Image/Video.', 'info');
+      else if (audience === 'circle' && !circleId) showToast('Choose a Circle or create one first.', 'info');
       return;
     }
 
@@ -248,7 +248,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
       if (media) {
         const needsUpload = backend === 'supabase' && Boolean(media.upload);
         if (backend === 'supabase' && !media.upload && !media.src.startsWith('http')) {
-          showToast('Ye media upload nahi ho sakta. Apni Tasveer/Video dobara chuno.', 'info');
+          showToast('This media could not be uploaded. Please choose your Image/Video again.', 'info');
           return;
         }
         let finalSrc = media.src;
@@ -256,7 +256,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
           try {
             finalSrc = await uploadProcessedMedia(media.upload, ownProfile.id);
           } catch (error) {
-            showToast(error instanceof Error ? error.message : 'Upload nahi hua. Dobara try karo.', 'info');
+            showToast(error instanceof Error ? error.message : 'Upload failed. Please try again.', 'info');
             return;
           }
         }
@@ -298,13 +298,13 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
       onClose={() => {
         if (!preparing && !publishing) onClose();
       }}
-      title={isSecretMode ? '🎭 Secret mode' : mode === 'post' ? 'Naya Post' : 'Nayi Story'}
+      title={isSecretMode ? '🎭 Secret mode' : mode === 'post' ? 'New Post' : 'New Story'}
       subtitle={
         isSecretMode
-          ? 'Secret mode mein sirf anonymous discussions hoti hain'
+          ? 'Secret mode is only for anonymous discussions'
           : mode === 'post'
-            ? `${activeMode?.icon ?? '🌙'} ${activeMode?.name ?? 'Friends'} mode ki identity se Post — publishing se pehle identity aur audience dekho.`
-            : `${activeMode?.icon ?? '🌙'} ${activeMode?.name ?? 'Friends'} mode ki identity se 24 ghante ki Story.`
+            ? `${activeMode?.icon ?? '🌙'} ${activeMode?.name ?? 'Friends'} mode identity — check your identity and audience before publishing.`
+            : `A 24-hour Story from your ${activeMode?.icon ?? '🌙'} ${activeMode?.name ?? 'Friends'} mode identity.`
       }
       size="xl"
     >
@@ -313,10 +313,10 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
           <span className="grid size-16 place-items-center rounded-[22px] bg-gradient-to-br from-slate-500 via-slate-600 to-slate-800 text-3xl shadow-xl">
             🎭
           </span>
-          <h3 className="mt-4 font-display text-xl font-extrabold text-cream">Yahan naam ke saath Post nahi hoti</h3>
+          <h3 className="mt-4 font-display text-xl font-extrabold text-cream">You cannot post with your name here</h3>
           <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-            Secret mode ek gumnaam pehchaan hai — isme named Post, Story, Like ya Chat nahi hoti. Apni baat kehne ke liye
-            Anonymous discussion shuru karo, jahan har thread ka apna naya alias milta hai.
+            Secret mode is an anonymous identity — it has no named Posts, Stories, Likes or Chats. To share what is on
+            your mind, start an Anonymous discussion, where every thread gets its own new alias.
           </p>
           <div className="mt-6 flex w-full max-w-sm flex-col gap-2">
             <button
@@ -327,17 +327,17 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               }}
               className="tap flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-500 via-slate-600 to-slate-800 text-sm font-extrabold text-white hover:brightness-110"
             >
-              🎭 Anonymous kholo
+              🎭 Open Anonymous
             </button>
             <button
               type="button"
               onClick={onClose}
               className="tap h-11 rounded-xl border border-white/[0.08] text-[12.5px] font-bold text-muted hover:text-cream"
             >
-              Band karo — doosra mode chunna hai
+              Close — I want to choose another mode
             </button>
           </div>
-          <p className="mt-4 text-[10.5px] text-muted/70">Topbar ke mode switcher se Friends, Creator ya Secret mode on karo.</p>
+          <p className="mt-4 text-[10.5px] text-muted/70">Turn on Friends, Creator or Secret mode from the mode switcher in the top bar.</p>
         </div>
       ) : (
       <div className="px-4 pb-5 pt-4 sm:px-6 sm:pb-6">
@@ -361,7 +361,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
           <div className="space-y-3">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] border border-white/[0.07] bg-surface">
               {media?.type === 'image' && (
-                <img src={media.src} alt="Chuni hui Tasveer ka preview" className="size-full object-cover" />
+                <img src={media.src} alt="Preview of the selected image" className="size-full object-cover" />
               )}
               {media?.type === 'video' && (
                 <video src={media.src} controls playsInline className="size-full bg-black object-contain" />
@@ -371,7 +371,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                   <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(circle_at_20%_20%,white,transparent_35%),radial-gradient(circle_at_80%_75%,white,transparent_30%)]" />
                   <Sparkles className="relative size-8 text-white/90" />
                   <p className="relative mt-3 max-w-[260px] font-display text-lg font-bold leading-snug text-white drop-shadow balance">
-                    {caption.trim() || 'Aapki agli Story yahan dikhegi ✨'}
+                    {caption.trim() || 'Your next Story will appear here ✨'}
                   </p>
                   <span className="relative mt-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/70">NOVA · {ownProfile.handle}</span>
                 </div>
@@ -380,7 +380,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                 <>
                   {media.type === 'image' && media.strippedMetadata && (
                     <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-1 text-[10px] font-extrabold text-emerald-950 shadow-lg backdrop-blur">
-                      <ShieldCheck className="size-3" /> EXIF/GPS hataya
+                      <ShieldCheck className="size-3" /> EXIF/GPS removed
                     </div>
                   )}
                   <button
@@ -388,7 +388,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                     onClick={() => {
                       if (!preparing && !publishing) setMediaWithCleanup(null);
                     }}
-                    aria-label="Media hatao"
+                    aria-label="Remove media"
                     disabled={preparing || publishing}
                     className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-black/65 text-white backdrop-blur transition hover:bg-black/85 disabled:opacity-50"
                   >
@@ -399,7 +399,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               {preparing && (
                 <div className="absolute inset-0 z-10 grid place-items-center bg-black/55 backdrop-blur-sm">
                   <span className="flex items-center gap-2 rounded-full bg-black/70 px-3.5 py-2 text-[11.5px] font-bold text-white">
-                    <Loader2 className="size-4 animate-spin" /> Media prepare ho raha hai...
+                    <Loader2 className="size-4 animate-spin" /> Preparing media...
                   </span>
                 </div>
               )}
@@ -428,9 +428,9 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                 className="tap inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-cream hover:border-primary/40 hover:bg-primary/10 disabled:cursor-wait disabled:opacity-60"
               >
                 {preparing ? <Loader2 className="size-3.5 animate-spin text-primary-soft" /> : <Upload className="size-3.5 text-primary-soft" />}
-                {preparing ? 'Process ho raha hai...' : 'Tasveer / Video chuno'}
+                {preparing ? 'Processing...' : 'Choose Image / Video'}
               </button>
-              <span className="text-[11px] text-muted">ya demo:</span>
+              <span className="text-[11px] text-muted">or demo:</span>
               <div className="flex gap-1.5">
                 {DEMO_MEDIA.map((item) => (
                   <button
@@ -438,7 +438,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                     type="button"
                     disabled={preparing || publishing}
                     onClick={() => setMediaWithCleanup({ type: 'image', src: item.src })}
-                    aria-label={`Demo ${item.label} Tasveer`}
+                    aria-label={`Demo ${item.label} image`}
                     title={`Demo: ${item.label}`}
                     className={cn(
                       'tap size-9 overflow-hidden rounded-lg border-2 bg-surface disabled:opacity-50',
@@ -453,14 +453,14 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted">
               <ImagePlus className="mt-0.5 size-3.5 shrink-0 text-primary-soft" />
               {backend === 'supabase'
-                ? 'Tasveer publish se pehle resize hoti hai aur usse EXIF/GPS location hata di jaati hai. Video jaisa hai waisa upload hota hai (max 15MB).'
-                : 'Demo mode mein media sirf is browser mein rehta hai - apne device se upload karne ke liye Supabase Account chahiye.'}
+                ? 'Images are resized and their EXIF/GPS location is removed before publishing. Videos are uploaded as-is (max 15MB).'
+                : 'In demo mode, media stays only in this browser - you need a Supabase Account to upload from your device.'}
             </p>
           </div>
 
           <div className="space-y-4">
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kis mode aur Profile se?</span>
+              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Which mode and Profile?</span>
               <div className="flex h-12 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/20 text-base">
                   {activeMode?.icon ?? ownProfile.emoji}
@@ -474,13 +474,13 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               </div>
               <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-muted">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-300" />
-                Sirf is mode ki identity dikhegi. Doosre mode mein share karna ho toh publish ke baad “Share to another mode” use karo — auto cross-post nahi hota.
+                Only this mode's identity will be visible. To share in another mode, use “Share to another mode” after publishing — there is no auto cross-post.
               </p>
             </div>
 
             <div>
               <label htmlFor="composer-caption" className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                {mode === 'post' ? 'Post likho' : 'Story caption'}
+                {mode === 'post' ? 'Write a Post' : 'Story caption'}
               </label>
               <textarea
                 id="composer-caption"
@@ -488,18 +488,18 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                 onChange={(event) => setCaption(event.target.value)}
                 rows={3}
                 maxLength={500}
-                placeholder={mode === 'post' ? 'Kya chal raha hai? Apne logon ko batao...' : 'Is Story ka mood kya hai?'}
+                placeholder={mode === 'post' ? "What's happening? Tell your people..." : 'What is the mood of this Story?'}
                 className="w-full resize-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-3 text-sm leading-relaxed text-cream placeholder:text-muted/60 transition focus:border-primary/50 focus:bg-white/[0.055]"
               />
               <div className="mt-1 flex items-center justify-between text-[10px] text-muted">
-                <span>Emoji aur #Interests allowed hai</span>
+                <span>Emoji and #Interests are allowed</span>
                 <span>{caption.length}/500</span>
               </div>
             </div>
 
             {!media && (
               <div>
-                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Text card ka rang</span>
+                <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Text card colour</span>
                 <div className="flex flex-wrap gap-2">
                   {GRADIENT_OPTIONS.map(([name, value]) => (
                     <button
@@ -519,7 +519,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
             )}
 
             <div>
-              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Kaun dekhega?</span>
+              <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Who can see this?</span>
               <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${audienceOptions.length}, minmax(0, 1fr))` }}>
                 {audienceOptions.map((option) => {
                   const meta = option === 'circle' ? AUDIENCE_META.circle : audienceCopy;
@@ -551,7 +551,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                       <select
                         value={circleId}
                         onChange={(event) => setCircleId(event.target.value)}
-                        aria-label="Circle chuno"
+                        aria-label="Choose a Circle"
                         className="h-11 w-full appearance-none rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 pr-9 text-sm font-medium text-cream"
                       >
                         {circles.map((circle) => (
@@ -565,8 +565,8 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                   ) : (
                     <CirclePrompt
                       icon={<LockKeyhole className="size-4" />}
-                      text="Abhi koi Circles nahi hai."
-                      action="Circle banao"
+                      text="You have no Circles yet."
+                      action="Create a Circle"
                       onClick={() => {
                         onClose();
                         navigate('/circle');
@@ -580,7 +580,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
             {mode === 'post' && (
               <div>
                 <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                  Interests <span className="font-medium normal-case tracking-normal text-muted/70">(max 3 — Discover mein madad karega)</span>
+                  Interests <span className="font-medium normal-case tracking-normal text-muted/70">(max 3 — helps in Discover)</span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {interestOptions.map((name) => {
@@ -624,12 +624,12 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                   <p className="text-xs font-extrabold text-cream">Identity Leak Check</p>
                   {leakIssues.length === 0 ? (
                     <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                      Koi email, phone, bahari link ya doosre mode ka handle/photo nahi mila. Publish ke liye ready! ✨
+                      No email, phone, external link or another mode's handle/photo was found. Ready to publish! ✨
                     </p>
                   ) : (
                     <>
                       <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                        Publish se pehle ye cheezein aapki pehchaan expose kar sakti hain — dhyan se padho:
+                        Before publishing, these things may expose your identity — please read carefully:
                       </p>
                       <ul className="mt-2 space-y-2">
                         {leakIssues.map((issue) => (
@@ -665,7 +665,7 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                           className="mt-0.5 size-3.5 shrink-0 accent-amber-400"
                         />
                         <span>
-                          Maine ye warnings padh li hain — main phir bhi {mode === 'post' ? 'Post publish' : 'Story share'} karna chahta/chahti hoon.
+                          I have read these warnings — I still want to {mode === 'post' ? 'publish the Post' : 'share the Story'}.
                         </span>
                       </label>
                     </>
@@ -680,16 +680,16 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
                   <LockKeyhole className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-cream">Audience preview — publish se pehle check karo</p>
+                  <p className="text-xs font-bold text-cream">Audience preview — check before publishing</p>
                   <p className="mt-0.5 text-[12px] leading-relaxed text-muted">
                     <span className="font-semibold text-primary-soft">
                       {activeMode?.icon ?? ''} {activeMode?.name ?? 'Friends'} · {ownProfile.name} ({ownProfile.handle})
                     </span>{' '}
-                    se · {previewText()}
-                    {mode === 'story' ? ' · 24 ghante baad gayab' : ''}
+                    · {previewText()}
+                    {mode === 'story' ? ' · disappears after 24 hours' : ''}
                   </p>
                   <p className="mt-1 text-[10.5px] text-muted/75">
-                    Sirf is mode ka feed ise dikhayega. Doosre modes ki identity par kuch publish nahi hoga.
+                    Only this mode's feed will show it. Nothing will be published on other modes' identities.
                   </p>
                 </div>
               </div>
@@ -709,10 +709,10 @@ export function ComposerModal({ open, onClose, initialMode = 'post', preset }: C
               <Sparkles className="size-4" />
               {mode === 'post'
                 ? leakIssues.length > 0
-                  ? 'Warnings confirm karke publish karo'
+                  ? 'Confirm warnings to publish'
                   : `Publish to ${activeMode?.name ?? 'Friends'}`
                 : leakIssues.length > 0
-                  ? 'Warnings confirm karke Story share karo'
+                  ? 'Confirm warnings to share Story'
                   : `Share Story to ${activeMode?.name ?? 'Friends'}`}
             </button>
           </div>
