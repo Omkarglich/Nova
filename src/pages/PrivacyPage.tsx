@@ -260,10 +260,6 @@ export function PrivacyPage() {
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
               Your data. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Your rules.</span>
             </h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Control how your data is used, who can message you, and what gets shared. Every setting is explained in simple words —
-              and every change applies right away. In Life Modes, each identity has its own Profile, audience and privacy — private things in one mode are never exposed in another mode.
-            </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -409,10 +405,8 @@ export function PrivacyPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-extrabold text-cream">Message Requests — who can send them?</p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                      {state.privacy.dmPolicy === 'koi_nahi'
-                        ? 'Message Requests are completely off. Only your existing chats will keep working.'
-                        : 'Messages from people you do not follow arrive first as a Message Request. Your followers can message you directly.'}
+                    <p className="mt-0.5 text-[11.5px] text-muted">
+                      {state.privacy.dmPolicy === 'koi_nahi' ? 'Message Requests are off.' : 'New people arrive as Message Requests.'}
                     </p>
                     <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
                       {DM_POLICY_OPTIONS.map((option) => (
@@ -438,10 +432,8 @@ export function PrivacyPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[13px] font-extrabold text-cream">Comments — who can comment?</p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                      {state.privacy.commentPolicy === 'band'
-                        ? 'New Comments are off. Old Comments stay as they are.'
-                        : 'The comment policy applies to every new Post. You can turn off comments on your Posts at any time.'}
+                    <p className="mt-0.5 text-[11.5px] text-muted">
+                      {state.privacy.commentPolicy === 'band' ? 'New Comments are off.' : 'Applies to every new Post.'}
                     </p>
                     <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
                       {COMMENT_POLICY_OPTIONS.map((option) => (
@@ -500,48 +492,14 @@ export function PrivacyPage() {
                 </div>
               </section>
 
-              <section className="rounded-[24px] border border-emerald-400/15 bg-emerald-400/[0.05] p-4">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-                    <ShieldCheck className="size-4" />
-                  </span>
-                  <h3 className="text-xs font-extrabold text-cream">The NOVA privacy promise</h3>
-                </div>
-                <ul className="mt-3 space-y-2 text-[11.5px] leading-relaxed text-muted">
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Your data is never sold.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>The identity, followers and feed of each Life Mode stay separate.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Circle and Chat content is never public.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Your identity stays hidden in Anonymous threads.</span></li>
-                  <li className="flex gap-2"><Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300" /> <span>Use Download Data to get all your data as JSON.</span></li>
-                </ul>
-              </section>
-
-              <section className="rounded-[24px] border border-primary/20 bg-primary/[0.07] p-4">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-xl bg-primary/15 text-primary-soft">
-                    <ShieldCheck className="size-4" />
-                  </span>
-                  <h3 className="text-xs font-extrabold text-cream">Life Modes privacy</h3>
-                </div>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Each mode has its own Profile, followers, feed preferences and Notifications. Others only see the identity you use in that mode —
-                  NOVA does not reveal any connection between your modes. Secret mode does not have named Posts, Stories or Chats.
-                </p>
+              <section className="surface-card rounded-[24px] p-4">
                 <button
                   type="button"
                   onClick={() => navigate('/roop')}
-                  className="tap mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-primary-soft hover:text-cream"
+                  className="tap inline-flex items-center gap-1.5 text-[11.5px] font-bold text-primary-soft hover:text-cream"
                 >
                   Manage Life Modes <ArrowRight className="size-3.5" />
                 </button>
-              </section>
-
-              <section className="rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4">
-                <h3 className="text-xs font-extrabold text-cream">How is your Privacy Score calculated?</h3>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Everything you keep private raises your score — like not appearing in Discover, online status off, contact sync off, and Message Requests from Followers only. A score
-                  close to 100 means your control is strong.
-                </p>
               </section>
             </div>
           </aside>
@@ -553,9 +511,6 @@ export function PrivacyPage() {
           <div className="min-w-0 space-y-4">
             <div>
               <h3 className="font-display text-lg font-extrabold text-cream">Consent History</h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                A separate consent for everything. You can turn anything on or off whenever you like — and we keep a record of when you changed it.
-              </p>
             </div>
 
             <div className="space-y-2.5">
@@ -613,19 +568,6 @@ export function PrivacyPage() {
 
           <aside className="space-y-4">
             <div className="sticky top-[84px] space-y-4">
-              <section className="rounded-[24px] border border-sky-400/15 bg-sky-400/[0.05] p-4">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-xl bg-sky-400/15 text-sky-300">
-                    <FileText className="size-4" />
-                  </span>
-                  <h3 className="text-xs font-extrabold text-cream">What is Consent History?</h3>
-                </div>
-                <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
-                  It is a receipt — what you said yes to, when you said it, and what changed. When you take back consent, that feature turns off right away
-                  (for example, personalized suggestions stop).
-                </p>
-              </section>
-
               <section className="surface-card rounded-[24px] p-4">
                 <h3 className="text-xs font-extrabold text-cream">What is ON right now?</h3>
                 <div className="mt-3 space-y-2">
@@ -646,12 +588,6 @@ export function PrivacyPage() {
                 </div>
               </section>
 
-              <section className="rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4">
-                <h3 className="text-xs font-extrabold text-cream">What is the default?</h3>
-                <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Personalization, analytics and contact sync — all three are <span className="font-bold text-cream">OFF by default</span>. You can turn them on yourself if you want.
-                </p>
-              </section>
             </div>
           </aside>
         </div>
@@ -661,9 +597,6 @@ export function PrivacyPage() {
         <div className="space-y-5">
           <div>
             <h3 className="font-display text-lg font-extrabold text-cream">Blocked & Muted</h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              Blocking hides that Profile from you everywhere. Muting keeps their content visible, but turns off their notifications. Neither of them is told about it.
-            </p>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
@@ -753,13 +686,6 @@ export function PrivacyPage() {
             </section>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.05] px-4 py-3 text-[11.5px] leading-relaxed text-muted">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
-            <span>
-              <span className="font-bold text-cream">Block vs Mute:</span> Block is like a digital wall — they cannot see your Post, Story, Chat or profile. Mute only turns off
-              notifications. They are not notified about either.
-            </span>
-          </div>
         </div>
       )}
 
@@ -775,9 +701,8 @@ export function PrivacyPage() {
                   <div>
                     <h3 className="font-display text-base font-extrabold text-cream">Download Data</h3>
                     <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted/70">Export your data</p>
-                    <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted">
-                      Download all your NOVA data as a JSON file — Profile, Posts, Stories, Circles, Chats, Anonymous threads, privacy settings and consent records.
-                      The file is created right on your device.
+                    <p className="mt-1.5 max-w-lg text-[12px] text-muted">
+                      Exports your Profile, Posts, Chats and settings as JSON.
                     </p>
                   </div>
                 </div>
@@ -804,7 +729,7 @@ export function PrivacyPage() {
                 </span>
                 <div>
                   <h3 className="font-display text-base font-extrabold text-cream">Active Devices</h3>
-                  <p className="text-[11.5px] text-muted">Devices where your Account is logged in. If you do not trust a device, remove its session.</p>
+                  <p className="text-[11.5px] text-muted">Devices logged into your Account.</p>
                 </div>
               </div>
               <div className="mt-4 space-y-2">
@@ -853,9 +778,6 @@ export function PrivacyPage() {
                   );
                 })}
               </div>
-              <p className="mt-3 text-[10.5px] leading-relaxed text-muted/70">
-                In Demo mode, sessions only exist in this browser. In production, Supabase Auth will track the real session for each device.
-              </p>
             </section>
 
             <section className="rounded-[26px] border border-rose-400/20 bg-rose-500/[0.05] p-4 sm:p-5">
@@ -892,9 +814,6 @@ export function PrivacyPage() {
                 </span>
                 <div>
                   <h3 className="font-display text-base font-extrabold text-cream">Log out</h3>
-                  <p className="mt-0.5 max-w-md text-[12px] leading-relaxed text-muted">
-                    Logging out keeps your data safe on this device. When you come back, everything will be just as you left it.
-                  </p>
                 </div>
               </div>
               <button
@@ -912,19 +831,6 @@ export function PrivacyPage() {
 
           <aside className="space-y-4">
             <div className="sticky top-[84px] space-y-4">
-              <section className="rounded-[24px] border border-emerald-400/15 bg-emerald-400/[0.05] p-4">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-                    <Database className="size-4" />
-                  </span>
-                  <h3 className="text-xs font-extrabold text-cream">Where is your data?</h3>
-                </div>
-                <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">
-                  In this demo app, your data stays only in your browser's localStorage — it is not sent to any server. In the production version, data is encrypted in Supabase Postgres
-                  and protected with Row Level Security.
-                </p>
-              </section>
-
               <section className="surface-card rounded-[24px] p-4">
                 <div className="flex items-center gap-2">
                   <span className="grid size-8 place-items-center rounded-xl bg-white/[0.06] text-muted">
@@ -1036,14 +942,14 @@ function SettingsGroup({
 
 function ToggleRow({ meta, checked, onChange }: { meta: ToggleMeta; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5 transition hover:border-white/[0.1]">
+    <div title={meta.detail} className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3.5 transition hover:border-white/[0.1]">
       <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', meta.tone)}>{meta.icon}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <p className="text-[13px] font-extrabold text-cream">{meta.title}</p>
           <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[9px] font-semibold text-muted/80">{meta.hint}</span>
         </div>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-muted">{meta.detail}</p>
+
       </div>
       <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
         <Switch checked={checked} onChange={() => onChange(!checked)} label={meta.title} />

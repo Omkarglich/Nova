@@ -367,9 +367,6 @@ export function RoopProfilePage() {
                 <p className="text-[10.5px] text-muted">{ownLayerForView ? 'Currently active mode' : 'Another mode'}</p>
               </div>
             </div>
-            <p className="mt-3.5 text-[12px] leading-relaxed text-muted">
-              Name, handle, bio, followers and privacy apply only to this mode. Other modes keep their own identity.
-            </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -436,9 +433,7 @@ export function RoopProfilePage() {
                 </button>
               )}
             </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-muted">
-              Blocking hides their content and Chat both. They are not notified about this.
-            </p>
+
           </>
         )}
       </section>

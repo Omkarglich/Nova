@@ -239,14 +239,6 @@ export function FeedPage() {
         <aside className="hidden space-y-4 xl:block">
           <div className="sticky top-[84px] space-y-4">
             <section className="surface-card rounded-[24px] p-4">
-              <h3 className="font-display text-sm font-bold text-cream">Secret mode rules</h3>
-              <ul className="mt-3 space-y-2.5 text-[11.5px] leading-relaxed text-muted">
-                <li className="flex gap-2"><span className="text-slate-300">🎭</span> Every thread gets its own new alias — your threads are not shown as linked to each other.</li>
-                <li className="flex gap-2"><span className="text-slate-300">🚫</span> There are no named Posts, Stories or Chat here — that belongs to Friends or Creator mode.</li>
-                <li className="flex gap-2"><span className="text-slate-300">🛡️</span> Your identities in other modes are not shown to anyone — NOVA does not expose that connection.</li>
-              </ul>
-            </section>
-            <section className="surface-card rounded-[24px] p-4">
               <h3 className="font-display text-sm font-bold text-cream">Trending discussions</h3>
               <div className="mt-3 space-y-2">
                 {trendingThreads.map((thread, index) => (
@@ -318,12 +310,6 @@ export function FeedPage() {
               View Profile
             </button>
           </div>
-          <p className="mt-2 px-1 text-[10.5px] leading-relaxed text-muted/70">
-            {modeKind === 'friends' && 'Friends mode: only your approved friends, close-circle moments and private stories.'}
-            {modeKind === 'creator' && 'Creator mode: public creator profile, photos, videos, projects and new discovery.'}
-            {modeKind === 'custom' && `${activeModeName} mode: your people, feed and preferences for this identity.`}
-            {' '}Other modes' identities are not shown here.
-          </p>
         </section>
 
         <StoryBar />
@@ -424,7 +410,6 @@ export function FeedPage() {
                 <p className="text-[10px] text-muted">Active now · {activeLayer.handle}</p>
               </div>
             </div>
-            <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">{activeMode?.description || kindMeta.blurb}</p>
             <button
               type="button"
               onClick={() => navigate('/roop')}
@@ -478,9 +463,6 @@ export function FeedPage() {
           {modeKind !== 'friends' && (
             <section className="surface-card rounded-[24px] p-4">
               <h3 className="font-display text-sm font-bold text-cream">Anonymous corner</h3>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Want to ask something without a name? Anonymous discussions are only in Secret mode.
-              </p>
               <button
                 type="button"
                 onClick={() => navigate('/gumnaam')}

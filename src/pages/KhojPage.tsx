@@ -168,11 +168,6 @@ export function KhojPage() {
               Search as {activeLayer.name} ({activeLayer.handle})
             </span>
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            {isSecretMode
-              ? 'In Secret mode, search only looks through Anonymous discussions — no named Profile, Post or identity is shown here.'
-              : 'Results depend on your mode identity\'s visibility. Other modes\' Profiles and private content are not searchable here.'}
-          </p>
           <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-3xl balance">
             {isSecretMode ? (
               <>Find Anonymous <span className="text-gradient">discussions</span>.</>
@@ -233,57 +228,34 @@ export function KhojPage() {
         </div>
       </section>
 
-      {isSecretMode ? (
-        <section className="flex items-start gap-2.5 rounded-2xl border border-slate-400/20 bg-slate-500/10 px-4 py-3">
-          <LockKeyhole className="mt-0.5 size-4 shrink-0 text-slate-300" />
-          <p className="text-xs leading-relaxed text-slate-200">
-            <span className="font-bold text-cream">Secret mode search:</span> Only anonymous threads show up here. Your
-            Profiles, Posts or followers from other modes are not searchable in this mode.
+      {isSecretMode ? null : !discoveryAllowed ? (
+        <section className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] px-4 py-2.5">
+          <p className="flex items-center gap-2 text-xs text-amber-100">
+            <EyeOff className="size-4 shrink-0 text-amber-300" />
+            <span>Discovery is off for {activeMode?.name ?? 'this'} mode.</span>
           </p>
-        </section>
-      ) : !discoveryAllowed ? (
-        <section className="flex flex-col gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5">
-            <EyeOff className="mt-0.5 size-4 shrink-0 text-amber-300" />
-            <p className="text-xs leading-relaxed text-amber-100">
-              <span className="font-bold text-cream">Discovery is off for {activeMode?.name ?? 'this'} mode.</span> Suggestions and
-              public results are hidden — you can still search directly from above.
-            </p>
-          </div>
           <button
             type="button"
             onClick={() => {
               if (activeMode) void setModePreferences(activeMode.id, { discovery: true });
             }}
-            className="tap shrink-0 self-start rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold text-amber-100 hover:bg-amber-400/20 sm:self-auto"
+            className="tap shrink-0 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold text-amber-100 hover:bg-amber-400/20"
           >
-            Turn on discovery
+            Turn on
           </button>
         </section>
-      ) : (
-        <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className={cn('grid size-8 shrink-0 place-items-center rounded-xl', visibleOwnLayers > 0 ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300')}>
-              {visibleOwnLayers > 0 ? <ShieldCheck className="size-4" /> : <EyeOff className="size-4" />}
+      ) : state.privacy.showInKhoj && visibleOwnLayers > 0 ? null : (
+        <section className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-2.5">
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <EyeOff className="size-4 shrink-0 text-amber-300" />
+            <span>
+              {state.privacy.showInKhoj
+                ? `Your ${activeMode?.name ?? 'active'} mode Profile is not visible in Discover.`
+                : 'You are hidden from Discover.'}
             </span>
-            <p className="text-xs leading-relaxed text-muted">
-              {state.privacy.showInKhoj && visibleOwnLayers > 0 ? (
-                <>
-                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> Profile ({activeLayer.handle}) is visible in Discover. Other modes' Profiles do not appear here.
-                </>
-              ) : state.privacy.showInKhoj ? (
-                <>
-                  <span className="font-bold text-cream">{activeMode?.name ?? 'Active'} mode</span> Profile is not visible in Discover — the Profile is private or hidden from Discover.
-                </>
-              ) : (
-                <>
-                  You have <span className="font-bold text-cream">hidden yourself from Discover</span>. None of your Profiles will be discoverable now.
-                </>
-              )}
-            </p>
-          </div>
-          <button type="button" onClick={() => navigate('/nijta')} className="tap shrink-0 self-start rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream hover:border-emerald-400/30 sm:self-auto">
-            Change in Privacy
+          </p>
+          <button type="button" onClick={() => navigate('/nijta')} className="tap shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold text-cream hover:border-emerald-400/30">
+            Privacy
           </button>
         </section>
       )}
@@ -314,7 +286,6 @@ export function KhojPage() {
               <SectionHeading
                 icon={<Sparkles className="size-4" />}
                 title={hasQuery ? 'Matching Profiles' : 'Profiles for you'}
-                subtitle="Each Profile has its own identity and audience"
                 action={hasQuery ? undefined : { label: 'Change Interests', onClick: () => setInterest(null) }}
               />
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -387,8 +358,7 @@ export function KhojPage() {
             <section>
               <SectionHeading
                 icon={<Sparkles className="size-4" />}
-                title={hasQuery ? 'Matching Posts' : 'Posts in Discover'}
-                subtitle={selectedInterest ? `Public Posts with #${selectedInterest}` : 'Public content only — never private Circles'}
+                title={hasQuery ? 'Matching Posts' : selectedInterest ? `Posts with #${selectedInterest}` : 'Posts in Discover'}
                 action={hasFilter ? { label: 'Clear filters', onClick: () => { setQuery(''); setInterest(null); } } : undefined}
               />
               <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -401,7 +371,7 @@ export function KhojPage() {
 
           {visibleThreads.length > 0 && (
             <section>
-              <SectionHeading icon={<TrendingUp className="size-4" />} title="Trending" subtitle="Anonymous threads — with no identity" />
+              <SectionHeading icon={<TrendingUp className="size-4" />} title="Trending" />
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                 {visibleThreads.map((thread, index) => {
                   return (
@@ -451,22 +421,17 @@ export function KhojPage() {
 function SectionHeading({
   icon,
   title,
-  subtitle,
   action,
 }: {
   icon: ReactNode;
   title: string;
-  subtitle: string;
   action?: { label: string; onClick: () => void };
 }) {
   return (
     <div className="flex items-end justify-between gap-3">
       <div className="flex items-center gap-2.5">
         <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-primary-soft">{icon}</span>
-        <div>
-          <h3 className="font-display text-[16px] font-bold leading-tight text-cream">{title}</h3>
-          <p className="mt-0.5 text-[11px] text-muted">{subtitle}</p>
-        </div>
+        <h3 className="font-display text-[16px] font-bold leading-tight text-cream">{title}</h3>
       </div>
       {action && (
         <button type="button" onClick={action.onClick} className="shrink-0 text-[11px] font-bold text-primary-soft hover:text-cream">

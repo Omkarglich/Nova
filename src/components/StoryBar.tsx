@@ -37,14 +37,9 @@ export function StoryBar() {
           <span className="grid size-7 place-items-center rounded-xl bg-gradient-to-br from-primary/30 to-pink/25 text-primary-soft">
             <Sparkles className="size-3.5" />
           </span>
-          <div>
-            <h2 className="font-display text-[15px] font-bold leading-tight text-cream">
-              Stories from {activeMode?.name ?? 'Friends'} mode
-            </h2>
-            <p className="text-[10.5px] font-medium text-muted">
-              Disappears in 24 hours · only from your {activeMode?.name ?? 'current'} mode identity
-            </p>
-          </div>
+          <h2 className="font-display text-[15px] font-bold leading-tight text-cream">
+            Stories
+          </h2>
         </div>
         <button
           type="button"

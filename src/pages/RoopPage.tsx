@@ -248,32 +248,8 @@ export function RoopPage() {
             </button>
           </section>
 
-          <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
-            <h3 className="font-display text-sm font-extrabold text-cream">How Life Modes work</h3>
-            <ol className="mt-3 space-y-2">
-              {[
-                { n: '1', t: 'One Account, many identities', d: 'Each mode has its own Profile — name, handle, bio and followers are separate.' },
-                { n: '2', t: 'Choose your audience', d: 'Private Profile is visible only to approved followers. Public Profile can appear in Discover.' },
-                { n: '3', t: 'Modes stay separate', d: 'Posts, Stories and Chats belong only to the active mode.' },
-              ].map((step) => (
-                <li key={step.n} className="flex items-start gap-2.5">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary/15 text-[9.5px] font-extrabold text-primary-soft">
-                    {step.n}
-                  </span>
-                  <div>
-                    <p className="text-[12px] font-bold text-cream">{step.t}</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{step.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
         </div>
       </div>
-
-      <p className="text-center text-[10.5px] text-muted/70">
-        Name, handle, bio and privacy change only for this mode — other modes keep their own identity.
-      </p>
     </div>
   );
 
@@ -345,7 +321,7 @@ export function RoopPage() {
         open={modalOpen}
         onClose={closeModal}
         title={`Edit ${activeMode?.name ?? kindMeta.label} Profile`}
-        subtitle={`These changes apply only to your ${activeMode?.name ?? kindMeta.label} mode identity — your Profile in other modes stays the same.`}
+        subtitle={`Only for your ${activeMode?.name ?? kindMeta.label} mode Profile.`}
         size="lg"
       >
         <form onSubmit={submit} className="space-y-4 px-5 py-5 sm:px-6">

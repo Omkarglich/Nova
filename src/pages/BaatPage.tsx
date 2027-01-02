@@ -128,9 +128,8 @@ export function BaatPage() {
             {activeMode?.icon ?? '🎭'}
           </span>
           <h2 className="mt-4 font-display text-xl font-extrabold text-cream">Named Chat is not available in Secret mode</h2>
-          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-muted">
-            In Anonymous mode you have no identity or inbox — you cannot send named messages to anyone, and no one can
-            message you. To talk, open an Anonymous thread or turn on another mode.
+          <p className="mx-auto mt-2 max-w-md text-[13px] text-muted">
+            No named identities or inbox here. Open an Anonymous thread or switch mode.
           </p>
           <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
             <button
@@ -142,9 +141,6 @@ export function BaatPage() {
             </button>
             <ModeSwitcher variant="profile" />
           </div>
-          <p className="mt-4 text-[10.5px] text-muted/70">
-            Chats from your other modes stay separate — Secret mode never shows them.
-          </p>
         </section>
       </div>
     );
@@ -192,9 +188,6 @@ export function BaatPage() {
             </span>
             {activeMode?.name ?? 'Friends'} · {modeKindMeta.label} mode
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <LockKeyhole className="size-3.5 text-emerald-300" /> Just between you and them. End-to-end privacy-first design.
-          </span>
         </div>
         <button
           type="button"
@@ -203,19 +196,6 @@ export function BaatPage() {
         >
           <Plus className="size-4" /> Start New Chat
         </button>
-      </div>
-
-      <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border px-3.5 py-2.5 text-[11.5px] text-muted', modeMeta.border, modeMeta.soft)}>
-        <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br text-sm', accentGradient(activeMode?.accent))}>
-          {activeMode?.icon ?? '🌙'}
-        </span>
-        <span>
-          You are chatting as <span className="font-extrabold text-cream">{activeLayer.name}</span> ({activeLayer.handle})
-          — <span className="font-bold text-cream">{activeMode?.name ?? 'Friends'}</span> mode.
-        </span>
-        <span className="flex items-center gap-1 text-[10.5px] text-muted/75 sm:ml-auto">
-          <ShieldCheck className="size-3.5 text-emerald-300" /> Chats from other modes are not shown here.
-        </span>
       </div>
 
       <div className="surface-card grid min-h-[calc(100dvh-230px)] overflow-hidden rounded-[28px] p-0 lg:h-[calc(100dvh-190px)] lg:max-h-[820px] lg:min-h-[580px] lg:grid-cols-[330px_minmax(0,1fr)]">

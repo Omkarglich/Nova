@@ -121,10 +121,6 @@ export function SanketPage() {
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
               Your <span className="text-gradient">Notifications.</span>
             </h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              New Likes, Comments, Follow requests, Anonymous discussions and Privacy alerts — all in one place. This list only shows notifications for your{' '}
-              <span className="font-semibold text-cream">{activeMode?.name ?? 'active'} mode</span> identity — private information from other modes never appears here.
-            </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
@@ -219,26 +215,6 @@ export function SanketPage() {
         </div>
       )}
 
-      <section className="flex flex-col gap-3 rounded-[24px] border border-white/[0.06] bg-white/[0.025] p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-300">
-            <ShieldCheck className="size-4.5" />
-          </span>
-          <div>
-            <p className="text-xs font-extrabold text-cream">What shows on the lock screen?</p>
-            <p className="mt-0.5 max-w-xl text-[11.5px] leading-relaxed text-muted">
-              If “Notification preview” is off, only “New notification” will show — not the Post or Chat text. This keeps your Privacy safe on the lock screen too.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate('/nijta')}
-          className="tap inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/[0.09] bg-white/[0.04] px-4 text-xs font-bold text-cream hover:bg-white/[0.08]"
-        >
-          Change in Privacy
-        </button>
-      </section>
     </div>
   );
 }

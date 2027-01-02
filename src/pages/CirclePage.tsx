@@ -128,10 +128,6 @@ export function CirclePage() {
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
               Just your people. <span className="text-gradient-warm">Completely private.</span>
             </h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Close friends, cousins or a film club — small trusted groups where you can share anything without overthinking. Circle Posts and Chat never show up in Discover
-              or to anyone else.
-            </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
@@ -158,20 +154,12 @@ export function CirclePage() {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.05] px-4 py-3 text-[11.5px] leading-relaxed text-muted">
-        <LockKeyhole className="size-4 shrink-0 text-emerald-300" />
-        <span>
-          <span className="font-bold text-cream">The Circle rule is simple:</span> only people in the Circle can see it. Only you can add new members — there's no
-          public join.
-        </span>
-      </div>
-
       {state.circles.length === 0 ? (
         <EmptyState
           icon={<LockKeyhole className="size-6" />}
           tone="pink"
           title="No Circles yet"
-          text="Create a small Circle with 3-4 trusted people — from chai-time chats to secret plans, everything stays private here."
+          text="Create a small Circle with your trusted people. It stays private."
           action={
             <button
               type="button"

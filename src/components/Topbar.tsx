@@ -6,33 +6,17 @@ import { useUi } from '../store/UiContext';
 import { ModeSwitcher } from './ModeSwitcher';
 import { cn } from '../lib/utils';
 
-function getPageMeta(pathname: string, modeName?: string, modeKind?: string) {
-  if (pathname === '/') {
-    if (modeKind === 'secret') return { title: 'Secret', subtitle: 'Anonymous discussions — no name, in Secret mode' };
-    return {
-      title: 'Home',
-      subtitle: modeName
-        ? `Feed for ${modeName} mode — ${
-            modeKind === 'friends'
-              ? 'Posts and Stories from your people'
-              : modeKind === 'creator'
-                ? 'public creator content and discovery'
-                : 'your people, feed and preferences for this identity'
-          }`
-        : 'Posts and Stories from your people, all in one place',
-    };
-  }
-  if (pathname.startsWith('/khoj')) return { title: 'Discover', subtitle: modeName ? `Search as your ${modeName} mode identity — separate preferences, separate results` : 'Find new Profiles, Interests and Posts' };
-  if (pathname.startsWith('/sanket')) return { title: 'Notifications', subtitle: modeName ? `Only ${modeName} mode notifications — other modes' private info stays hidden` : 'Updates for Likes, Comments, Followers and Privacy' };
-  if (pathname.startsWith('/baat')) return { title: 'Chat', subtitle: modeName ? `Private chats as your ${modeName} mode identity — other modes' chats are not here` : 'Private messages — just between you and them' };
-  if (pathname.startsWith('/circle/')) return { title: 'Circles', subtitle: 'Circle posts, Chat and members' };
-  if (pathname.startsWith('/circle')) return { title: 'Circles', subtitle: 'Private groups just for your people — Friends mode' };
-  if (pathname.startsWith('/gumnaam/')) return { title: 'Anonymous', subtitle: 'One thread, one new Anonymous Name — Secret mode' };
-  if (pathname.startsWith('/gumnaam')) return { title: 'Anonymous', subtitle: 'Discussions without a name — only in Secret mode' };
-  if (pathname.startsWith('/nijta')) return { title: 'Privacy', subtitle: 'Your data, your choice — each mode has its own privacy' };
-  if (pathname.startsWith('/moderation')) return { title: 'Moderation', subtitle: 'Report review queue — for moderators only' };
-  if (pathname.startsWith('/roop')) return { title: 'Profile', subtitle: 'Each mode has its own Profile — bio, privacy and settings' };
-  return { title: 'NOVA', subtitle: 'Social, on your own terms' };
+function getPageTitle(pathname: string, modeKind?: string) {
+  if (pathname === '/') return modeKind === 'secret' ? 'Secret' : 'Home';
+  if (pathname.startsWith('/khoj')) return 'Discover';
+  if (pathname.startsWith('/sanket')) return 'Notifications';
+  if (pathname.startsWith('/baat')) return 'Chat';
+  if (pathname.startsWith('/circle')) return 'Circles';
+  if (pathname.startsWith('/gumnaam')) return 'Anonymous';
+  if (pathname.startsWith('/nijta')) return 'Privacy';
+  if (pathname.startsWith('/moderation')) return 'Moderation';
+  if (pathname.startsWith('/roop')) return 'Profile';
+  return 'NOVA';
 }
 
 export function Topbar() {
@@ -40,7 +24,7 @@ export function Topbar() {
   const { openGlossary } = useUi();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const meta = getPageMeta(pathname, activeMode?.name, activeMode?.kind);
+  const title = getPageTitle(pathname, activeMode?.kind);
   const unread =
     state?.notifications.filter(
       (notification) => !notification.read && (!notification.recipientLayerId || notification.recipientLayerId === activeLayer?.id),
@@ -53,10 +37,7 @@ export function Topbar() {
           <Link to="/" className="shrink-0 lg:hidden" aria-label="NOVA Home">
             <Logo compact />
           </Link>
-          <div className="min-w-0">
-            <h1 className="truncate font-display text-[17px] font-extrabold tracking-tight text-cream sm:text-[22px]">{meta.title}</h1>
-            <p className="hidden truncate text-[11.5px] font-medium text-muted sm:block">{meta.subtitle}</p>
-          </div>
+          <h1 className="min-w-0 truncate font-display text-[18px] font-extrabold tracking-tight text-cream sm:text-[22px]">{title}</h1>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

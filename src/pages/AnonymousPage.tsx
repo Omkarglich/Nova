@@ -152,9 +152,8 @@ export function AnonymousPage() {
             <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-cream sm:text-[32px] balance">
               Hide your name. <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">Speak your truth.</span>
             </h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-muted pretty">
-              Career stress, friendship, situationships or 2 AM overthinking — ask whatever is on your mind, without revealing who you are. And
-              a new <span className="font-semibold text-cream">Anonymous Name</span> in every thread.
+            <p className="mt-2 text-[13px] text-muted">
+              Ask anything. A new Anonymous Name for every thread.
             </p>
           </div>
           <button
@@ -267,30 +266,6 @@ export function AnonymousPage() {
 
           <aside className="space-y-4">
             <div className="sticky top-[84px] space-y-4">
-              <section className="rounded-[24px] border border-emerald-400/15 bg-emerald-400/[0.05] p-4">
-                <div className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-                    <EyeOff className="size-4" />
-                  </span>
-                  <h3 className="text-xs font-extrabold text-cream">How Anonymous works</h3>
-                </div>
-                <ol className="mt-3 space-y-2.5">
-                  {[
-                    { n: '1', t: 'Open or create a thread', d: 'Ask any question — no name, no hesitation.' },
-                    { n: '2', t: 'You get a new Anonymous Name', d: 'A different alias for every thread — threads are not linked to each other.' },
-                    { n: '3', t: 'Show support, give answers', d: 'Tap Support or write a reply. Your real identity is never shown.' },
-                  ].map((step) => (
-                    <li key={step.n} className="flex items-start gap-2.5 rounded-2xl bg-black/15 px-3 py-2.5">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-[10px] font-extrabold text-emerald-200">{step.n}</span>
-                      <div>
-                        <p className="text-xs font-bold text-cream">{step.t}</p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-muted">{step.d}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-
               <section className="surface-card rounded-[24px] p-4">
                 <div className="flex items-center gap-2">
                   <span className="grid size-8 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
@@ -298,7 +273,7 @@ export function AnonymousPage() {
                   </span>
                   <div>
                     <h3 className="font-display text-sm font-extrabold text-cream">Your Threads</h3>
-                    <p className="mt-0.5 text-[10.5px] text-muted">You have asked {myThreadsCount} questions so far</p>
+                    <p className="mt-0.5 text-[10.5px] text-muted">{myThreadsCount} asked so far</p>
                   </div>
                 </div>
                 <button
@@ -319,7 +294,7 @@ export function AnonymousPage() {
                   <h3 className="text-xs font-extrabold text-cream">Safety promise</h3>
                 </div>
                 <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
-                  Anonymous does not mean rude. NOVA rules apply to every thread. Report harassment, doxxing or personal attacks — Moderators will take action.
+                  Anonymous does not mean rude. Report abuse — moderators will act.
                 </p>
               </section>
             </div>
@@ -330,18 +305,10 @@ export function AnonymousPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="New Anonymous question"
-        subtitle="Ask without a name. Your Anonymous Name will be only for this thread."
+        subtitle="A new Anonymous Name for this thread."
         size="lg"
       >
         <form onSubmit={submit} className="space-y-4 px-5 py-5 sm:px-6">
-          <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.06] px-3.5 py-3">
-            <EyeOff className="mt-0.5 size-4 shrink-0 text-emerald-300" />
-            <p className="text-[11.5px] leading-relaxed text-muted">
-              <span className="font-bold text-cream">Your identity stays hidden.</span> Your Profile name, handle or photo is never shown. After posting the thread you will get a new
-              Anonymous Name — that will be your identity in this thread.
-            </p>
-          </div>
-
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Question or topic</span>
             <input
