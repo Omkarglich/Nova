@@ -13,12 +13,14 @@ import {
   ShieldCheck,
   Sparkles,
   UserRound,
+  Zap,
 } from 'lucide-react';
 import { Logo } from './ui/Logo';
 import { Avatar } from './ui/Avatar';
 import { ModeSwitcher } from './ModeSwitcher';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
+import { unreadBlinkCount } from '../lib/blinks';
 import { calculatePrivacyScore, cn, privacyLabel } from '../lib/utils';
 
 interface NavItemProps {
@@ -76,13 +78,14 @@ function SideNavItem({ to, icon: Icon, label, hint, badge, end, accent = 'violet
 }
 
 export function Sidebar() {
-  const { state, activeLayer, logout } = useApp();
+  const { state, activeLayer, activeMode, logout } = useApp();
   const { openComposer, openGlossary } = useUi();
   const navigate = useNavigate();
   if (!state || !activeLayer) return null;
 
   const unreadMessages = state.conversations.reduce((total, conversation) => total + conversation.unread, 0);
   const unreadNotifications = state.notifications.filter((notification) => !notification.read).length;
+  const unreadBlinks = activeMode?.kind === 'friends' ? unreadBlinkCount(state) : 0;
   const score = calculatePrivacyScore(state.privacy);
   const label = privacyLabel(score);
 
@@ -123,6 +126,7 @@ export function Sidebar() {
         <div className="space-y-1">
           <p className="px-2.5 pb-1 text-[9.5px] font-bold uppercase tracking-[0.2em] text-muted/55">Social</p>
           <SideNavItem to="/baat" icon={MessageCircle} label="Chat" hint="Private messages" badge={unreadMessages} accent="sky" />
+          <SideNavItem to="/blink" icon={Zap} label="Blinks" hint="Friends-only disappearing photo / video" badge={unreadBlinks} accent="amber" />
           <SideNavItem to="/circle" icon={LockKeyhole} label="Circles" hint="Private friend groups" accent="pink" />
           <SideNavItem to="/gumnaam" icon={EyeOff} label="Anonymous" hint="Ask without a name" accent="emerald" />
         </div>

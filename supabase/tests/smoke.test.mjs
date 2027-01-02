@@ -552,6 +552,101 @@ let threadId, replyId;
   await q('delete from public.layer_mutes where muter_layer_id = $1 and muted_layer_id = $2', [layerA.id, layerB.id]);
 }
 
+// ---------- 10b. BLINKS (FRIENDS-ONLY VIEW-ONCE MEDIA) ----------
+let blinkId, blinkVideoId;
+{
+  const secretB = (await (async () => { await pg(); return (await q(`select layer_id from public.life_modes where user_id = $1 and kind = 'secret'`, [B]))[0].layer_id; })());
+  await activate(A, 'friends');
+  await activate(B, 'friends');
+  await activate(C, 'friends');
+
+  await as(A);
+  const sent = (await q(
+    `select * from public.send_blink($1, $2, $3, null, 'Only once')`,
+    [friendsA.id, friendsB.id, 'https://example.test/blink.jpg'],
+  ))[0];
+  blinkId = sent.id;
+  ok(!!blinkId, 'Friends mode can send a Blink');
+  ok(new Date(sent.expires_at).getTime() > new Date(sent.created_at).getTime(), 'Blink gets a 24h expiry');
+  await expectError('select count(*)::int from public.blinks', [], /permission denied/, 'direct table reads are blocked for clients');
+
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/x.jpg', null)`, [friendsA.id, friendsA.id], /someone else/, 'cannot send a Blink to own Profile');
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/x.jpg', 'https://example.test/x.mp4')`, [friendsA.id, friendsC.id], /one photo or video/, 'Blink needs exactly one media item');
+  await expectError(`select * from public.send_blink($1, $2, null, null)`, [friendsA.id, friendsC.id], /photo or video/, 'Blink rejects empty media');
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/x.jpg', null, repeat('a', 151))`, [friendsA.id, friendsC.id], /150 characters/, 'Blink caption limit enforced');
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/x.jpg')`, [friendsA.id, secretB], /cannot receive Blinks/, 'Secret mode Profiles cannot receive Blinks');
+  await expectPgError(`insert into public.blinks (sender_layer_id, recipient_layer_id, image_url) values ('${friendsA.id}', '${friendsC.id}', 'x')`, /permission denied/, 'Blinks cannot be inserted directly');
+
+  await as(C);
+  eq((await q(`select count(*)::int c from public.blinks_view`))[0].c, 0, 'Blinks are hidden from other users');
+  await as(B);
+  const beforeOpen = await q(`select * from public.blinks_view`);
+  eq(beforeOpen.length, 1, 'recipient sees incoming Blink in Friends mode');
+  eq(
+    { media_kind: beforeOpen[0].media_kind, caption: beforeOpen[0].caption, image_url: beforeOpen[0].image_url, video_url: beforeOpen[0].video_url },
+    { media_kind: 'image', caption: '', image_url: null, video_url: null },
+    'recipient cannot read media or caption before opening',
+  );
+  eq((await q(`select count(*)::int c from public.notifications where user_id = $1 and recipient_layer_id = $2 and type = 'blink'`, [B, friendsB.id]))[0].c, 1, 'recipient gets a Friends-mode Blink notification');
+  await as(C);
+  await expectError(`select * from public.open_blink($1, $2)`, [blinkId, friendsC.id], /not for you/, 'non-recipient cannot open a Blink');
+  await as(A);
+  const ownView = await q(`select * from public.blinks_view where id = $1`, [blinkId]);
+  eq(
+    { caption: ownView[0].caption, image_url: ownView[0].image_url, opened_at: ownView[0].opened_at },
+    { caption: 'Only once', image_url: 'https://example.test/blink.jpg', opened_at: null },
+    'sender sees own sent Blink and media before it is opened',
+  );
+  await expectError(`select * from public.open_blink($1, $2)`, [blinkId, friendsA.id], /not for you/, 'sender cannot open own sent Blink');
+
+  await as(B);
+  const opened = (await q(`select * from public.open_blink($1, $2)`, [blinkId, friendsB.id]))[0];
+  eq({ image_url: opened.image_url, opened: opened.opened_at !== null }, { image_url: 'https://example.test/blink.jpg', opened: true }, 'recipient gets media once and Blink is marked opened');
+  eq((await q(`select count(*)::int c from public.blinks_view`))[0].c, 0, 'opened Blink disappears for recipient');
+  await expectError(`select * from public.open_blink($1, $2)`, [blinkId, friendsB.id], /already been opened/, 'Blink can only be opened once');
+  await as(A);
+  eq((await q(`select opened_at is not null as opened from public.blinks_view where id = $1`, [blinkId]))[0].opened, true, 'sender keeps the Opened receipt');
+  eq((await q(`select caption, image_url from public.blinks_view where id = $1`, [blinkId]))[0], { caption: 'Only once', image_url: 'https://example.test/blink.jpg' }, 'sender still sees sent Blink content after it opens');
+
+  // Blinks addressed to another Profile of the recipient Account still arrive in Friends mode.
+  await as(A);
+  const crossProfile = (await q(`select * from public.send_blink($1, $2, null, $3, 'Video')`, [friendsA.id, layerB.id, 'https://example.test/blink.mp4']))[0];
+  blinkVideoId = crossProfile.id;
+  eq((await q(`select layer_mode_kind($1) as k`, [layerB.id]))[0].k, 'creator', 'recipient target can be a non-Friends Profile');
+  await as(B);
+  const crossView = await q(`select * from public.blinks_view where id = $1`, [blinkVideoId]);
+  eq({ count: crossView.length, media_kind: crossView[0]?.media_kind }, { count: 1, media_kind: 'video' }, 'recipient sees Blink addressed to another own Profile while in Friends mode');
+  await q(`select public.open_blink($1, $2)`, [blinkVideoId, friendsB.id]);
+
+  // Expired Blinks disappear and cannot be opened.
+  await as(A);
+  const expiring = (await q(`select * from public.send_blink($1, $2, 'https://example.test/expired.jpg', null)`, [friendsA.id, friendsC.id]))[0];
+  await pg();
+  await q(`update public.blinks set created_at = now() - interval '25 hours', expires_at = now() - interval '1 hour' where id = $1`, [expiring.id]);
+  await as(C);
+  eq((await q(`select count(*)::int c from public.blinks_view where id = $1`, [expiring.id]))[0].c, 0, 'expired Blink is hidden');
+  await expectError(`select * from public.open_blink($1, $2)`, [expiring.id, friendsC.id], /expired/, 'expired Blink cannot be opened');
+
+  // Only the active Friends mode layer can send or open, and queries are scoped to it.
+  await activate(C, 'creator');
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/no.jpg')`, [layerC.id, friendsB.id], /Friends mode/, 'Creator mode cannot send Blinks');
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/no.jpg')`, [friendsC.id, friendsB.id], /active Profile/, 'inactive Friends layer cannot send Blinks');
+  eq((await q(`select count(*)::int c from public.blinks_view`))[0].c, 0, 'blinks_view is empty outside Friends mode');
+  await expectError(`select * from public.open_blink($1, $2)`, [expiring.id, layerC.id], /Friends mode|active Profile/, 'Creator mode cannot open Blinks');
+
+  // Blocking prevents sending a Blink.
+  await activate(A, 'friends');
+  await activate(B, 'friends');
+  await as(A);
+  await q(`insert into public.layer_blocks (blocker_layer_id, blocked_layer_id) values ($1, $2)`, [friendsA.id, friendsB.id]);
+  await expectError(`select * from public.send_blink($1, $2, 'https://example.test/blocked.jpg')`, [friendsA.id, friendsB.id], /not available/, 'blocked Profile cannot receive a Blink');
+  await q(`delete from public.layer_blocks where blocker_layer_id = $1 and blocked_layer_id = $2`, [friendsA.id, friendsB.id]);
+
+  await activate(A, 'creator');
+  await activate(B, 'creator');
+  await activate(C, 'creator');
+}
+
 // ---------- 11. DEFAULT MODES + ACCOUNT DELETE + ANON ROLE ----------
 {
   await pg();
@@ -579,6 +674,7 @@ let threadId, replyId;
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", ['eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee']);
   await db.exec('set role authenticated');
   eq((await q('select count(*)::int c from public.layers'))[0].c, 0, 'mode-less user sees no Profiles until onboarding');
+  eq((await q('select public.active_mode_is_friends() as f'))[0].f, false, 'mode-less user is not treated as being in Friends mode');
   await db.exec('reset role');
 }
 

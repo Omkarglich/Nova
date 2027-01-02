@@ -88,6 +88,20 @@ export interface Story {
   circleId?: string;
 }
 
+export interface Blink {
+  id: string;
+  senderLayerId: string;
+  recipientLayerId: string;
+  image?: string;
+  video?: string;
+  /** Safe media type for unopened recipients (blinks_view hides the URL). */
+  mediaKind?: 'image' | 'video';
+  caption: string;
+  createdAt: number;
+  expiresAt: number;
+  openedAt?: number;
+}
+
 export interface CircleMember {
   id: string;
   name: string;
@@ -161,7 +175,7 @@ export interface Thread {
   isOwn?: boolean;
 }
 
-export type NotificationType = 'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta';
+export type NotificationType = 'dil' | 'boli' | 'sathi' | 'kissa' | 'charcha' | 'nijta' | 'blink';
 
 export type ReportTargetType = 'post' | 'comment' | 'story' | 'layer' | 'thread' | 'reply' | 'message';
 
@@ -286,6 +300,7 @@ export interface NovaState {
   mutedLayerIds: string[];
   posts: Post[];
   stories: Story[];
+  blinks: Blink[];
   circles: Circle[];
   conversations: Conversation[];
   threads: Thread[];

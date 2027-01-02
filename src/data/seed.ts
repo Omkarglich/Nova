@@ -1,5 +1,6 @@
 import type {
   AppNotification,
+  Blink,
   Circle,
   ConsentReceipt,
   Conversation,
@@ -535,6 +536,46 @@ const stories: Story[] = [
   },
 ];
 
+const blinks: Blink[] = [
+  {
+    id: 'blink-priya',
+    senderLayerId: 'layer-priya',
+    recipientLayerId: 'layer-aarav',
+    image: IMAGES.event,
+    caption: 'Live music night — come through! 🎶',
+    createdAt: ago(20),
+    expiresAt: now + 24 * 60 * 60_000 - 20 * 60_000,
+  },
+  {
+    id: 'blink-kabir',
+    senderLayerId: 'layer-kabir',
+    recipientLayerId: 'layer-aarav',
+    image: IMAGES.sunset,
+    caption: 'Golden hour just for you 🌇',
+    createdAt: ago(45),
+    expiresAt: now + 24 * 60 * 60_000 - 45 * 60_000,
+  },
+  {
+    id: 'blink-own-opened',
+    senderLayerId: 'layer-aarav',
+    recipientLayerId: 'layer-priya',
+    image: IMAGES.coffee,
+    caption: 'Chai later? ☕',
+    createdAt: ago(70),
+    expiresAt: now + 24 * 60 * 60_000 - 70 * 60_000,
+    openedAt: ago(64),
+  },
+  {
+    id: 'blink-own-new',
+    senderLayerId: 'layer-aarav',
+    recipientLayerId: 'layer-rohan',
+    image: IMAGES.street,
+    caption: 'Old Delhi walk today 📸',
+    createdAt: ago(12),
+    expiresAt: now + 24 * 60 * 60_000 - 12 * 60_000,
+  },
+];
+
 const circles: Circle[] = [
   {
     id: 'circle-chai',
@@ -944,6 +985,16 @@ const notifications: AppNotification[] = [
     recipientLayerId: 'layer-aarav',
   },
   {
+    id: 'n-blink-priya',
+    type: 'blink',
+    title: 'Priya sent you a Blink',
+    body: 'Open it in Friends mode — it disappears after one open.',
+    createdAt: ago(20),
+    read: false,
+    layerId: 'layer-priya',
+    recipientLayerId: 'layer-aarav',
+  },
+  {
     id: 'n4',
     type: 'kissa',
     title: 'Your story will expire in 24 hours',
@@ -1045,6 +1096,7 @@ export function createSeedState(): NovaState {
       comments: post.comments.map((comment) => ({ ...comment })),
     })),
     stories: stories.map((story) => ({ ...story })),
+    blinks: blinks.map((blink) => ({ ...blink })),
     circles: circles.map((circle) => ({ ...circle, members: circle.members.map((member) => ({ ...member })) })),
     conversations: conversations.map((conversation) => ({
       ...conversation,

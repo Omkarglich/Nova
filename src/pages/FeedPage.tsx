@@ -11,6 +11,7 @@ import {
   TrendingUp,
   UserCheck,
   UserPlus,
+  Zap,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
@@ -19,6 +20,7 @@ import { StoryBar } from '../components/StoryBar';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
+import { unreadBlinkCount } from '../lib/blinks';
 import { cn, formatCount, timeAgo } from '../lib/utils';
 
 type FeedTab = 'aapke' | 'sathi';
@@ -99,6 +101,7 @@ export function FeedPage() {
   const hiddenIds = new Set([...state.blockedLayerIds, ...state.mutedLayerIds]);
   const discoveryEnabled = activeMode?.preferences.discovery !== false;
   const modeInterests = new Set(activeMode?.preferences.discoveryInterests ?? []);
+  const unreadBlinks = modeKind === 'friends' ? unreadBlinkCount(state) : 0;
 
   const suggestions = state.layers
     .filter((layer) => {
@@ -293,6 +296,9 @@ export function FeedPage() {
             {modeKind === 'friends' && (
               <QuickAction icon={<LockKeyhole className="size-4 text-primary-soft" />} label="Circles" onClick={() => openComposer({ mode: 'post', audience: 'circle' })} />
             )}
+            {modeKind === 'friends' && (
+              <QuickAction icon={<Zap className="size-4 text-violet-300" />} label="Blinks" onClick={() => navigate('/blink')} />
+            )}
             {modeKind === 'creator' && (
               <QuickAction icon={<TrendingUp className="size-4 text-pink-300" />} label="Creator discovery" onClick={() => navigate('/khoj')} />
             )}
@@ -418,6 +424,35 @@ export function FeedPage() {
               View this mode's Profile <ArrowRight className="size-3" />
             </button>
           </section>
+
+          {modeKind === 'friends' && (
+            <section className="surface-card rounded-[24px] p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-sm font-bold text-cream">Blinks</h3>
+                  <p className="text-[10px] text-muted">Photo or video that disappears after one open</p>
+                </div>
+                <button type="button" onClick={() => navigate('/blink')} className="text-[11px] font-bold text-primary-soft hover:text-cream">
+                  Open
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/blink')}
+                className="tap mt-3 flex w-full items-center gap-2.5 rounded-2xl border border-violet-400/20 bg-violet-500/10 px-3 py-2.5 text-left transition hover:border-violet-400/40 hover:bg-violet-500/15"
+              >
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white">
+                  <Zap className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-bold text-cream">
+                    {unreadBlinks > 0 ? `${unreadBlinks} new Blink${unreadBlinks === 1 ? '' : 's'} for you` : 'Send a Blink'}
+                  </span>
+                  <span className="block truncate text-[10px] text-muted">Friends mode only</span>
+                </span>
+              </button>
+            </section>
+          )}
 
           {modeKind === 'friends' && (
             <section className="surface-card rounded-[24px] p-4">

@@ -1,9 +1,10 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, Search, ShieldAlert } from 'lucide-react';
+import { Bell, BookOpen, Search, ShieldAlert, Zap } from 'lucide-react';
 import { Logo } from './ui/Logo';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
 import { ModeSwitcher } from './ModeSwitcher';
+import { unreadBlinkCount } from '../lib/blinks';
 import { cn } from '../lib/utils';
 
 function getPageTitle(pathname: string, modeKind?: string) {
@@ -11,6 +12,7 @@ function getPageTitle(pathname: string, modeKind?: string) {
   if (pathname.startsWith('/khoj')) return 'Discover';
   if (pathname.startsWith('/sanket')) return 'Notifications';
   if (pathname.startsWith('/baat')) return 'Chat';
+  if (pathname.startsWith('/blink')) return 'Blinks';
   if (pathname.startsWith('/circle')) return 'Circles';
   if (pathname.startsWith('/gumnaam')) return 'Anonymous';
   if (pathname.startsWith('/nijta')) return 'Privacy';
@@ -29,6 +31,7 @@ export function Topbar() {
     state?.notifications.filter(
       (notification) => !notification.read && (!notification.recipientLayerId || notification.recipientLayerId === activeLayer?.id),
     ).length ?? 0;
+  const unreadBlinks = state && activeMode?.kind === 'friends' ? unreadBlinkCount(state) : 0;
 
   return (
     <header className="glass sticky top-0 z-30 border-b border-white/[0.06]">
@@ -76,6 +79,25 @@ export function Topbar() {
               <ShieldAlert className="size-[18px]" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => navigate('/blink')}
+            aria-label={`Open Blinks — ${unreadBlinks} new`}
+            title="Blinks"
+            className={cn(
+              'tap relative grid size-10 place-items-center rounded-2xl border transition',
+              pathname.startsWith('/blink')
+                ? 'border-violet-400/40 bg-violet-500/15 text-violet-200'
+                : 'border-white/[0.07] bg-white/[0.035] text-muted hover:border-violet-400/35 hover:text-violet-200',
+            )}
+          >
+            <Zap className="size-[18px]" />
+            {unreadBlinks > 0 && (
+              <span className="absolute -right-1 -top-1 grid min-w-4.5 place-items-center rounded-full border-2 border-ink bg-pink px-1 text-[9px] font-extrabold leading-4 text-[#2b0b1d]">
+                {unreadBlinks > 9 ? '9+' : unreadBlinks}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => navigate('/sanket')}

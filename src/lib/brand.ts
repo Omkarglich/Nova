@@ -201,6 +201,8 @@ export const GLOSSARY: GlossaryEntry[] = [
   // ---------- Content ----------
   { term: 'Post', english: 'Post', meaning: 'A permanent share with a photo, video or text. Plural: Posts.', group: 'Content' },
   { term: 'Story', english: 'Story', meaning: 'A Story that disappears in 24 hours. It stays saved in Story Archive.', group: 'Content' },
+  { term: 'Blink', english: 'Blinks', meaning: 'A photo or video sent in Friends mode that disappears after one open or 24 hours.', group: 'Content' },
+  { term: 'Blink unread', english: 'New Blink', meaning: 'An unopened Blink waiting in Friends mode. Open it once and it disappears.', group: 'Content' },
   { term: 'Like', english: 'Like', meaning: 'The heart you tap to like a Post.', group: 'Content' },
   { term: 'Comment', english: 'Comment', meaning: 'Your opinion below a Post. Plural: Comments.', group: 'Content' },
   { term: 'Share', english: 'Share', meaning: 'Send a Post or Story to others.', group: 'Content' },

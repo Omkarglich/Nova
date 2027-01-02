@@ -7,6 +7,7 @@ import { Landing } from './pages/Landing';
 import { FeedPage } from './pages/FeedPage';
 import { KhojPage } from './pages/KhojPage';
 import { BaatPage } from './pages/BaatPage';
+import { BlinksPage } from './pages/BlinksPage';
 import { CirclePage } from './pages/CirclePage';
 import { CircleDetailPage } from './pages/CircleDetailPage';
 import { AnonymousPage } from './pages/AnonymousPage';
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="khoj" element={<KhojPage />} />
           <Route path="baat" element={<BaatPage />} />
           <Route path="baat/:conversationId" element={<BaatPage />} />
+          <Route path="blink" element={<BlinksPage />} />
           <Route path="circle" element={<CirclePage />} />
           <Route path="circle/:circleId" element={<CircleDetailPage />} />
           <Route path="gumnaam" element={<AnonymousPage />} />

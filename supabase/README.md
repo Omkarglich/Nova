@@ -7,10 +7,11 @@ Security policies and least-privilege grants.
 > (`20261224000001`) and `seed.sql` are validated on **PGlite** (PostgreSQL 19
 > compiled to WASM) with a small Supabase `auth` stub. The newer additive
 > migrations (`20261226000001_live_realtime_and_report_isolation.sql`,
-> `20261226000002_moderation_media_push.sql` and
-> `20261227000001_remove_campus.sql`) are idempotent and must be applied to the
-> existing Supabase project for realtime, moderation, media uploads, push
-> subscriptions and campus-feature removal to work.
+> `20261226000002_moderation_media_push.sql`,
+> `20261227000001_remove_campus.sql` and `20261228000001_blinks.sql`) are
+> idempotent and must be applied to the existing Supabase project for realtime,
+> moderation, media uploads, push subscriptions, campus-feature removal and
+> Blinks to work.
 
 ## Files
 
@@ -23,6 +24,7 @@ Security policies and least-privilege grants.
 | `migrations/20261226000001_live_realtime_and_report_isolation.sql` | Realtime publication for chat/notifications + report reads/writes scoped to the active mode |
 | `migrations/20261226000002_moderation_media_push.sql` | `profiles.is_moderator`, report snapshots + `review_report` RPC, `nova-media` Storage bucket/policies, `push_subscriptions` + RLS, realtime `reports` |
 | `migrations/20261227000001_remove_campus.sql` | Removes Campus Life Mode + `verified_campus` / college columns, campus consent and Campus / Study Together Interests; converts existing Campus modes to custom |
+| `migrations/20261228000001_blinks.sql` | Blinks: Friends-only view-once photo/video table, recipient-safe `blinks_view`, `send_blink` / `open_blink` RPCs, notification type, RLS + grants |
 | `functions/push-notify/index.ts` | Edge Function: sends Web Push for new `notifications` rows (optional VAPID setup) |
 | `seed.sql` | 16 Interests and 10 Anonymous Names (idempotent) |
 | `tests/smoke.test.mjs` | PGlite smoke test: schema + RPCs + RLS + privacy behaviour |
@@ -39,13 +41,16 @@ three if the project was already provisioned from them):
 5. `migrations/20261226000001_live_realtime_and_report_isolation.sql`
 6. `migrations/20261226000002_moderation_media_push.sql`
 7. `migrations/20261227000001_remove_campus.sql`
-8. `seed.sql`
+8. `migrations/20261228000001_blinks.sql`
+9. `seed.sql`
 
 All later migrations are idempotent and safe to re-run. **Editing the SQL file
 does not apply it remotely.** The latest migrations require:
 `20261226000001` for live chat/notifications and active-mode report isolation,
 `20261226000002` for the moderation queue, media bucket and push subscriptions,
-and `20261227000001` to remove Campus/college features from an existing project.
+`20261227000001` to remove Campus/college features from an existing project,
+and `20261228000001` for Friends-mode-only Blinks (photo/video messages that
+disappear after one open or 24 hours).
 
 **Supabase CLI / `supabase db reset`:** migrations + `seed.sql` are picked up
 automatically. `000001` creates `profiles` without the `active_layer_id` FK and
@@ -62,6 +67,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
   -f migrations/20261226000001_live_realtime_and_report_isolation.sql \
   -f migrations/20261226000002_moderation_media_push.sql \
   -f migrations/20261227000001_remove_campus.sql \
+  -f migrations/20261228000001_blinks.sql \
   -f seed.sql
 ```
 

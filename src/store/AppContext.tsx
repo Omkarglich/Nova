@@ -13,6 +13,7 @@ import type {
   AppLockOptions,
   AppNotification,
   AudienceType,
+  Blink,
   Circle,
   Conversation,
   Layer,
@@ -69,6 +70,7 @@ import {
   friendlyAuthError,
   friendlyDbError,
   hydrateNovaState,
+  mapBlinkRow,
   mapNotificationRow,
   mapPostRow,
   mapReportRow,
@@ -121,6 +123,14 @@ export interface CreateStoryInput {
   gradient?: string;
   audience: 'sathi' | 'circle';
   circleId?: string;
+}
+
+export interface CreateBlinkInput {
+  layerId: string;
+  recipientLayerId: string;
+  image?: string;
+  video?: string;
+  caption: string;
 }
 
 export interface CreateModeInput {
@@ -245,6 +255,9 @@ export interface AppContextValue {
   createStory: (input: CreateStoryInput) => Promise<boolean>;
   markStorySeen: (storyId: string) => void;
   markAllStoriesSeen: () => void;
+  sendBlink: (input: CreateBlinkInput) => Promise<boolean>;
+  openBlink: (blinkId: string) => Promise<Blink | undefined>;
+  refreshBlinks: () => Promise<void>;
   sendMessage: (conversationId: string, text: string) => void;
   markConversationRead: (conversationId: string) => void;
   acceptRequest: (conversationId: string) => void;
@@ -468,6 +481,7 @@ function createFreshState(input: OnboardingInput): NovaState {
     stories: base.stories
       .filter((story) => !base.layers.find((layer) => layer.id === story.layerId)?.isOwn)
       .map((story) => ({ ...story, seen: false })),
+    blinks: [],
     circles: [],
     conversations: [welcomeConversation],
     threads: base.threads.map((thread) => ({ ...thread, replies: thread.replies.map((reply) => ({ ...reply })) })),
@@ -697,10 +711,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // Device notification (PWA / SW) while NOVA is open in a tab/app.
           // Lock-screen previews follow the Privacy setting.
           const preview = stateRef.current?.privacy.notificationPreview === true;
+          const isBlink = String(row.type ?? '') === 'blink';
+          if (isBlink) scheduleRealtimeRefresh();
           void showDeviceNotification(
             preview ? next.title : 'NOVA',
             preview ? next.body : 'You have a new notification. Open to see.',
-            { url: '/sanket', tag: next.id },
+            { url: isBlink ? '/blink' : '/sanket', tag: next.id },
           );
         },
       )
@@ -2320,6 +2336,146 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const sendBlink = useCallback(
+    async (input: CreateBlinkInput): Promise<boolean> => {
+      const caption = input.caption.trim();
+      if (!input.image && !input.video) {
+        showToast('Add a photo or video to send a Blink.', 'info');
+        return false;
+      }
+      if (caption.length > 150) {
+        showToast('Blink caption must be under 150 characters.', 'info');
+        return false;
+      }
+      const previous = stateRef.current;
+      if (!previous) return false;
+      const ownLayer = findActiveLayer(previous);
+      if (!ownLayer) return false;
+      if (modeKindOfLayer(ownLayer, previous.lifeModes) !== 'friends') {
+        showToast('Blinks work only in Friends mode.', 'info');
+        return false;
+      }
+      if (ownLayer.id !== input.layerId) {
+        showToast('Send Blinks from your active Friends Profile.', 'info');
+        return false;
+      }
+      const recipient = previous.layers.find((layer) => layer.id === input.recipientLayerId);
+      if (!recipient) {
+        showToast('Choose someone to send this Blink to.', 'info');
+        return false;
+      }
+      if (recipient.isOwn) {
+        showToast('Send a Blink to someone else.', 'info');
+        return false;
+      }
+      if (previous.blockedLayerIds.includes(recipient.id) || previous.mutedLayerIds.includes(recipient.id)) {
+        showToast('This Profile is not available.', 'info');
+        return false;
+      }
+      if (modeKindOfLayer(recipient, previous.lifeModes) === 'secret') {
+        showToast('This Profile cannot receive Blinks.', 'info');
+        return false;
+      }
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('send_blink', {
+          p_layer_id: ownLayer.id,
+          p_recipient_layer_id: recipient.id,
+          p_image_url: input.image ?? null,
+          p_video_url: input.video ?? null,
+          p_caption: caption,
+        });
+        if (error || !data) {
+          showToast(friendlyDbError(error, 'Blink could not be sent. Please try again.'), 'info');
+          return false;
+        }
+        const blink = mapBlinkRow(data);
+        setState((latest) => {
+          if (!latest) return latest;
+          return { ...latest, blinks: [blink, ...(latest.blinks ?? []).filter((item) => item.id !== blink.id)] };
+        });
+        showToast('Blink sent — it disappears after one open.', 'success');
+        return true;
+      }
+
+      const now = Date.now();
+      const blink: Blink = {
+        id: `blink-${uid('blink')}`,
+        senderLayerId: ownLayer.id,
+        recipientLayerId: recipient.id,
+        image: input.image,
+        video: input.video,
+        caption,
+        createdAt: now,
+        expiresAt: now + 24 * 60 * 60_000,
+      };
+      setState((prev) => (prev ? { ...prev, blinks: [blink, ...(prev.blinks ?? [])] } : prev));
+      showToast('Blink sent — it disappears after one open.', 'success');
+      return true;
+    },
+    [showToast],
+  );
+
+  const openBlink = useCallback(
+    async (blinkId: string): Promise<Blink | undefined> => {
+      const previous = stateRef.current;
+      if (!previous) return undefined;
+      const ownLayer = findActiveLayer(previous);
+      if (!ownLayer) return undefined;
+      if (modeKindOfLayer(ownLayer, previous.lifeModes) !== 'friends') {
+        showToast('Blinks work only in Friends mode.', 'info');
+        return undefined;
+      }
+      const blink = (previous.blinks ?? []).find((item) => item.id === blinkId);
+      if (!blink) {
+        showToast('This Blink is no longer available.', 'info');
+        return undefined;
+      }
+      if (blink.expiresAt <= Date.now()) {
+        showToast('This Blink has expired.', 'info');
+        return undefined;
+      }
+      if (blink.openedAt) {
+        showToast('This Blink has already been opened.', 'info');
+        return undefined;
+      }
+      const recipientIsOwn = previous.layers.some((layer) => layer.id === blink.recipientLayerId && layer.isOwn);
+      if (!recipientIsOwn) {
+        showToast('This Blink is not for you.', 'info');
+        return undefined;
+      }
+
+      if (useRemote()) {
+        const { data, error } = await supabase.rpc('open_blink', {
+          p_blink_id: blinkId,
+          p_layer_id: ownLayer.id,
+        });
+        if (error || !data) {
+          showToast(friendlyDbError(error, 'This Blink is no longer available.'), 'info');
+          return undefined;
+        }
+        const opened = mapBlinkRow(data);
+        setState((latest) =>
+          latest ? { ...latest, blinks: (latest.blinks ?? []).filter((item) => item.id !== blinkId) } : latest,
+        );
+        return opened;
+      }
+
+      const opened: Blink = { ...blink, openedAt: Date.now() };
+      setState((latest) =>
+        latest ? { ...latest, blinks: (latest.blinks ?? []).filter((item) => item.id !== blinkId) } : latest,
+      );
+      return opened;
+    },
+    [showToast],
+  );
+
+  const refreshBlinks = useCallback(async () => {
+    if (useRemote()) {
+      await refreshFromSupabase();
+    }
+  }, [refreshFromSupabase]);
+
   const sendMessage = useCallback(
     (conversationId: string, text: string) => {
       const clean = text.trim();
@@ -3486,6 +3642,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       createStory,
       markStorySeen,
       markAllStoriesSeen,
+      sendBlink,
+      openBlink,
+      refreshBlinks,
       sendMessage,
       markConversationRead,
       acceptRequest,
@@ -3563,6 +3722,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       createStory,
       markStorySeen,
       markAllStoriesSeen,
+      sendBlink,
+      openBlink,
+      refreshBlinks,
       sendMessage,
       markConversationRead,
       acceptRequest,

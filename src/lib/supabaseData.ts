@@ -1,5 +1,6 @@
 import type {
   AppNotification,
+  Blink,
   Circle,
   CircleMember,
   ConsentReceipt,
@@ -89,6 +90,7 @@ const NOTIFICATION_TYPES: Record<string, NotificationType> = {
   story: 'kissa',
   discussion: 'charcha',
   privacy: 'nijta',
+  blink: 'blink',
 };
 
 /* -------------------------------------------------------------------------- */
@@ -173,6 +175,7 @@ export function sanitizeNovaState(state: NovaState): NovaState {
     lifeModes,
     layers,
     posts: (state.posts ?? []).map((post) => ({ ...post, interests: sanitizeInterests(post.interests) })),
+    blinks: Array.isArray(state.blinks) ? state.blinks : [],
     threads: (state.threads ?? []).map((thread) => ({ ...thread, tag: sanitizeThreadTag(thread.tag) })),
     consents: (state.consents ?? []).filter((consent) => consent.purpose !== 'campus_verified'),
   };
@@ -273,6 +276,29 @@ export function mapStoryRow(row: Row, ownLayers: LayerIdSource, seen: boolean): 
     expiresAt: ms(row.expires_at),
     audience: row.audience === 'circle' ? 'circle' : 'sathi',
     circleId: row.circle_id ?? undefined,
+  };
+}
+
+export function mapBlinkRow(row: Row): Blink {
+  const mediaKind =
+    row.media_kind === 'image' || row.media_kind === 'video'
+      ? row.media_kind
+      : row.video_url
+        ? 'video'
+        : row.image_url
+          ? 'image'
+          : undefined;
+  return {
+    id: String(row.id),
+    senderLayerId: String(row.sender_layer_id),
+    recipientLayerId: String(row.recipient_layer_id),
+    image: row.image_url ? String(row.image_url) : undefined,
+    video: row.video_url ? String(row.video_url) : undefined,
+    mediaKind,
+    caption: String(row.caption ?? ''),
+    createdAt: ms(row.created_at),
+    expiresAt: ms(row.expires_at),
+    openedAt: row.opened_at ? ms(row.opened_at) : undefined,
   };
 }
 
@@ -501,6 +527,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       commentsRes,
       storiesRes,
       viewsRes,
+      blinksRes,
       circlesRes,
       circleMembersRes,
       conversationsRes,
@@ -524,6 +551,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       supabase.from('post_comments').select('*').order('created_at', { ascending: true }),
       supabase.from('stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }),
       supabase.from('story_views').select('story_id').eq('viewer_layer_id', activeLayerId),
+      supabase.from('blinks_view').select('*').order('created_at', { ascending: false }),
       supabase.from('circles').select('*').order('created_at', { ascending: false }),
       supabase.from('circle_members').select('*'),
       supabase.from('conversations').select('*').order('updated_at', { ascending: false }),
@@ -548,6 +576,9 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
     const commentRows = unwrap<Row[]>('post_comments', commentsRes);
     const storyRows = unwrap<Row[]>('stories', storiesRes);
     const viewRows = unwrap<Row[]>('story_views', viewsRes);
+    // blinks_view is additive: keep the app usable if the Blinks migration has
+    // not been applied yet instead of failing the whole hydrate.
+    const blinkRows = blinksRes.error ? [] : unwrap<Row[]>('blinks_view', blinksRes);
     const circleRows = unwrap<Row[]>('circles', circlesRes);
     const circleMemberRows = unwrap<Row[]>('circle_members', circleMembersRes);
     const conversationRows = unwrap<Row[]>('conversations', conversationsRes);
@@ -595,6 +626,10 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
 
     const viewedStoryIds = new Set(viewRows.map((row) => String(row.story_id)));
     const stories = storyRows.map((row) => mapStoryRow(row, ownLayerIds, viewedStoryIds.has(String(row.id))));
+
+    /* ------------------------------ Blinks ------------------------------- */
+
+    const blinks = blinkRows.map(mapBlinkRow);
 
     /* ------------------------------ Circles ------------------------------ */
 
@@ -786,6 +821,7 @@ export async function hydrateNovaState(): Promise<HydrateResult> {
       mutedLayerIds,
       posts,
       stories,
+      blinks,
       circles,
       conversations,
       threads,
@@ -829,6 +865,9 @@ export function friendlyDbError(error: unknown, fallback: string) {
   if (err.code === '23514' || err.code === '23502') return fallback;
   if (/row-level security|permission denied|violates row-level|JWT|not authenticated/i.test(message)) {
     return fallback;
+  }
+  if (/blinks_view|send_blink|open_blink/i.test(message)) {
+    return 'Blinks are not ready yet. Apply the latest Supabase migration and try again.';
   }
   const rpcHinglish: Array<[RegExp, string]> = [
     [/Login zaroori hai/i, 'Please log in.'],

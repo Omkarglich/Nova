@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   UserPlus,
+  Zap,
 } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -20,7 +21,7 @@ import { cn, timeAgo } from '../lib/utils';
 import type { AppNotification, NotificationType } from '../types';
 import { MODE_KIND_META, accentGradient, modeAccent } from '../lib/brand';
 
-type SanketFilter = 'sab' | 'unread' | 'dil' | 'boli' | 'sathi' | 'charcha' | 'nijta' | 'kissa';
+type SanketFilter = 'sab' | 'unread' | 'dil' | 'boli' | 'sathi' | 'charcha' | 'nijta' | 'kissa' | 'blink';
 
 const TYPE_META: Record<NotificationType, { label: string; icon: ReactNode; tone: string; ring: string }> = {
   dil: { label: 'Like', icon: <Heart className="size-4" />, tone: 'bg-pink-400/15 text-pink-300', ring: 'border-pink-400/20' },
@@ -29,6 +30,7 @@ const TYPE_META: Record<NotificationType, { label: string; icon: ReactNode; tone
   kissa: { label: 'Post', icon: <Sparkles className="size-4" />, tone: 'bg-amber-400/15 text-amber-300', ring: 'border-amber-400/20' },
   charcha: { label: 'Discussions', icon: <EyeOff className="size-4" />, tone: 'bg-emerald-400/15 text-emerald-300', ring: 'border-emerald-400/20' },
   nijta: { label: 'Privacy', icon: <ShieldCheck className="size-4" />, tone: 'bg-teal-400/15 text-teal-300', ring: 'border-teal-400/20' },
+  blink: { label: 'Blinks', icon: <Zap className="size-4" />, tone: 'bg-violet-400/15 text-violet-300', ring: 'border-violet-400/20' },
 };
 
 export function SanketPage() {
@@ -68,6 +70,7 @@ export function SanketPage() {
     { id: 'charcha', label: 'Discussions', count: countByType('charcha') },
     { id: 'nijta', label: 'Privacy', count: countByType('nijta') },
     { id: 'kissa', label: 'Post', count: countByType('kissa') },
+    { id: 'blink', label: 'Blinks', count: countByType('blink') },
   ];
 
   const targetFor = (notification: AppNotification) => {
@@ -83,6 +86,7 @@ export function SanketPage() {
     }
     if (notification.type === 'charcha') return '/gumnaam';
     if (notification.type === 'nijta') return '/nijta';
+    if (notification.type === 'blink') return '/blink';
     if (notification.type === 'kissa') return layer ? `/roop/${layer.handle.replace('@', '')}` : '/roop';
     if (layer) return `/roop/${layer.handle.replace('@', '')}`;
     return '/';

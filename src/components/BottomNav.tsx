@@ -1,16 +1,19 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { Compass, Home, MessageCircle, Plus, UserRound } from 'lucide-react';
+import { Compass, Home, MessageCircle, Plus, UserRound, Zap } from 'lucide-react';
 import { useApp } from '../store/AppContext';
 import { useUi } from '../store/UiContext';
+import { unreadBlinkCount } from '../lib/blinks';
 import { cn } from '../lib/utils';
 
 export function BottomNav() {
-  const { state } = useApp();
+  const { state, activeMode } = useApp();
   const { openComposer } = useUi();
   const { pathname } = useLocation();
   if (!state) return null;
   const unread = state.conversations.reduce((total, conversation) => total + conversation.unread, 0);
+  const unreadBlinks = activeMode?.kind === 'friends' ? unreadBlinkCount(state) : 0;
   const baatActive = pathname === '/baat' || pathname.startsWith('/baat/');
+  const blinkActive = pathname === '/blink' || pathname.startsWith('/blink/');
   const roopActive = pathname === '/roop' || pathname.startsWith('/roop/');
 
   const itemClass = (active: boolean) =>
@@ -53,6 +56,18 @@ export function BottomNav() {
             <Plus className="size-6" strokeWidth={2.6} />
           </button>
         </div>
+
+        <NavLink to="/blink" className={() => itemClass(blinkActive)}>
+          <span className={cn('relative grid h-7 w-11 place-items-center rounded-full transition', blinkActive && 'bg-violet-500/15 text-violet-300')}>
+            <Zap className="size-[19px]" />
+            {unreadBlinks > 0 && (
+              <span className="absolute right-0.5 top-0 grid min-w-4 place-items-center rounded-full bg-pink px-1 text-[8px] font-extrabold leading-4 text-[#2b0b1d]">
+                {unreadBlinks > 9 ? '9+' : unreadBlinks}
+              </span>
+            )}
+          </span>
+          Blinks
+        </NavLink>
 
         <NavLink to="/baat" className={() => itemClass(baatActive)}>
           <span className={cn('relative grid h-7 w-11 place-items-center rounded-full transition', baatActive && 'bg-sky-400/15 text-sky-300')}>

@@ -40,12 +40,13 @@ To reset, clear the `nova-store-v1` key in DevTools (or run
 | Account + Profile | One Account with many Life Modes, email verification before Profile creation, public/private Profile, follow requests, Profile editor |
 | Life Modes | Friends, Creator, Secret and up to 8 custom identities; per-mode profiles, feeds, chats and notifications; explicit cross-posting; Secret-mode anonymous threads; server-side isolation |
 | Home / Feed | Text, image and video Posts, Stories with 24h TTL, Like, Comment, Share, Save, audience picker (Followers / Circle) |
+| Blinks | Friends-mode-only view-once photo/video messages that disappear after one open or 24h; recipients see an unopened inbox, senders see an Opened receipt; server-side RLS + RPC enforcement |
 | Discover | Search, Interests, Trending, suggested Profiles |
 | Circles | Private groups with their own Posts, Stories and group Chat |
 | Anonymous | Standalone anonymous feed: threads with a new Anonymous Name per thread, replies, upvotes, locked threads, no Community needed |
 | Chat | Private Messages, Message Request flow, Circle chats, read receipts that respect privacy settings |
 | Privacy Center | Privacy Score, policy controls (DM / Comment / Discoverable), Active Status, Read Receipts, Story Receipts, Consent History, Blocked & Muted, device sessions, Download Data, Delete Account |
-| Notifications | Likes, Comments, Follows, Stories, Discussions, Privacy alerts, mark all as read |
+| Notifications | Likes, Comments, Follows, Stories, Blinks, Discussions, Privacy alerts, mark all as read |
 | Feature Guide | In-app guide explaining every feature in simple English |
 
 Feature names are common social-media names; see [`NAMING.md`](./NAMING.md) for
@@ -76,9 +77,9 @@ supabase/
   `.env.local` has `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`, and falls
   back to local demo mode otherwise.
 - **Required migrations:** apply the `supabase/migrations/*.sql` files in order
-  through `20261227000001_remove_campus.sql` (Life Modes, moderation/media/push
-  and campus removal) to the remote project via the Supabase SQL Editor / CLI;
-  editing the files does not apply them.
+  through `20261228000001_blinks.sql` (Life Modes, moderation/media/push,
+  campus removal and Blinks) to the remote project via the Supabase SQL Editor /
+  CLI; editing the files does not apply them.
 - **Email verification setup:** enable *Confirm email* and configure SMTP +
   Redirect URLs in Supabase Auth for real inbox delivery and strict server-side
   enforcement. See [`supabase/README.md`](./supabase/README.md#signup-email-verification).
