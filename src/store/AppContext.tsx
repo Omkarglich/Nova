@@ -127,7 +127,7 @@ export interface CreateStoryInput {
 
 export interface CreateBlinkInput {
   layerId: string;
-  recipientLayerId: string;
+  recipientLayerIds: string[];
   image?: string;
   video?: string;
   caption: string;
@@ -2359,47 +2359,84 @@ export function AppProvider({ children }: { children: ReactNode }) {
         showToast('Send Blinks from your active Friends Profile.', 'info');
         return false;
       }
-      const recipient = previous.layers.find((layer) => layer.id === input.recipientLayerId);
-      if (!recipient) {
-        showToast('Choose someone to send this Blink to.', 'info');
+      const recipientIds = Array.from(new Set(input.recipientLayerIds));
+      if (recipientIds.length === 0) {
+        showToast('Choose at least one person to send this Blink to.', 'info');
         return false;
       }
-      if (recipient.isOwn) {
-        showToast('Send a Blink to someone else.', 'info');
-        return false;
-      }
-      if (previous.blockedLayerIds.includes(recipient.id) || previous.mutedLayerIds.includes(recipient.id)) {
-        showToast('This Profile is not available.', 'info');
-        return false;
-      }
-      if (modeKindOfLayer(recipient, previous.lifeModes) === 'secret') {
-        showToast('This Profile cannot receive Blinks.', 'info');
-        return false;
-      }
-
-      if (useRemote()) {
-        const { data, error } = await supabase.rpc('send_blink', {
-          p_layer_id: ownLayer.id,
-          p_recipient_layer_id: recipient.id,
-          p_image_url: input.image ?? null,
-          p_video_url: input.video ?? null,
-          p_caption: caption,
-        });
-        if (error || !data) {
-          showToast(friendlyDbError(error, 'Blink could not be sent. Please try again.'), 'info');
+      const recipients: Layer[] = [];
+      for (const recipientId of recipientIds) {
+        const recipient = previous.layers.find((layer) => layer.id === recipientId);
+        if (!recipient) {
+          showToast('Choose someone to send this Blink to.', 'info');
           return false;
         }
-        const blink = mapBlinkRow(data);
-        setState((latest) => {
-          if (!latest) return latest;
-          return { ...latest, blinks: [blink, ...(latest.blinks ?? []).filter((item) => item.id !== blink.id)] };
-        });
-        showToast('Blink sent — it disappears after one open.', 'success');
+        if (recipient.isOwn) {
+          showToast('Send a Blink to someone else.', 'info');
+          return false;
+        }
+        if (previous.blockedLayerIds.includes(recipient.id) || previous.mutedLayerIds.includes(recipient.id)) {
+          showToast('This Profile is not available.', 'info');
+          return false;
+        }
+        if (modeKindOfLayer(recipient, previous.lifeModes) === 'secret') {
+          showToast('This Profile cannot receive Blinks.', 'info');
+          return false;
+        }
+        recipients.push(recipient);
+      }
+
+      const successMessage =
+        recipients.length === 1
+          ? 'Blink sent — it disappears after one open.'
+          : `Blink sent to ${recipients.length} people — each disappears after one open.`;
+
+      if (useRemote()) {
+        const created: Blink[] = [];
+        let failedName = '';
+        let lastError: unknown = null;
+        for (const recipient of recipients) {
+          const { data, error } = await supabase.rpc('send_blink', {
+            p_layer_id: ownLayer.id,
+            p_recipient_layer_id: recipient.id,
+            p_image_url: input.image ?? null,
+            p_video_url: input.video ?? null,
+            p_caption: caption,
+          });
+          if (error || !data) {
+            failedName = recipient.name;
+            lastError = error;
+            continue;
+          }
+          created.push(mapBlinkRow(data));
+        }
+        if (created.length > 0) {
+          setState((latest) => {
+            if (!latest) return latest;
+            const createdIds = new Set(created.map((item) => item.id));
+            return {
+              ...latest,
+              blinks: [...created, ...(latest.blinks ?? []).filter((item) => !createdIds.has(item.id))],
+            };
+          });
+        }
+        if (created.length === 0) {
+          showToast(friendlyDbError(lastError, 'Blink could not be sent. Please try again.'), 'info');
+          return false;
+        }
+        if (created.length < recipients.length) {
+          showToast(
+            `Blink sent to ${created.length} of ${recipients.length} people. Could not send to ${failedName}.`,
+            'info',
+          );
+          return true;
+        }
+        showToast(successMessage, 'success');
         return true;
       }
 
       const now = Date.now();
-      const blink: Blink = {
+      const blinks: Blink[] = recipients.map((recipient) => ({
         id: `blink-${uid('blink')}`,
         senderLayerId: ownLayer.id,
         recipientLayerId: recipient.id,
@@ -2408,9 +2445,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         caption,
         createdAt: now,
         expiresAt: now + 24 * 60 * 60_000,
-      };
-      setState((prev) => (prev ? { ...prev, blinks: [blink, ...(prev.blinks ?? [])] } : prev));
-      showToast('Blink sent — it disappears after one open.', 'success');
+      }));
+      setState((prev) => (prev ? { ...prev, blinks: [...blinks, ...(prev.blinks ?? [])] } : prev));
+      showToast(successMessage, 'success');
       return true;
     },
     [showToast],

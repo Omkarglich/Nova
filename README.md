@@ -40,7 +40,7 @@ To reset, clear the `nova-store-v1` key in DevTools (or run
 | Account + Profile | One Account with many Life Modes, email verification before Profile creation, public/private Profile, follow requests, Profile editor |
 | Life Modes | Friends, Creator, Secret and up to 8 custom identities; per-mode profiles, feeds, chats and notifications; explicit cross-posting; Secret-mode anonymous threads; server-side isolation |
 | Home / Feed | Text, image and video Posts, Stories with 24h TTL, Like, Comment, Share, Save, audience picker (Followers / Circle) |
-| Blinks | Friends-mode-only view-once photo/video messages with live camera capture (photo/video, flip camera) or upload, caption, Chat reply, Opened receipts, 24h expiry; server-side RLS + RPC enforcement |
+| Blinks | Friends-mode-only view-once photo/video messages with live camera capture (photo/video, flip camera) or upload, multiple recipients, caption, Chat reply, Opened receipts, 24h expiry; server-side RLS + RPC enforcement |
 | Discover | Search, Interests, Trending, suggested Profiles |
 | Circles | Private groups with their own Posts, Stories and group Chat |
 | Anonymous | Standalone anonymous feed: threads with a new Anonymous Name per thread, replies, upvotes, locked threads, no Community needed |

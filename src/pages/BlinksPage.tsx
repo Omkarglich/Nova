@@ -393,7 +393,13 @@ function BlinkComposer({
 }: {
   open: boolean;
   onClose: () => void;
-  onSend: (input: { layerId: string; recipientLayerId: string; image?: string; video?: string; caption: string }) => Promise<boolean>;
+  onSend: (input: {
+    layerId: string;
+    recipientLayerIds: string[];
+    image?: string;
+    video?: string;
+    caption: string;
+  }) => Promise<boolean>;
 }) {
   const { state, activeLayer, backend, showToast } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -404,7 +410,7 @@ function BlinkComposer({
     upload?: ProcessedMedia;
   } | null>(null);
   const [caption, setCaption] = useState('');
-  const [recipientId, setRecipientId] = useState('');
+  const [recipientIds, setRecipientIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [preparing, setPreparing] = useState(false);
   const [sending, setSending] = useState(false);
@@ -432,7 +438,7 @@ function BlinkComposer({
       return;
     }
     setCaption('');
-    setRecipientId('');
+    setRecipientIds([]);
     setQuery('');
     setMediaWithCleanup(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -453,7 +459,20 @@ function BlinkComposer({
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [state, query]);
 
+  const selectedRecipients = useMemo(() => {
+    if (!state) return [] as Layer[];
+    return recipientIds
+      .map((id) => state.layers.find((layer) => layer.id === id))
+      .filter((layer): layer is Layer => Boolean(layer));
+  }, [state, recipientIds]);
+
   if (!state || !activeLayer) return null;
+
+  const toggleRecipient = (layerId: string) => {
+    setRecipientIds((previous) =>
+      previous.includes(layerId) ? previous.filter((id) => id !== layerId) : [...previous, layerId],
+    );
+  };
 
   const handleFile = async (file: File | undefined) => {
     if (!file || preparing) return;
@@ -481,7 +500,7 @@ function BlinkComposer({
   };
 
   const submit = async () => {
-    if (!media || !recipientId || preparing || sending) return;
+    if (!media || recipientIds.length === 0 || preparing || sending) return;
     setSending(true);
     try {
       let finalSrc = media.src;
@@ -500,7 +519,7 @@ function BlinkComposer({
       }
       await onSend({
         layerId: activeLayer.id,
-        recipientLayerId: recipientId,
+        recipientLayerIds: recipientIds,
         ...(media.type === 'image' ? { image: finalSrc } : { video: finalSrc }),
         caption,
       });
@@ -604,7 +623,21 @@ function BlinkComposer({
           </div>
 
           <div className="flex min-h-0 flex-col">
-            <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Send to</span>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+                Send to{recipientIds.length > 0 ? ` · ${recipientIds.length} selected` : ''}
+              </span>
+              {recipientIds.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setRecipientIds([])}
+                  disabled={sending}
+                  className="text-[10px] font-bold text-primary-soft hover:text-cream disabled:opacity-50"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
               <input
@@ -615,19 +648,38 @@ function BlinkComposer({
                 className="h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-sm text-cream placeholder:text-muted/60 focus:border-primary/50"
               />
             </div>
-            <div className="thin-scrollbar mt-2 max-h-[250px] min-h-[160px] space-y-1 overflow-y-auto rounded-2xl border border-white/[0.06] bg-white/[0.02] p-1.5">
+            {selectedRecipients.length > 0 ? (
+              <div className="thin-scrollbar mt-2 flex max-h-[64px] flex-wrap gap-1.5 overflow-y-auto">
+                {selectedRecipients.map((layer) => (
+                  <button
+                    key={layer.id}
+                    type="button"
+                    onClick={() => toggleRecipient(layer.id)}
+                    disabled={sending}
+                    aria-label={`Remove ${layer.name}`}
+                    className="tap inline-flex max-w-full items-center gap-1 rounded-full border border-primary/35 bg-primary/15 px-2 py-1 text-[10.5px] font-bold text-primary-soft hover:bg-primary/25 disabled:opacity-50"
+                  >
+                    <span className="max-w-[120px] truncate">{layer.name}</span>
+                    <X className="size-3 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="thin-scrollbar mt-2 max-h-[220px] min-h-[150px] space-y-1 overflow-y-auto rounded-2xl border border-white/[0.06] bg-white/[0.02] p-1.5">
               {recipients.length === 0 ? (
                 <p className="px-3 py-8 text-center text-xs text-muted">No Profiles found.</p>
               ) : (
                 recipients.map((layer) => {
-                  const selected = recipientId === layer.id;
+                  const selected = recipientIds.includes(layer.id);
                   return (
                     <button
                       key={layer.id}
                       type="button"
-                      onClick={() => setRecipientId(layer.id)}
+                      onClick={() => toggleRecipient(layer.id)}
+                      disabled={sending}
+                      aria-pressed={selected}
                       className={cn(
-                        'tap flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition',
+                        'tap flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition disabled:opacity-60',
                         selected ? 'bg-primary/20 ring-1 ring-primary/50' : 'hover:bg-white/[0.05]',
                       )}
                     >
@@ -636,7 +688,14 @@ function BlinkComposer({
                         <span className="block truncate text-xs font-bold text-cream">{layer.name}</span>
                         <span className="block truncate text-[10px] text-muted">{layer.handle}</span>
                       </span>
-                      {selected && <CheckCheck className="size-4 shrink-0 text-primary-soft" />}
+                      <span
+                        className={cn(
+                          'grid size-4 shrink-0 place-items-center rounded-full border transition',
+                          selected ? 'border-primary bg-primary text-white' : 'border-white/20',
+                        )}
+                      >
+                        {selected ? <CheckCheck className="size-3" /> : null}
+                      </span>
                     </button>
                   );
                 })
@@ -645,16 +704,20 @@ function BlinkComposer({
             <button
               type="button"
               onClick={() => void submit()}
-              disabled={!media || !recipientId || preparing || sending}
+              disabled={!media || recipientIds.length === 0 || preparing || sending}
               className={cn(
                 'tap mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition',
-                media && recipientId && !preparing && !sending
+                media && recipientIds.length > 0 && !preparing && !sending
                   ? 'bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 text-white shadow-[0_14px_36px_-14px_rgba(139,92,246,0.95)] hover:brightness-110'
                   : 'cursor-not-allowed bg-white/[0.06] text-muted',
               )}
             >
               {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-              {sending ? 'Sending...' : 'Send Blink'}
+              {sending
+                ? 'Sending...'
+                : recipientIds.length > 1
+                  ? `Send to ${recipientIds.length} people`
+                  : 'Send Blink'}
             </button>
             <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-muted">
               <Sparkles className="mt-0.5 size-3.5 shrink-0 text-violet-300" />
