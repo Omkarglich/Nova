@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   CheckCheck,
   Clock,
@@ -8,6 +9,7 @@ import {
   ImagePlus,
   Loader2,
   LockKeyhole,
+  MessageCircle,
   Play,
   Search,
   Send,
@@ -23,6 +25,7 @@ import { Modal } from '../components/ui/Modal';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ImageWithFallback } from '../components/ui/ImageWithFallback';
+import { BlinkCamera } from '../components/BlinkCamera';
 import { IMAGES } from '../data/seed';
 import {
   blobToDataUrl,
@@ -57,8 +60,19 @@ function mediaLabel(blink: Blink) {
 }
 
 export function BlinksPage() {
-  const { state, activeLayer, activeMode, backend, switchMode, sendBlink, openBlink, refreshBlinks, openReport } =
-    useApp();
+  const {
+    state,
+    activeLayer,
+    activeMode,
+    backend,
+    switchMode,
+    sendBlink,
+    openBlink,
+    refreshBlinks,
+    openReport,
+    startConversationWithLayer,
+  } = useApp();
+  const navigate = useNavigate();
   const [tab, setTab] = useState<'inbox' | 'sent'>('inbox');
   const [composerOpen, setComposerOpen] = useState(false);
   const [viewer, setViewer] = useState<{ blink: Blink; own: boolean } | null>(null);
@@ -130,6 +144,14 @@ export function BlinksPage() {
 
   const layerById = (id: string) => state.layers.find((layer) => layer.id === id);
 
+  const openChat = async (layer: Layer) => {
+    const conversationId = await startConversationWithLayer(layer.id);
+    if (conversationId) {
+      setViewer(null);
+      navigate(`/baat/${conversationId}`);
+    }
+  };
+
   return (
     <div className="mx-auto w-full max-w-[680px] space-y-4">
       <section className="surface-card relative overflow-hidden rounded-[26px] border border-violet-400/20 p-5">
@@ -151,13 +173,22 @@ export function BlinksPage() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setComposerOpen(true)}
-            className="tap inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 py-2.5 text-xs font-bold text-white shadow-[0_12px_30px_-12px_rgba(139,92,246,0.95)] hover:brightness-110"
-          >
-            <Zap className="size-4" /> New Blink
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/baat')}
+              className="tap inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2.5 text-xs font-bold text-cream hover:border-sky-400/40 hover:bg-sky-400/10"
+            >
+              <MessageCircle className="size-4 text-sky-300" /> Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerOpen(true)}
+              className="tap inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary-strong via-primary to-fuchsia-500 px-4 py-2.5 text-xs font-bold text-white shadow-[0_12px_30px_-12px_rgba(139,92,246,0.95)] hover:brightness-110"
+            >
+              <Zap className="size-4" /> New Blink
+            </button>
+          </div>
         </div>
         <div className="relative mt-4 flex flex-wrap items-center gap-2 text-[11px] text-muted">
           <span className="rounded-full bg-white/[0.04] px-2.5 py-1 font-semibold">
@@ -344,6 +375,7 @@ export function BlinksPage() {
           sender={layerById(viewer.blink.senderLayerId)}
           recipient={layerById(viewer.blink.recipientLayerId)}
           onClose={() => setViewer(null)}
+          onChat={(layer) => void openChat(layer)}
           onReport={(sender) => {
             openReport({ targetType: 'layer', targetId: sender.id, label: `${sender.name}'s Blink` });
             setViewer(null);
@@ -491,17 +523,15 @@ function BlinkComposer({
         <div className="grid gap-4 sm:grid-cols-[1fr_1fr]">
           <div className="space-y-3">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[22px] border border-white/[0.07] bg-surface">
+              {!media ? (
+                <BlinkCamera
+                  disabled={preparing || sending}
+                  onCapture={(file) => handleFile(file)}
+                  onNotice={(message) => showToast(message, 'info')}
+                />
+              ) : null}
               {media?.type === 'image' && <img src={media.src} alt="Blink preview" className="size-full object-cover" />}
               {media?.type === 'video' && <video src={media.src} controls playsInline className="size-full bg-black object-contain" />}
-              {!media && (
-                <div className="grid size-full place-items-center bg-gradient-to-br from-violet-500/25 via-fuchsia-500/15 to-amber-400/15 p-5 text-center">
-                  <div>
-                    <Zap className="mx-auto size-8 text-violet-200" />
-                    <p className="mt-2 font-display text-base font-bold text-cream">Choose a photo or video</p>
-                    <p className="mt-1 text-[11px] text-muted">Only one media item per Blink.</p>
-                  </div>
-                </div>
-              )}
               {media && (
                 <button
                   type="button"
@@ -514,7 +544,7 @@ function BlinkComposer({
                 </button>
               )}
               {preparing && (
-                <div className="absolute inset-0 z-10 grid place-items-center bg-black/55 backdrop-blur-sm">
+                <div className="absolute inset-0 z-40 grid place-items-center bg-black/55 backdrop-blur-sm">
                   <span className="flex items-center gap-2 rounded-full bg-black/70 px-3.5 py-2 text-[11.5px] font-bold text-white">
                     <Loader2 className="size-4 animate-spin" /> Preparing media...
                   </span>
@@ -643,6 +673,7 @@ function BlinkViewer({
   sender,
   recipient,
   onClose,
+  onChat,
   onReport,
 }: {
   blink: Blink;
@@ -650,8 +681,10 @@ function BlinkViewer({
   sender?: Layer;
   recipient?: Layer;
   onClose: () => void;
+  onChat: (layer: Layer) => void;
   onReport: (sender: Layer) => void;
 }) {
+  const other = own ? recipient : sender;
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -697,6 +730,17 @@ function BlinkViewer({
                 <Zap className="size-3" /> {own ? `To ${recipient?.handle ?? 'someone'}` : `From ${sender?.handle ?? 'someone'}`} · Friends mode
               </p>
             </div>
+            {other ? (
+              <button
+                type="button"
+                onClick={() => onChat(other)}
+                aria-label={`Chat with ${other.name}`}
+                title={`Chat with ${other.name}`}
+                className="tap inline-flex h-9 items-center gap-1.5 rounded-full bg-sky-400/20 px-3 text-[11px] font-bold text-sky-100 backdrop-blur hover:bg-sky-400/30"
+              >
+                <MessageCircle className="size-4" /> Chat
+              </button>
+            ) : null}
             {!own && sender ? (
               <button
                 type="button"

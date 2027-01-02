@@ -49,8 +49,9 @@ does not apply it remotely.** The latest migrations require:
 `20261226000001` for live chat/notifications and active-mode report isolation,
 `20261226000002` for the moderation queue, media bucket and push subscriptions,
 `20261227000001` to remove Campus/college features from an existing project,
-and `20261228000001` for Friends-mode-only Blinks (photo/video messages that
-disappear after one open or 24 hours).
+and `20261228000001` for Friends-mode-only Blinks (view-once live-camera or
+uploaded photo/video messages that disappear after one open or 24 hours, with a
+Chat reply option).
 
 **Supabase CLI / `supabase db reset`:** migrations + `seed.sql` are picked up
 automatically. `000001` creates `profiles` without the `active_layer_id` FK and
